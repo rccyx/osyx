@@ -17,7 +17,8 @@ _install_crate() {
 _extract_deb() {
     local package="$1" version="$2"
     local cache="$repository_root/target/debian/$package"
-    local archive="$cache/${package}_${version}_$(dpkg --print-architecture).deb"
+    local archive
+    archive="$cache/${package}_${version}_$(dpkg --print-architecture).deb" || return
     mkdir -p "$cache"
     if [[ ! -f "$archive" ]]; then
         (cd "$cache" && apt-get download "$package=$version" >&2)
