@@ -1,0 +1,310 @@
+# Fallback native libraries are installed only when Debian's version is insufficient.
+[[dependencies]]
+name = "libxkbcommon"
+url = "https://github.com/xkbcommon/libxkbcommon.git"
+ref = "xkbcommon-1.11.0"
+module = "xkbcommon"
+minimum = "1.11.0"
+driver = "meson"
+probe = "pc:xkbcommon"
+flags = ["-Denable-docs=false", "-Denable-x11=false", "-Denable-wayland=false", "-Dxkb-config-root=/usr/share/X11/xkb", "-Dx-locale-root=/usr/share/X11/locale"]
+apt = [
+    "build-essential", "meson", "ninja-build",
+    "pkg-config", "bison", "flex",
+    "gawk", "python3", "xkb-data",
+]
+
+[[dependencies]]
+name = "wayland-scanner"
+url = "https://gitlab.freedesktop.org/wayland/wayland.git"
+ref = "1.25.0"
+module = "wayland-scanner"
+minimum = "1.25.0"
+driver = "meson"
+probe = "pc:wayland-scanner"
+flags = ["-Dlibraries=false", "-Dscanner=true", "-Ddocumentation=false", "-Dtests=false", "-Ddtd_validation=false"]
+apt = [
+    "build-essential", "meson", "ninja-build",
+    "pkg-config", "libexpat1-dev",
+]
+
+[[dependencies]]
+name = "wayland-protocols"
+url = "https://gitlab.freedesktop.org/wayland/wayland-protocols.git"
+ref = "1.49"
+module = "wayland-protocols"
+minimum = "1.49"
+driver = "meson"
+probe = "pc:wayland-protocols"
+flags = ["-Dtests=false"]
+apt = [
+    "build-essential", "meson", "ninja-build",
+    "pkg-config",
+]
+
+[[dependencies]]
+name = "libinput"
+url = "https://gitlab.freedesktop.org/libinput/libinput.git"
+ref = "1.29.0"
+module = "libinput"
+minimum = "1.29.0"
+driver = "meson"
+probe = "pc:libinput"
+flags = ["-Ddocumentation=false", "-Dtests=false", "-Ddebug-gui=false", "-Dlibwacom=false"]
+apt = [
+    "build-essential", "meson", "ninja-build",
+    "pkg-config", "libevdev-dev", "libmtdev-dev",
+    "libudev-dev",
+]
+
+[[dependencies]]
+name = "lua55"
+url = "https://www.lua.org/ftp/lua-5.5.0.tar.gz"
+ref = "5.5.0"
+module = "lua5.5"
+minimum = "5.5.0"
+driver = "lua-release"
+probe = "lua55"
+sha256 = "57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b3d"
+flags = []
+apt = [
+    "build-essential", "ca-certificates", "curl",
+    "xz-utils", "libreadline-dev",
+]
+
+# Build order is significant: libraries and generators precede their consumers.
+[[components]]
+name = "hyprutils"
+url = "https://github.com/hyprwm/hyprutils.git"
+ref = "83da5ee98d806cef2d05a1072b8d8b832bf52891"
+driver = "cmake"
+probe = "pc:hyprutils"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libpixman-1-dev",
+]
+
+[[components]]
+name = "hyprwayland-scanner"
+url = "https://github.com/hyprwm/hyprwayland-scanner.git"
+ref = "b8632713a6beaf28b56f2a7b0ab2fb7088dbb404"
+driver = "cmake"
+probe = "path:/usr/local/bin/hyprwayland-scanner"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libpugixml-dev",
+]
+
+[[components]]
+name = "hyprland-protocols"
+url = "https://github.com/hyprwm/hyprland-protocols.git"
+ref = "1cb6db5fd6bb8aee419f4457402fa18293ace917"
+driver = "cmake"
+probe = "pc:hyprland-protocols"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config",
+]
+
+[[components]]
+name = "hyprlang"
+url = "https://github.com/hyprwm/hyprlang.git"
+ref = "090117506ddc3d7f26e650ff344d378c2ec329cc"
+driver = "cmake"
+probe = "pc:hyprlang"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config",
+]
+
+[[components]]
+name = "hyprgraphics"
+url = "https://github.com/hyprwm/hyprgraphics.git"
+ref = "c6e7b9f673f4360bc813d3dc75028f75ee88d3f8"
+driver = "cmake"
+probe = "pc:hyprgraphics"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "zlib1g-dev", "libzstd-dev",
+    "libegl1-mesa-dev", "libgl1-mesa-dev", "libgles2-mesa-dev",
+    "libdrm-dev", "libpixman-1-dev", "libcairo2-dev",
+    "libpango1.0-dev", "libharfbuzz-dev", "libfontconfig1-dev",
+    "libjpeg-dev", "libwebp-dev", "libmagic-dev",
+    "libpng-dev", "librsvg2-dev", "libjxl-dev",
+    "libheif-dev",
+]
+
+[[components]]
+name = "hyprwire"
+url = "https://github.com/hyprwm/hyprwire.git"
+ref = "7d935bb54674aa0fbd327d2a6888bd0630079ed0"
+driver = "cmake"
+probe = "pc:hyprwire"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libffi-dev",
+]
+
+[[components]]
+name = "aquamarine"
+url = "https://github.com/hyprwm/aquamarine.git"
+ref = "fc39af0ccec9171aec8185eaea8afb71a46eff90"
+driver = "cmake"
+probe = "pc:aquamarine"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libegl1-mesa-dev", "libgles2-mesa-dev",
+    "libseat-dev", "seatd", "libinput-dev",
+    "libwayland-dev", "wayland-protocols", "libpixman-1-dev",
+    "libdrm-dev", "libgbm-dev", "libudev-dev",
+    "libdisplay-info-dev", "hwdata",
+]
+
+[[components]]
+name = "hyprcursor"
+url = "https://github.com/hyprwm/hyprcursor.git"
+ref = "39435900785d0c560c6ae8777d29f28617d031ef"
+driver = "cmake"
+probe = "pc:hyprcursor"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libzip-dev", "libcairo2-dev",
+    "librsvg2-dev", "libtomlplusplus-dev", "xcur2png",
+]
+
+[[components]]
+name = "hyprtoolkit"
+url = "https://github.com/hyprwm/hyprtoolkit.git"
+ref = "08aed5d8ebdbbaff892552a25e5f8688730da111"
+driver = "cmake"
+probe = "pc:hyprtoolkit"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libegl1-mesa-dev", "libgl1-mesa-dev",
+    "libgles2-mesa-dev", "libwayland-dev", "wayland-protocols",
+    "libpixman-1-dev", "libdrm-dev", "libgbm-dev",
+    "libxkbcommon-dev", "libpango1.0-dev", "libcairo2-dev",
+    "libiniparser-dev",
+]
+
+[[components]]
+name = "Hyprland"
+url = "https://github.com/hyprwm/Hyprland.git"
+ref = "ab95888cd1d6961471f9e8df05f5e4a40dbb759d"
+driver = "cmake"
+probe = "path:/usr/local/bin/Hyprland"
+flags = ["-DNO_UWSM=ON", "-DUSE_TRACY=OFF", "-DWITH_TESTS=OFF"]
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "git", "file",
+    "scdoc", "python3", "python3-jinja2",
+    "libegl1-mesa-dev", "libgl1-mesa-dev", "libgles2-mesa-dev",
+    "libvulkan-dev", "spirv-tools", "glslang-tools",
+    "glslang-dev", "libxkbcommon-dev", "libxkbcommon-x11-dev",
+    "libxkbregistry-dev", "uuid-dev", "libwayland-dev",
+    "wayland-protocols", "libcairo2-dev", "libpango1.0-dev",
+    "libpixman-1-dev", "libxcursor-dev", "libdrm-dev",
+    "libinput-dev", "libei-dev", "libeis-dev",
+    "libgbm-dev", "libglib2.0-dev", "libre2-dev",
+    "libmuparser-dev", "liblcms2-dev", "libliftoff-dev",
+    "libsdbus-c++-dev", "libxcb1-dev", "libxcb-composite0-dev",
+    "libxcb-cursor-dev", "libxcb-errors-dev", "libxcb-ewmh-dev",
+    "libxcb-icccm4-dev", "libxcb-keysyms1-dev", "libxcb-randr0-dev",
+    "libxcb-render0-dev", "libxcb-render-util0-dev", "libxcb-res0-dev",
+    "libxcb-shape0-dev", "libxcb-util-dev", "libxcb-xfixes0-dev",
+    "libxcb-xinerama0-dev", "libxcb-xinput-dev", "libxcb-xkb-dev",
+    "xwayland", "wl-clipboard",
+]
+
+[[components]]
+name = "hypridle"
+url = "https://github.com/hyprwm/hypridle.git"
+ref = "e5c01af0842bd66617f7004568df9406111d6e80"
+driver = "cmake"
+probe = "path:/usr/local/bin/hypridle"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libwayland-dev", "wayland-protocols",
+    "libsdbus-c++-dev",
+]
+
+[[components]]
+name = "hyprlock"
+url = "https://github.com/hyprwm/hyprlock.git"
+ref = "b222d9b1f87e980cac379371df57913a53b99d7f"
+driver = "cmake"
+probe = "path:/usr/local/bin/hyprlock"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libegl1-mesa-dev", "libgl1-mesa-dev",
+    "libgles2-mesa-dev", "libwayland-dev", "wayland-protocols",
+    "libxkbcommon-dev", "libcairo2-dev", "libpango1.0-dev",
+    "libdrm-dev", "libgbm-dev", "libsdbus-c++-dev",
+    "libpam0g-dev",
+]
+
+[[components]]
+name = "xdg-desktop-portal-hyprland"
+url = "https://github.com/hyprwm/xdg-desktop-portal-hyprland.git"
+ref = "cc8e5ef8fb2acef3db488b9a33b0c48c2a4ee204"
+driver = "cmake"
+probe = "path:/usr/local/libexec/xdg-desktop-portal-hyprland"
+flags = ["-DCMAKE_INSTALL_LIBEXECDIR=libexec"]
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libwayland-dev", "wayland-protocols",
+    "libpipewire-0.3-dev", "libspa-0.2-dev", "libdrm-dev",
+    "uuid-dev", "libgbm-dev", "libsdbus-c++-dev",
+    "qt6-base-dev", "qt6-wayland", "dbus-user-session",
+    "xdg-desktop-portal", "xdg-desktop-portal-gtk", "slurp",
+]
+
+[[components]]
+name = "hyprpaper"
+url = "https://github.com/hyprwm/hyprpaper.git"
+ref = "c011bd20886ea3301474e77d7fa4d22ab013ece0"
+driver = "cmake"
+probe = "path:/usr/local/bin/hyprpaper"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libwayland-dev", "wayland-protocols",
+    "libpixman-1-dev", "libdrm-dev",
+]
+
+[[components]]
+name = "hyprsunset"
+url = "https://github.com/hyprwm/hyprsunset.git"
+ref = "25f704346ec22e7623b0873ef8c4573b57ca1512"
+driver = "cmake"
+probe = "path:/usr/local/bin/hyprsunset"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libwayland-dev", "wayland-protocols",
+    "libsystemd-dev",
+]
+
+[[components]]
+name = "hyprshutdown"
+url = "https://github.com/hyprwm/hyprshutdown.git"
+ref = "db1f38b03b173984ae9ed3abeb9750583c9bbd91"
+driver = "cmake"
+probe = "path:/usr/local/bin/hyprshutdown"
+flags = []
+apt = [
+    "build-essential", "cmake", "ninja-build",
+    "pkg-config", "libpixman-1-dev", "libdrm-dev",
+]
+
