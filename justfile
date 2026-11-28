@@ -1,31 +1,21 @@
-python_sources := "provisioning home/flavors packages/syncer .github/workflows/scripts"
 uv_run := "uv run --locked --all-packages"
+python_quality := ".github/workflows/scripts/python-quality.py"
 
 # this sets up everything, sets venv & installs deps, you're ready to go.
 @install-python-deps:
     uv sync --all-packages
 
 @format-python:
-    {{uv_run}} ruff check --config pyproject.toml --fix-only {{python_sources}}
-    {{uv_run}} ruff format --config pyproject.toml {{python_sources}}
+    {{uv_run}} python {{python_quality}} format
 
 @check-format-python:
-    {{uv_run}} ruff format --config pyproject.toml --check {{python_sources}}
+    {{uv_run}} python {{python_quality}} check-format
 
 @lint-python:
-    {{uv_run}} ruff check --config pyproject.toml {{python_sources}}
-
-    for source in {{python_sources}}; do \
-        {{uv_run}} mypy --config-file pyproject.toml "$source" || exit; \
-    done
-
-    PYTHONPATH=provisioning/src {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=provisioning/src provisioning
-    PYTHONPATH=home/flavors {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=home/flavors home/flavors
-    PYTHONPATH=packages/syncer {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=packages/syncer packages/syncer
-    PYTHONPATH=.github/workflows/scripts {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=.github/workflows/scripts .github/workflows/scripts
+    {{uv_run}} python {{python_quality}} lint
 
 @test-python:
-    PYTHONPATH=provisioning/src {{uv_run}} python -B -m unittest discover -s provisioning/tests -v
+    {{uv_run}} python {{python_quality}} test
 
 # discover shell scripts across the repository, including extensionless executables
 @lint-shell:

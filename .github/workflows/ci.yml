@@ -133,23 +133,7 @@ jobs:
         .github/workflows/scripts/bootstrap-test.sh
       ignore_docs: false
 
-  python-changes:
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      paths: |
-        provisioning
-        home/flavors
-        packages/syncer
-        .github/workflows/scripts
-        .github/workflows/on-workflow-call-python.yml
-        pyproject.toml
-        uv.lock
-        justfile
-      ignore_docs: false
-
   python:
-    needs: python-changes
-    if: needs.python-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-python.yml
 
   bootstrap:
