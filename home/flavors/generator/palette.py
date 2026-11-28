@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import cast
 
 from .colors import color_variants
 
@@ -11,24 +11,24 @@ except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency 
     raise RuntimeError("tomllib not found. This script requires Python 3.11+") from exc
 
 
-def load_palette(path: Path) -> dict[str, Any]:
+def load_palette(path: Path) -> dict[str, object]:
     with path.open("rb") as palette_file:
-        return tomllib.load(palette_file)
+        return cast(dict[str, object], tomllib.load(palette_file))
 
 
-def build_mapping(data: dict[str, Any]) -> dict[str, str]:
+def build_mapping(palette: dict[str, object]) -> dict[str, str]:
     mapping: dict[str, str] = {}
 
-    for section, value in data.items():
+    for section, value in palette.items():
         if isinstance(value, dict):
-            mapping.update(_section_mapping(section, value))
+            mapping.update(_section_mapping(section, cast(dict[str, object], value)))
         else:
             mapping[section] = str(value)
 
     return mapping
 
 
-def _section_mapping(section: str, values: dict[str, Any]) -> dict[str, str]:
+def _section_mapping(section: str, values: dict[str, object]) -> dict[str, str]:
     mapping: dict[str, str] = {}
 
     for key, raw_value in values.items():
