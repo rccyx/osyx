@@ -21,6 +21,12 @@ members = ["packages/syncer"]
 [tool.mypy]
 python_version = "3.12"
 python_executable = ".venv/bin/python"
+mypy_path = [
+    "$MYPY_CONFIG_FILE_DIR/provisioning/src",
+    "$MYPY_CONFIG_FILE_DIR/home/flavors",
+    "$MYPY_CONFIG_FILE_DIR/packages/syncer",
+    "$MYPY_CONFIG_FILE_DIR/.github/workflows/scripts",
+]
 strict = true                        # Require complete, consistent typing
 explicit_package_bases = true        # Resolve independent import roots
 disallow_any_explicit = true          # Ban explicit Any

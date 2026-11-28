@@ -15,10 +15,9 @@ uv_run := "uv run --locked --all-packages"
 @lint-python:
     {{uv_run}} ruff check --config pyproject.toml {{python_sources}}
 
-    MYPYPATH=provisioning/src {{uv_run}} mypy --config-file pyproject.toml provisioning
-    MYPYPATH=home/flavors {{uv_run}} mypy --config-file pyproject.toml home/flavors
-    MYPYPATH=packages/syncer {{uv_run}} mypy --config-file pyproject.toml packages/syncer
-    MYPYPATH=.github/workflows/scripts {{uv_run}} mypy --config-file pyproject.toml .github/workflows/scripts
+    for source in {{python_sources}}; do \
+        {{uv_run}} mypy --config-file pyproject.toml "$source" || exit; \
+    done
 
     PYTHONPATH=provisioning/src {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=provisioning/src provisioning
     PYTHONPATH=home/flavors {{uv_run}} pylint --rcfile=pyproject.toml --source-roots=home/flavors home/flavors
