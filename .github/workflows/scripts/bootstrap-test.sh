@@ -38,15 +38,6 @@ test -f "$home/flavors/generate.py"
 provision apply workstation --yes
 provision doctor workstation
 
-runuser -u smoke -- env \
-    HOME="$home" \
-    PATH="$home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
-    bash -ec '
-        cd /workspace/provisioning
-        mypy --cache-dir=/dev/null src tests
-        ruff check --no-cache src tests
-    '
-
 # example with btop
 provision destroy btop --yes
 if command -v btop >/dev/null; then

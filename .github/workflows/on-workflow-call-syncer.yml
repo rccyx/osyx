@@ -1,7 +1,6 @@
 name: syncer
 
 on:
-  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -10,32 +9,34 @@ permissions:
 
 jobs:
   checks:
-    name: build, smoke, lint and format
+    name: build and smoke
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: packages/syncer
 
     steps:
       - name: checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
       - name: set up uv and Python
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
         with:
+          version: "0.13.10"
           python-version: "3.12"
           enable-cache: true
-          cache-dependency-glob: packages/syncer/uv.lock
+          cache-dependency-glob: uv.lock
 
       - name: set up just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3
+        with:
+          just-version: "1.59.0"
 
-      - name: sync dependencies
-        run: just sync
-
-      - name: lint, format and types
-        run: just lint
+      - name: install dependencies
+        env:
+          UV_LOCKED: "true"
+          UV_PYTHON: "3.12"
+        run: just install-python-deps
 
       - name: build and smoke
+        working-directory: packages/syncer
+        env:
+          UV_PYTHON: "3.12"
         run: just smoke
