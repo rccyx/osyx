@@ -124,7 +124,7 @@ compile_gcc()
     rm -rf "$BUILD_DIR" "$STAGE_DIR"
     mkdir -p "$BUILD_DIR"
     (
-      cd "$BUILD_DIR"
+      cd "$BUILD_DIR" || fail "cannot enter gcc build directory: $BUILD_DIR"
       CC="$(bootstrap_cc)" CXX="$(bootstrap_cxx)" \
         "$SOURCE_DIR/configure" \
           --prefix="$INSTALL_DIR" \

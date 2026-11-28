@@ -40,7 +40,7 @@ apply()
 
   install_gcc
   compiler_installed || fail "gcc validation failed"
-  info done "gcc"
+  info 'done' "gcc"
 }
 
 doctor()
@@ -58,5 +58,5 @@ reset()
   remove_installation
   rm -rf "$CACHE_DIR"
   [ ! -e "$CACHE_DIR" ] || fail "failed to remove cache"
-  info done "gcc reset"
+  info 'done' "gcc reset"
 }

@@ -13,7 +13,7 @@ BUILD_DIR="$CACHE_DIR/build"
 STAGE_DIR="$CACHE_DIR/stage"
 
 GCC_FLAGS=(
-  --enable-languages=c,c++
+  '--enable-languages=c,c++'
   --disable-bootstrap
   --disable-multilib
   --disable-nls
