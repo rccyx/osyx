@@ -85,19 +85,8 @@ jobs:
     if: needs.bin-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-bin.yml
 
-  zsh-changes:
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      paths: |
-        home/.zshrc
-        home/zsh
-        .github/workflows/on-workflow-call-zsh.yml
-      ignore_docs: true
-
-  zsh:
-    needs: zsh-changes
-    if: needs.zsh-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-zsh.yml
+  shell:
+    uses: ./.github/workflows/on-workflow-call-shell.yml
 
   hypr-builder-changes:
     uses: ./.github/workflows/on-workflow-call-changes.yml
@@ -110,10 +99,8 @@ jobs:
     if: needs.hypr-builder-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-hypr-builder.yml
 
-  lint:
-    needs: [secrets, changes]
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-lint.yml
+  lua:
+    uses: ./.github/workflows/on-workflow-call-lua.yml
 
   submodules:
     needs: [secrets, changes]
@@ -155,7 +142,6 @@ jobs:
         packages/syncer
         .github/workflows/scripts
         .github/workflows/on-workflow-call-python.yml
-        .pre-commit-config.yaml
         pyproject.toml
         uv.lock
         justfile
