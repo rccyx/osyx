@@ -1,0 +1,110 @@
+[project]
+name = "osyx"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "jinja2==3.1.6",     # template rendering for the themes ~/flavors
+    "mypy==2.4.1",       # type checking
+    "pre-commit==4.7.0", # git hooks
+    "pylint==4.1.4",     # module size and import cycles
+    "ruff==0.17.6",      # linting & formatting
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/syncer"]
+
+[tool.mypy]
+python_version = "3.12"
+python_executable = ".venv/bin/python"
+strict = true                        # Require complete, consistent typing
+explicit_package_bases = true        # Resolve independent import roots
+disallow_any_explicit = true          # Ban explicit Any
+disallow_any_expr = true              # Ban uncontrolled Any expressions
+disallow_any_unimported = true        # Reject types from unresolved imports
+warn_unreachable = true              # Detect unreachable code
+show_error_codes = true
+pretty = true
+
+enable_error_code = [
+    "ignore-without-code", # Require a diagnostic code for type ignores
+    "redundant-expr",       # Detect redundant logical expressions
+    "exhaustive-match",     # Require exhaustive pattern matching
+    "possibly-undefined",  # Detect potentially uninitialized variables
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88       # Formatter's preferred line width
+indent-width = 4       # Spaces per indentation level
+
+src = [
+    "provisioning/src",
+    "home/flavors",
+    "packages/syncer",
+    ".github/workflows/scripts",
+]
+
+[tool.ruff.lint]
+select = [
+    "E4",      # Import conventions
+    "E7",      # Statement conventions
+    "E9",      # File-reading errors
+    "F",       # Undefined names and unused imports
+    "I",       # Import sorting
+    "B",       # Bug-prone constructs
+    "UP",      # Obsolete Python syntax
+    "C4",      # Unnecessary comprehensions
+    "RUF",     # Ruff-specific checks
+    "ANN401",  # Explicit Any parameters
+    "C901",    # Cyclomatic complexity
+    "PLR0912", # Excessive branches
+    "PLR0913", # Excessive function arguments
+    "PLR0915", # Excessive statements
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8 
+
+[tool.ruff.lint.pylint]
+max-args = 2
+max-branches = 8
+max-statements = 40
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false # Preserve explicit multiline layout
+line-ending = "lf"
+
+[tool.pylint.main]
+disable = ["all"]
+
+enable = [
+    "fatal",          # Analysis failures
+    "import-error",   # Unresolved imports
+    "cyclic-import",  # Circular dependencies
+    "too-many-lines", # Oversized modules
+]
+
+recursive = true
+score = false
+reports = false
+persistent = false
+
+ignore = [
+    ".venv",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    "build",
+    "dist",
+]
+
+[tool.pylint.format]
+max-module-lines = 350
