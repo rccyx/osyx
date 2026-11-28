@@ -17,30 +17,23 @@ repos:
 
   - repo: local
     hooks:
-      - id: json-jq
-        name: validate json (jq)
-        entry: bash -lc 'jq -e . "$@" >/dev/null' --
-        language: system
-        files: \.json$
-        exclude: \.jsonc$
-
-      - id: jsonc-node
-        name: validate jsonc (node)
-        entry: node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))"
-        language: system
-        files: \.jsonc$
-        pass_filenames: true
+      - id: python-quality
+        name: python quality
+        entry: just lint-python
+        language: unsupported
+        pass_filenames: false
+        files: ^(provisioning/|home/flavors/|packages/syncer/|\.github/workflows/scripts/|pyproject\.toml$|uv\.lock$|justfile$|\.pre-commit-config\.yaml$)
 
       - id: desktop-file-validate
         name: validate .desktop files
         entry: desktop-file-validate
-        language: system
+        language: unsupported
         files: \.desktop$
 
       - id: zsh-syntax
         name: zsh syntax check
-        entry: zsh -n
-        language: system
+        entry: bash -c 'for file in "$@"; do zsh -n "$file" || exit $?; done' --
+        language: unsupported
         files: \.zsh$
 
 exclude: |
