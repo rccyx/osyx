@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
-from typing import Any
 
 from syncer.execution import Command, has, require_command, run
+from syncer.json_types import array_items, decode, object_fields, text
 from syncer.lockfile import GoToolPin, VersionPin
 from syncer.managers.install import InstallPlan, install, install_with_fallback
 from syncer.terminal import note
@@ -29,9 +28,13 @@ def capture_mise() -> dict[str, VersionPin]:
         return {}
     r = run(Command(("mise", "ls", "--global", "--json")))
     try:
-        entries: list[dict[str, Any]] = json.loads(r)
-        return {e["tool"]: VersionPin(version=e["version"]) for e in entries}
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        snapshot = decode(r)
+        pins: dict[str, VersionPin] = {}
+        for entry in array_items(snapshot):
+            fields = object_fields(entry)
+            pins[text(fields["tool"])] = VersionPin(version=text(fields["version"]))
+        return pins
+    except (ValueError, KeyError) as exc:
         raise ValueError(f"Cannot capture mise: {exc}") from exc
 
 
@@ -77,15 +80,19 @@ def capture_nix() -> list[str]:
         return []
     output = run(Command(("nix", "profile", "list", "--json")))
     try:
-        profile = json.loads(output)
-        elements = profile.get("elements", [])
-        entries = elements.values() if isinstance(elements, dict) else elements
+        profile = decode(output)
+        elements = object_fields(profile).get("elements", [])
+        entries = (
+            object_fields(elements).values()
+            if isinstance(elements, dict)
+            else array_items(elements)
+        )
         return [
-            entry.get("originalUrl") or entry.get("attrPath") or ""
+            _nix_source(object_fields(entry))
             for entry in entries
             if isinstance(entry, dict)
         ]
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+    except ValueError as exc:
         raise ValueError(f"Cannot parse Nix profile: {exc}") from exc
 
 
@@ -134,6 +141,10 @@ def restore_nix(packages: list[str], dry: bool) -> None:
                 Command(("nix", "profile", "install", package)),
                 Command(("nix", "profile", "install", f"nixpkgs#{package}")),
             )
+
+
+def _nix_source(entry: dict[str, object]) -> str:
+    return text(entry.get("originalUrl") or entry.get("attrPath") or "")
 
 
 def _capture_go_binary(binary: Path) -> GoToolPin | None:

@@ -6,6 +6,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from shlex import join
+from typing import cast
 
 __all__ = ["PROXY_VARS", "Command", "describe_failure", "has", "require_command", "run"]
 
@@ -48,8 +49,11 @@ def require_command(command: str) -> None:
 
 
 def describe_failure(error: subprocess.CalledProcessError) -> str:
-    detail = (error.stderr or error.stdout or "").strip()
-    message = f"Command exited {error.returncode}: {join(error.cmd)}"
+    stderr = cast(str | None, error.stderr)
+    stdout = cast(str | None, error.stdout)
+    args = cast(tuple[str, ...], error.cmd)
+    detail = (stderr or stdout or "").strip()
+    message = f"Command exited {error.returncode}: {join(args)}"
     return f"{message}\n{detail}" if detail else message
 
 

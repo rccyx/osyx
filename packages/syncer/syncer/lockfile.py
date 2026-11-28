@@ -5,7 +5,9 @@ import os
 import tempfile
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import TypedDict, cast
+
+from syncer.json_types import decode
 
 __all__ = [
     "LOCK_FILENAME",
@@ -53,13 +55,14 @@ def atomic_write_json(path: Path, lock: SyncLock) -> None:
 
 def load_lock(path: Path) -> SyncLock | None:
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        decoded = decode(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     except (ValueError, UnicodeError) as exc:
         raise ValueError(f"Cannot parse lock file {path}: {exc}") from exc
-    if not isinstance(raw, dict):
+    if not isinstance(decoded, dict):
         raise ValueError(f"Lock file {path} must contain an object")
+    raw = cast(dict[str, object], decoded)
     if raw.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(
             f"Unsupported lock schema {raw.get('schema_version')}; expected {SCHEMA_VERSION}"
@@ -71,7 +74,7 @@ def load_lock(path: Path) -> SyncLock | None:
     return cast(SyncLock, raw)
 
 
-def _validate_lock(raw: dict[str, Any]) -> None:
+def _validate_lock(raw: dict[str, object]) -> None:
     metadata = ("snapshot_at", "hostname", "os_id", "os_version_id")
     lists = (
         "uv_tools",
@@ -82,15 +85,6 @@ def _validate_lock(raw: dict[str, Any]) -> None:
         "flatpak_user",
         "flatpak_system",
     )
-    pins = {
-        "mise": ("version",),
-        "apt": ("version", "arch"),
-        "cargo": ("version",),
-        "npm_global": ("version",),
-        "pnpm_global": ("version",),
-        "go_tools": ("module", "version"),
-        "pipx": ("version", "python_version"),
-    }
     for key in metadata:
         if not isinstance(raw[key], str):
             raise ValueError(f"Invalid lock field {key}: expected a string")
@@ -100,17 +94,31 @@ def _validate_lock(raw: dict[str, Any]) -> None:
             isinstance(value, str) for value in values
         ):
             raise ValueError(f"Invalid lock field {key}: expected a list of strings")
+    _validate_pins(raw)
+
+
+def _validate_pins(raw: dict[str, object]) -> None:
+    pins = {
+        "mise": ("version",),
+        "apt": ("version", "arch"),
+        "cargo": ("version",),
+        "npm_global": ("version",),
+        "pnpm_global": ("version",),
+        "go_tools": ("module", "version"),
+        "pipx": ("version", "python_version"),
+    }
     for key, fields in pins.items():
-        if not isinstance(raw[key], dict) or not _valid_records(
-            raw[key].values(), fields
+        records = raw[key]
+        if not isinstance(records, dict) or not _valid_records(
+            cast(dict[str, object], records).values(), fields
         ):
             raise ValueError(
                 f"Invalid lock field {key}: expected package records with {fields}"
             )
-    for pin in raw["pipx"].values():
+    for pin in cast(dict[str, dict[str, object]], raw["pipx"]).values():
         injected = pin.get("injected")
         if not isinstance(injected, list) or not _valid_records(
-            injected, ("package", "version")
+            cast(list[object], injected), ("package", "version")
         ):
             raise ValueError("Invalid pipx injections in lock file")
 

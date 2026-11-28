@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 
 from syncer.execution import Command, has, require_command, run
+from syncer.json_types import array_items, decode, object_fields
 from syncer.lockfile import VersionPin
 from syncer.terminal import note
 
@@ -16,35 +16,11 @@ __all__ = [
 
 
 def capture_npm_global() -> dict[str, VersionPin]:
-    if not has("npm"):
-        return {}
-    r = run(Command(("npm", "ls", "-g", "--depth=0", "--json")))
-    try:
-        data = json.loads(r)
-        deps = data.get("dependencies", {})
-        return {
-            n: VersionPin(version=str(i.get("version", "unknown")))
-            for n, i in deps.items()
-            if isinstance(i, dict)
-        }
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
-        raise ValueError(f"Cannot capture npm_global: {exc}") from exc
+    return _capture_global("npm")
 
 
 def capture_pnpm_global() -> dict[str, VersionPin]:
-    if not has("pnpm"):
-        return {}
-    r = run(Command(("pnpm", "ls", "-g", "--depth=0", "--json")))
-    try:
-        data = json.loads(r)[0]
-        deps = data.get("dependencies", {})
-        return {
-            n: VersionPin(version=str(i.get("version", "unknown")))
-            for n, i in deps.items()
-            if isinstance(i, dict)
-        }
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
-        raise ValueError(f"Cannot capture pnpm_global: {exc}") from exc
+    return _capture_global("pnpm")
 
 
 def restore_npm_pnpm(packages: NodePackages, dry: bool) -> None:
@@ -59,6 +35,24 @@ def restore_npm_pnpm(packages: NodePackages, dry: bool) -> None:
     note(f"{packages.manager} {action} -g {len(specs)} pkgs")
     if not dry:
         run(Command((packages.manager, action, "-g", *specs)))
+
+
+def _capture_global(manager: str) -> dict[str, VersionPin]:
+    if not has(manager):
+        return {}
+    output = run(Command((manager, "ls", "-g", "--depth=0", "--json")))
+    try:
+        snapshot = decode(output)
+        if manager == "pnpm":
+            snapshot = array_items(snapshot)[0]
+        dependencies = object_fields(object_fields(snapshot).get("dependencies", {}))
+        return {
+            name: VersionPin(version=str(object_fields(pin).get("version", "unknown")))
+            for name, pin in dependencies.items()
+            if isinstance(pin, dict)
+        }
+    except (ValueError, IndexError) as exc:
+        raise ValueError(f"Cannot capture {manager}_global: {exc}") from exc
 
 
 @dataclass(frozen=True)

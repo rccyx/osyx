@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import shutil
 from pathlib import Path
 
 from syncer.execution import Command, has, require_command, run
+from syncer.json_types import decode, object_fields, text
 from syncer.lockfile import PipxInjected, PipxPin
 from syncer.managers.install import InstallPlan, install, install_with_fallback
 from syncer.terminal import note
@@ -17,27 +17,10 @@ def capture_pipx() -> dict[str, PipxPin]:
         return {}
     r = run(Command(("pipx", "list", "--json")))
     try:
-        raw = json.loads(r)
-        result: dict[str, PipxPin] = {}
-        for name, meta in (raw.get("venvs") or {}).items():
-            md = meta.get("metadata") or {}
-            main = md.get("main_package") or {}
-            injected = [
-                PipxInjected(
-                    package=inj.get("package") or k,
-                    version=inj.get("package_version")
-                    or inj.get("version")
-                    or "unknown",
-                )
-                for k, inj in (md.get("injected_packages") or {}).items()
-            ]
-            result[name] = PipxPin(
-                version=main.get("package_version") or main.get("version") or "unknown",
-                python_version=md.get("python_version") or "unknown",
-                injected=injected,
-            )
-        return result
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        snapshot = decode(r)
+        venvs = object_fields(object_fields(snapshot).get("venvs") or {})
+        return {name: _pipx_pin(venv) for name, venv in venvs.items()}
+    except ValueError as exc:
         raise ValueError(f"Cannot capture pipx: {exc}") from exc
 
 
@@ -73,6 +56,28 @@ def restore_pipx(pins: dict[str, PipxPin], dry: bool) -> None:
 
 def restore_uv(tools: list[str], dry: bool) -> None:
     install(InstallPlan(("uv", "tool", "install"), {tool: tool for tool in tools}), dry)
+
+
+def _pipx_pin(venv: object) -> PipxPin:
+    metadata = object_fields(object_fields(venv).get("metadata") or {})
+    main = object_fields(metadata.get("main_package") or {})
+    injected = object_fields(metadata.get("injected_packages") or {})
+    return PipxPin(
+        version=_pipx_version(main),
+        python_version=text(metadata.get("python_version") or "unknown"),
+        injected=[_pipx_injection(name, pin) for name, pin in injected.items()],
+    )
+
+
+def _pipx_injection(name: str, pin: object) -> PipxInjected:
+    fields = object_fields(pin)
+    return PipxInjected(
+        package=text(fields.get("package") or name), version=_pipx_version(fields)
+    )
+
+
+def _pipx_version(fields: dict[str, object]) -> str:
+    return text(fields.get("package_version") or fields.get("version") or "unknown")
 
 
 def _find_system_pip3() -> str | None:
