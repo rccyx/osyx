@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import socket
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from rich.table import Table
@@ -49,7 +49,7 @@ from syncer.managers import (
 from syncer.repository import git_sync
 from syncer.terminal import OUT, fail, note, ok, warn
 
-__all__ = ["cmd_diff", "cmd_status", "cmd_backup", "cmd_restore"]
+__all__ = ["cmd_backup", "cmd_diff", "cmd_restore", "cmd_status"]
 
 
 def cmd_diff(pkg_dir: Path) -> int:
@@ -86,7 +86,7 @@ def cmd_backup(pkg_dir: Path) -> int:
     u, s = capture_flatpak()
     lock: SyncLock = {
         "schema_version": SCHEMA_VERSION,
-        "snapshot_at": datetime.now(tz=timezone.utc).isoformat(),
+        "snapshot_at": datetime.now(tz=UTC).isoformat(),
         "hostname": socket.gethostname(),
         "os_id": os_id,
         "os_version_id": os_ver,

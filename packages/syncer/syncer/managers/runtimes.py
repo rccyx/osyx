@@ -11,16 +11,16 @@ from syncer.managers.install import InstallPlan, install, install_with_fallback
 from syncer.terminal import note
 
 __all__ = [
-    "capture_mise",
     "capture_cargo",
     "capture_go_tools",
-    "capture_rustup",
+    "capture_mise",
     "capture_nix",
-    "restore_mise",
+    "capture_rustup",
     "restore_cargo",
     "restore_go",
-    "restore_rustup",
+    "restore_mise",
     "restore_nix",
+    "restore_rustup",
 ]
 
 

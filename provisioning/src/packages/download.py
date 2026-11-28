@@ -37,7 +37,9 @@ def extract(archive: Path, target: Path) -> None:
             with tarfile.open(archive) as payload:
                 payload.extractall(target, filter="data")
     except (OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
-        raise ProvisionError(ErrorTag.ARTIFACT, f"cannot safely extract {archive}") from exc
+        raise ProvisionError(
+            ErrorTag.ARTIFACT, f"cannot safely extract {archive}"
+        ) from exc
 
 
 def _extract_zip(archive: Path, target: Path) -> None:
@@ -55,7 +57,9 @@ def _extract_zip(archive: Path, target: Path) -> None:
                 or "\\" in member.filename
                 or kind not in (0, expected)
             ):
-                raise ProvisionError(ErrorTag.ARTIFACT, f"unsafe ZIP entry: {member.filename}")
+                raise ProvisionError(
+                    ErrorTag.ARTIFACT, f"unsafe ZIP entry: {member.filename}"
+                )
 
             path = target / name
             if member.is_dir():

@@ -9,7 +9,7 @@ from syncer.lockfile import PipxInjected, PipxPin
 from syncer.managers.install import InstallPlan, install, install_with_fallback
 from syncer.terminal import note
 
-__all__ = ["capture_pipx", "capture_uv", "capture_pip3", "restore_pipx", "restore_uv"]
+__all__ = ["capture_pip3", "capture_pipx", "capture_uv", "restore_pipx", "restore_uv"]
 
 
 def capture_pipx() -> dict[str, PipxPin]:

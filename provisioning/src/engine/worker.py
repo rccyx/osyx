@@ -171,7 +171,9 @@ class Worker:
                     destroy=installer.reset,
                     plan=lambda: installer.plan(release.version),
                     apply=lambda: installer.apply_release(release),
-                    doctor=lambda: installer.doctor(release.commands, version=release.version),
+                    doctor=lambda: installer.doctor(
+                        release.commands, version=release.version
+                    ),
                 ),
             )
         elif kind == "cargo":
@@ -191,7 +193,11 @@ class Worker:
             table = self.catalog.pipx if kind == "pipx" else self.catalog.pnpm
             entry = table[name]
             options = self.catalog.options(kind, name)
-            executables = tuple(strings(options["commands"])) if "commands" in options else (name,)
+            executables = (
+                tuple(strings(options["commands"]))
+                if "commands" in options
+                else (name,)
+            )
             tool = ecosystems.Tool(
                 manager=kind,
                 entry=entry,

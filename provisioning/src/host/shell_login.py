@@ -34,7 +34,9 @@ class LoginShell:
         if previous:
             current = self._current()
             if current not in (previous, "/usr/bin/zsh"):
-                raise ProvisionError(ErrorTag.CONFLICT, "login shell changed outside OSYX")
+                raise ProvisionError(
+                    ErrorTag.CONFLICT, "login shell changed outside OSYX"
+                )
             if current != previous:
                 run(["usermod", "--shell", previous, self.username])
         self.receipt.clear()

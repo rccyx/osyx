@@ -56,7 +56,9 @@ class Catalog:
             active.add(name)
             if name == "firmware-intel":
                 for selected in (
-                    intel() if requires else ("intel-cpu", "intel-gpu", "intel-wifi", "intel-audio")
+                    intel()
+                    if requires
+                    else ("intel-cpu", "intel-gpu", "intel-wifi", "intel-audio")
                 ):
                     visit(selected)
             elif name in self.groups:
@@ -92,7 +94,9 @@ def catalog(root: Path) -> Catalog:
     for backend in (result.cargo, result.pipx, result.pnpm):
         for entry in backend.values():
             if not entry.version:
-                raise ProvisionError(ErrorTag.MANIFEST, f"{entry.name} requires an exact version")
+                raise ProvisionError(
+                    ErrorTag.MANIFEST, f"{entry.name} requires an exact version"
+                )
     for entry in result.pipx.values():
         path = deps / "locks/pipx" / f"{entry.name}.txt"
         if (
@@ -100,12 +104,18 @@ def catalog(root: Path) -> Catalog:
             or f"{entry.name}=={entry.version}" not in path.read_text().splitlines()
         ):
             raise ProvisionError(
-                ErrorTag.MANIFEST, f"missing or outdated pipx constraints for {entry.name}"
+                ErrorTag.MANIFEST,
+                f"missing or outdated pipx constraints for {entry.name}",
             )
     for entry in result.pnpm.values():
         path = deps / "locks/pnpm" / entry.name
-        if not (path / "pnpm-lock.yaml").is_file() or not (path / "package.json").is_file():
-            raise ProvisionError(ErrorTag.MANIFEST, f"missing pnpm lock for {entry.name}")
+        if (
+            not (path / "pnpm-lock.yaml").is_file()
+            or not (path / "package.json").is_file()
+        ):
+            raise ProvisionError(
+                ErrorTag.MANIFEST, f"missing pnpm lock for {entry.name}"
+            )
     result.resources.update(
         {
             "home": Resource("home"),

@@ -32,12 +32,18 @@ def parse() -> Request:
     parser.add_argument("--timezone", default="")
     parser.add_argument("--yes", action="store_true", help="accept without prompts")
     parser.add_argument(
-        "--replace-home", action="store_true", help="back up and replace conflicting home files"
+        "--replace-home",
+        action="store_true",
+        help="back up and replace conflicting home files",
     )
     parser.add_argument(
-        "--firmware-intel", action="store_true", help="opt in to detected Intel firmware"
+        "--firmware-intel",
+        action="store_true",
+        help="opt in to detected Intel firmware",
     )
-    parser.add_argument("--destroy", action="store_true", help="show a destruction plan")
+    parser.add_argument(
+        "--destroy", action="store_true", help="show a destruction plan"
+    )
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.destroy and args.action != "plan":

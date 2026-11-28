@@ -6,7 +6,9 @@ from typing import Any
 try:
     from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateError
 except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency guard
-    raise RuntimeError("Jinja2 not found. Install it with: sudo apt install python3-jinja2") from exc
+    raise RuntimeError(
+        "Jinja2 not found. Install it with: sudo apt install python3-jinja2"
+    ) from exc
 
 try:
     import tomllib
@@ -78,7 +80,7 @@ def write_theme_names(theme_name: str, palette: dict[str, Any]) -> None:
 
     content = _theme_names_toml(theme_name, apps)
     write_output(THEME_NAMES_FILE, content)
-    print(f"  -> Created flavors/theme-names.toml")
+    print("  -> Created flavors/theme-names.toml")
 
 
 def write_output(path: Path, content: str) -> None:

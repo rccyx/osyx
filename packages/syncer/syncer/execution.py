@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from shlex import join
 
-__all__ = ["Command", "PROXY_VARS", "describe_failure", "has", "require_command", "run"]
+__all__ = ["PROXY_VARS", "Command", "describe_failure", "has", "require_command", "run"]
 
 PROXY_VARS = (
     "http_proxy",

@@ -61,7 +61,9 @@ def run(command: Sequence[str | Path], *, capture: bool = False) -> str:
             env={**os.environ, "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"},
         )
     except (OSError, subprocess.CalledProcessError) as exc:
-        raise ProvisionError(ErrorTag.COMMAND, f"could not run {command[0]}: {exc}") from exc
+        raise ProvisionError(
+            ErrorTag.COMMAND, f"could not run {command[0]}: {exc}"
+        ) from exc
     return result.stdout if capture else ""
 
 
@@ -106,7 +108,9 @@ class Receipt:
             self.values = {}
             return
         except (ValueError, OSError) as exc:
-            raise ProvisionError(ErrorTag.STATE, f"invalid receipt {self.path}") from exc
+            raise ProvisionError(
+                ErrorTag.STATE, f"invalid receipt {self.path}"
+            ) from exc
         if not _receipt(value):
             raise ProvisionError(ErrorTag.STATE, f"invalid receipt {self.path}")
         self.values = value

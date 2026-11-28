@@ -13,11 +13,16 @@ def account(user: str) -> pwd.struct_passwd:
     try:
         value = pwd.getpwnam(name)
     except KeyError as exc:
-        raise ProvisionError(ErrorTag.HOST, f"create the workstation user first: {name}") from exc
+        raise ProvisionError(
+            ErrorTag.HOST, f"create the workstation user first: {name}"
+        ) from exc
     if value.pw_uid == 0 or not Path(value.pw_dir).is_dir():
         raise ProvisionError(
-            ErrorTag.HOST, "specify an existing non-root workstation account with --user"
+            ErrorTag.HOST,
+            "specify an existing non-root workstation account with --user",
         )
     if os.getuid() not in (0, value.pw_uid):
-        raise ProvisionError(ErrorTag.HOST, "run as root or the selected workstation user")
+        raise ProvisionError(
+            ErrorTag.HOST, "run as root or the selected workstation user"
+        )
     return value

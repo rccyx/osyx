@@ -14,7 +14,7 @@ from syncer.lockfile import AptPin
 from syncer.managers.install import RestoreOptions, install_with_fallback
 from syncer.terminal import note, ok
 
-__all__ = ["capture_apt", "capture_apt_config", "restore_apt_config", "restore_apt"]
+__all__ = ["capture_apt", "capture_apt_config", "restore_apt", "restore_apt_config"]
 
 
 def capture_apt() -> dict[str, AptPin]:

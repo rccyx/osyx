@@ -8,17 +8,17 @@ from pathlib import Path
 from typing import Any, TypedDict, cast
 
 __all__ = [
-    "SCHEMA_VERSION",
     "LOCK_FILENAME",
-    "os_info",
-    "atomic_write_json",
-    "load_lock",
+    "SCHEMA_VERSION",
     "AptPin",
-    "VersionPin",
+    "GoToolPin",
     "PipxInjected",
     "PipxPin",
-    "GoToolPin",
     "SyncLock",
+    "VersionPin",
+    "atomic_write_json",
+    "load_lock",
+    "os_info",
 ]
 SCHEMA_VERSION = 3
 LOCK_FILENAME = "sync.lock.json"

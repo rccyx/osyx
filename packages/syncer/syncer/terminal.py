@@ -3,7 +3,7 @@ from __future__ import annotations
 from rich.console import Console
 from rich.markup import escape
 
-__all__ = ["OUT", "ERR", "ok", "note", "warn", "fail"]
+__all__ = ["ERR", "OUT", "fail", "note", "ok", "warn"]
 OUT = Console()
 ERR = Console(stderr=True)
 

@@ -48,10 +48,19 @@ def apply(tool: Tool, installer: Installer) -> None:
             for filename in ("package.json", "pnpm-lock.yaml"):
                 if not (source / filename).is_file():
                     raise ProvisionError(
-                        ErrorTag.MANIFEST, f"missing pnpm lock input: {source / filename}"
+                        ErrorTag.MANIFEST,
+                        f"missing pnpm lock input: {source / filename}",
                     )
                 shutil.copy2(source / filename, installer.target / filename)
-            run([installer.bin / "pnpm", "--dir", installer.target, "install", "--frozen-lockfile"])
+            run(
+                [
+                    installer.bin / "pnpm",
+                    "--dir",
+                    installer.target,
+                    "install",
+                    "--frozen-lockfile",
+                ]
+            )
     _verify(tool, installer)
     installer.publish(paths)
     installer.finish(paths)

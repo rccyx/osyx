@@ -21,12 +21,16 @@ class System:
     def settings(self, request: Settings) -> Settings:
         prior = self.receipt.values.get("settings", {})
         if prior and prior["user"] != request.user:
-            raise ProvisionError(ErrorTag.HOST, f"system is managed for {prior['user']}")
+            raise ProvisionError(
+                ErrorTag.HOST, f"system is managed for {prior['user']}"
+            )
         locale = request.locale or prior.get("locale") or "en_US.UTF-8"
         localtime = Path("/etc/localtime").resolve()
         zones = Path("/usr/share/zoneinfo")
         current_zone = (
-            str(localtime.relative_to(zones)) if localtime.is_relative_to(zones) else "Etc/UTC"
+            str(localtime.relative_to(zones))
+            if localtime.is_relative_to(zones)
+            else "Etc/UTC"
         )
         timezone = request.timezone or prior.get("timezone") or current_zone
         if not re.fullmatch(r"[a-z]{2,3}(?:_[A-Z]{2})?\.UTF-8", locale):
@@ -72,9 +76,13 @@ class System:
             )
         run(["visudo", "-cf", "/etc/sudoers"], capture=True)
         if self.files.path("etc/localtime").resolve() != _zoneinfo(settings).resolve():
-            raise ProvisionError(ErrorTag.HOST, f"timezone differs from {settings.timezone}")
+            raise ProvisionError(
+                ErrorTag.HOST, f"timezone differs from {settings.timezone}"
+            )
         if not self._locale_set(settings) or not _locale_available(settings):
-            raise ProvisionError(ErrorTag.HOST, f"locale is not configured: {settings.locale}")
+            raise ProvisionError(
+                ErrorTag.HOST, f"locale is not configured: {settings.locale}"
+            )
         print("Debian base checked")
 
     def plan_remove(self) -> None:
@@ -95,10 +103,14 @@ class System:
         sudoers = _sudoers(settings)
         if sudoers not in self.files.changes() and self.files.path(sudoers).exists():
             if read_image(self.files.path(sudoers)) != _sudo_grant(settings):
-                raise ProvisionError(ErrorTag.HOST, f"sudoers grant already exists at /{sudoers}")
+                raise ProvisionError(
+                    ErrorTag.HOST, f"sudoers grant already exists at /{sudoers}"
+                )
         self.files.install(sudoers, _sudo_grant(settings))
         if self.files.path("etc/localtime").resolve() != _zoneinfo(settings).resolve():
-            self.files.install("etc/localtime", {"kind": "link", "value": str(_zoneinfo(settings))})
+            self.files.install(
+                "etc/localtime", {"kind": "link", "value": str(_zoneinfo(settings))}
+            )
         self._configure_locale(settings)
 
     def _configure_locale(self, settings: Settings) -> None:
@@ -109,7 +121,9 @@ class System:
         path = self.files.path("etc/locale.gen")
         old = _text(path)
         if entry not in old.splitlines():
-            lines = [entry if line == f"# {entry}" else line for line in old.splitlines()]
+            lines = [
+                entry if line == f"# {entry}" else line for line in old.splitlines()
+            ]
             if entry not in lines:
                 lines.append(entry)
             self.files.install(
@@ -119,7 +133,11 @@ class System:
             run(["locale-gen"])
         if not self._locale_set(settings):
             path = self.files.path("etc/locale.conf")
-            lines = [line for line in _text(path).splitlines() if not line.startswith("LANG=")]
+            lines = [
+                line
+                for line in _text(path).splitlines()
+                if not line.startswith("LANG=")
+            ]
             lines.append(f"LANG={settings.locale}")
             self.files.install(
                 "etc/locale.conf", file_image(("\n".join(lines) + "\n").encode(), 0o644)

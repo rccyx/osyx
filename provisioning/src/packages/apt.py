@@ -22,34 +22,54 @@ class Apt:
     def apply(self, names: list[str]) -> None:
         self._recover()
         installed = self._inventory()
-        requested = [name for name in names if self._missing(self.packages[name], installed)]
+        requested = [
+            name for name in names if self._missing(self.packages[name], installed)
+        ]
         if not requested:
             return
         run(["apt-get", "update"])
         installed = self._inventory()
-        requested = [name for name in names if self._missing(self.packages[name], installed)]
+        requested = [
+            name for name in names if self._missing(self.packages[name], installed)
+        ]
         if not requested:
             return
         specs = [self._spec(self.packages[name]) for name in requested]
-        additions, removals = self._simulate(["install", "--no-install-recommends", *specs])
+        additions, removals = self._simulate(
+            ["install", "--no-install-recommends", *specs]
+        )
         if removals:
             raise ProvisionError(
                 ErrorTag.CONFLICT, f"APT would remove installed packages: {removals}"
             )
         owned = self.receipt.values.get("apt_owned", {})
         # record only packages absent before OSYX, including automatically added libraries
-        fresh = [name for name in additions if name not in installed and name not in owned]
+        fresh = [
+            name for name in additions if name not in installed and name not in owned
+        ]
         self._begin({"apply": fresh, "destroy": []})
-        run(["apt-get", "-y", "--no-remove", "install", "--no-install-recommends", *specs])
+        run(
+            [
+                "apt-get",
+                "-y",
+                "--no-remove",
+                "install",
+                "--no-install-recommends",
+                *specs,
+            ]
+        )
         self._recover()
         self.doctor(names)
 
     def doctor(self, names: list[str]) -> None:
         installed = self._inventory()
-        missing = [name for name in names if self._missing(self.packages[name], installed)]
+        missing = [
+            name for name in names if self._missing(self.packages[name], installed)
+        ]
         if missing:
             raise ProvisionError(
-                ErrorTag.VERIFY, f"missing or mismatched APT packages: {', '.join(missing)}"
+                ErrorTag.VERIFY,
+                f"missing or mismatched APT packages: {', '.join(missing)}",
             )
 
     def plan_remove(self, names: list[str]) -> list[str]:
@@ -61,7 +81,9 @@ class Apt:
         manual = self._manual()
         for name in present:
             if owned[name] != (name in manual):
-                raise ProvisionError(ErrorTag.CONFLICT, f"APT manual/auto mark changed: {name}")
+                raise ProvisionError(
+                    ErrorTag.CONFLICT, f"APT manual/auto mark changed: {name}"
+                )
         additions, removals = self._simulate(["purge", *present])
         outside = set(removals) - set(present)
         eligible = {
@@ -151,7 +173,9 @@ class Apt:
         for line in output.splitlines():
             name, arch, status, version = line.split("\t")
             if status == "installed":
-                result[name if arch in (self.arch, "all") else f"{name}:{arch}"] = version
+                result[name if arch in (self.arch, "all") else f"{name}:{arch}"] = (
+                    version
+                )
             elif status == "config-files":
                 result[name if arch in (self.arch, "all") else f"{name}:{arch}"] = ""
         return result

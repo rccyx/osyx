@@ -39,12 +39,16 @@ def main() -> int:
         coordinator = Coordinator(inventory, user)
         if request.action in ("apply", "destroy"):
             if not request.yes and not sys.stdin.isatty():
-                raise ProvisionError(ErrorTag.HOST, "noninteractive apply/destroy requires --yes")
+                raise ProvisionError(
+                    ErrorTag.HOST, "noninteractive apply/destroy requires --yes"
+                )
             lock = Receipt(HOST_STATE / "orchestrator.json")
             with lock.locked():
                 previous = lock.values.get("settings", {}).get("user")
                 if previous and previous != user.pw_name:
-                    raise ProvisionError(ErrorTag.HOST, f"host is managed for {previous}")
+                    raise ProvisionError(
+                        ErrorTag.HOST, f"host is managed for {previous}"
+                    )
                 lock.values["settings"] = {"user": user.pw_name}
                 lock.save()
                 coordinator.execute(request)
@@ -89,7 +93,9 @@ class Coordinator:
         if request.action == "destroy" and not request.yes:
             if not _confirm(f"Destroy owned resources for {request.target}?"):
                 return
-        apt_names = [name for name in names if self.catalog.resources[name].kind == "apt"]
+        apt_names = [
+            name for name in names if self.catalog.resources[name].kind == "apt"
+        ]
         if removing and request.action == "destroy":
             self._apt(replace(request, action="plan", destroying=True), apt_names)
         if not removing:
@@ -99,7 +105,9 @@ class Coordinator:
                 self._resource(request, "home")
             self._apt(request, apt_names)
         for name in names:
-            if self.catalog.resources[name].kind == "apt" or (name == "home" and not removing):
+            if self.catalog.resources[name].kind == "apt" or (
+                name == "home" and not removing
+            ):
                 continue
             self._resource(request, name)
         if removing:
@@ -107,7 +115,11 @@ class Coordinator:
 
     def _select(self, request: Request) -> tuple[str, ...]:
         selected: tuple[str, ...] = (request.target,)
-        if request.target == "workstation" and request.action == "apply" and not request.yes:
+        if (
+            request.target == "workstation"
+            and request.action == "apply"
+            and not request.yes
+        ):
             chosen = ["home", "system"]
             for group in self.catalog.groups["workstation"]:
                 if group in chosen:
@@ -123,7 +135,9 @@ class Coordinator:
                     supported = bool(intel())
                 except ProvisionError:
                     supported = False
-                if supported and input("Apply detected Intel firmware? [y/N] ").strip().lower() in (
+                if supported and input(
+                    "Apply detected Intel firmware? [y/N] "
+                ).strip().lower() in (
                     "y",
                     "yes",
                 ):
@@ -201,12 +215,16 @@ class Coordinator:
             if not removing.intersection(dependencies):
                 continue
             if receipt_path(self.catalog, self.user)(name).is_file():
-                raise ProvisionError(ErrorTag.CONFLICT, f"destroy {name} before its dependencies")
+                raise ProvisionError(
+                    ErrorTag.CONFLICT, f"destroy {name} before its dependencies"
+                )
 
 
 def _validate(request: Request, inventory: Catalog) -> None:
     if request.target.startswith("runtime-") or request.target.startswith("intel-"):
-        raise ProvisionError(ErrorTag.MANIFEST, "use runtimes or firmware-intel as a group")
+        raise ProvisionError(
+            ErrorTag.MANIFEST, "use runtimes or firmware-intel as a group"
+        )
     if (
         request.target not in inventory.resources
         and request.target not in inventory.groups

@@ -11,12 +11,12 @@ from syncer.terminal import note, ok
 
 __all__ = [
     "FlatpakPackages",
-    "capture_snap",
     "capture_flatpak",
     "capture_gnome_keys",
+    "capture_snap",
+    "restore_flatpak",
     "restore_gnome_keys",
     "restore_snap",
-    "restore_flatpak",
 ]
 
 

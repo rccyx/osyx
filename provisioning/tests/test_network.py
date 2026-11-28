@@ -37,7 +37,9 @@ class NetworkTests(unittest.TestCase):
         with self.receipt.locked():
             self.network.apply()
             self.network.doctor()
-            self.assertIn(b"EnableNetworkConfiguration=true\n", self.config.read_bytes())
+            self.assertIn(
+                b"EnableNetworkConfiguration=true\n", self.config.read_bytes()
+            )
             self.assertNotIn(b"#EnableNetworkConfiguration", self.config.read_bytes())
             self.assertIn("etc/iwd/main.conf", self.network.files.changes())
             before = self.receipt.path.read_bytes()

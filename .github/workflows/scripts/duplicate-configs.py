@@ -1,9 +1,8 @@
 import hashlib
-import subprocess
-import sys
 import os
 import re
-from typing import Optional
+import subprocess
+import sys
 
 EXCLUDE_RE: re.Pattern[str] = re.compile(
     r"""(?x)(
@@ -58,7 +57,7 @@ def git_ls() -> list[str]:
     return files
 
 
-def read_file(path: str) -> Optional[bytes]:
+def read_file(path: str) -> bytes | None:
     try:
         with open(path, "rb") as fp:
             return fp.read()
@@ -77,7 +76,7 @@ def collect_groups(files: list[str]) -> dict[str, list[str]]:
         if not os.path.isfile(f):
             continue
 
-        data: Optional[bytes] = read_file(f)
+        data: bytes | None = read_file(f)
         if not data:
             continue
 

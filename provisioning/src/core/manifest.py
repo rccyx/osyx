@@ -20,14 +20,18 @@ def entries(path: Path) -> dict[str, Entry]:
         body = body.strip()
         if not body:
             continue
-        match = re.fullmatch(r"([a-z0-9][a-z0-9+.-]*)(?:(?:==|=|@git:)([A-Za-z0-9.+:~_-]+))?", body)
+        match = re.fullmatch(
+            r"([a-z0-9][a-z0-9+.-]*)(?:(?:==|=|@git:)([A-Za-z0-9.+:~_-]+))?", body
+        )
         if not match or not reason.strip():
             raise ProvisionError(
                 ErrorTag.MANIFEST, f"{path}:{number}: expected package and comment"
             )
         name, version = match.groups()
         if name in result:
-            raise ProvisionError(ErrorTag.MANIFEST, f"{path}:{number}: duplicate {name}")
+            raise ProvisionError(
+                ErrorTag.MANIFEST, f"{path}:{number}: duplicate {name}"
+            )
         result[name] = Entry(name, version or "", reason.strip())
     return result
 

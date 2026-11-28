@@ -94,7 +94,9 @@ class Files:
             path = self.path(name)
             current = read_image(path)
             if not _matches_change(current, change):
-                raise ProvisionError(ErrorTag.CONFLICT, f"managed file has changed: {path}")
+                raise ProvisionError(
+                    ErrorTag.CONFLICT, f"managed file has changed: {path}"
+                )
             if current != change["before"]:
                 action = "restore" if change["before"] is not None else "remove"
                 print(f"{action} {path}")
@@ -130,7 +132,8 @@ def _write_image(path: Path, image: Image | None) -> None:
         sync_directory(path.parent)
     elif image["kind"] == "file":
         atomic_write(
-            path, FileContent(payload=base64.b64decode(image["value"]), mode=image["mode"])
+            path,
+            FileContent(payload=base64.b64decode(image["value"]), mode=image["mode"]),
         )
     else:
         with tempfile.TemporaryDirectory(dir=path.parent) as staging:

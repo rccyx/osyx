@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+
 def main(args: list[str]) -> int:
     if not args:
         print("Usage: python3 generate.py <theme_name> [theme_name ...]")

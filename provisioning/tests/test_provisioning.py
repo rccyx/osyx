@@ -42,7 +42,9 @@ class ProvisioningTests(unittest.TestCase):
             "runtime-python",
             "runtime-rust",
         )
-        self.assertEqual(tuple(name for name in plan if name.startswith("runtime-")), expected)
+        self.assertEqual(
+            tuple(name for name in plan if name.startswith("runtime-")), expected
+        )
         self.assertLess(plan.index("libavformat-dev"), plan.index("wl-screenrec"))
         self.assertLess(plan.index("runtime-rust"), plan.index("wl-screenrec"))
 
@@ -142,12 +144,16 @@ class ProvisioningTests(unittest.TestCase):
         (source / "image.jpg").write_bytes(b"wallpaper")
         (checkout / "home/.zshrc").write_text("repo")
         (checkout / "home/private.txt").write_text("untracked")
-        subprocess.run(["git", "-C", checkout, "add", "home/flavors", "home/.zshrc"], check=True)
+        subprocess.run(
+            ["git", "-C", checkout, "add", "home/flavors", "home/.zshrc"], check=True
+        )
         (home / ".zshrc").write_text("user")
         resource = Home(checkout, home)
         with resource.receipt.locked():
             resource.apply(replace=False)
-            self.assertEqual((home / "flavors/backgrounds/image.jpg").read_bytes(), b"wallpaper")
+            self.assertEqual(
+                (home / "flavors/backgrounds/image.jpg").read_bytes(), b"wallpaper"
+            )
             self.assertEqual((home / ".zshrc").read_text(), "user")
             self.assertFalse((home / "private.txt").exists())
             resource.files.reset()
@@ -170,13 +176,15 @@ class ProvisioningTests(unittest.TestCase):
         self.assertEqual(picture.read_bytes(), b"image")
 
     @unittest.skipIf(
-        Path(f"/run/user/{os.getuid()}/bus").exists(), "requires an offline user session"
+        Path(f"/run/user/{os.getuid()}/bus").exists(),
+        "requires an offline user session",
     )
     def test_battery_timer_files_and_link_are_removed(self) -> None:
         receipt = Receipt(self.root / "receipt.json")
         with receipt.locked():
             resource = Enabler(
-                Files(self.root, receipt), enablers(ROOT / "enablers/manifest.toml")["battery"]
+                Files(self.root, receipt),
+                enablers(ROOT / "enablers/manifest.toml")["battery"],
             )
             resource.apply(ROOT / "enablers/payload")
             unit = self.root / ".config/systemd/user/battery-notify.timer"

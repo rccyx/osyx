@@ -35,7 +35,9 @@ class Network:
                 and name not in self.files.changes()
                 and not self._packaged_default(name, current)
             ):
-                raise ProvisionError(ErrorTag.CONFLICT, f"existing network configuration: {name}")
+                raise ProvisionError(
+                    ErrorTag.CONFLICT, f"existing network configuration: {name}"
+                )
         for name, image in images.items():
             if not self._matches(name, image):
                 self.files.install(name, image)
@@ -69,8 +71,12 @@ class Network:
             ["dpkg-query", f"--root={self.files.root}", "-W", "-f=${Conffiles}", "iwd"],
             capture=True,
         )
-        digest = hashlib.md5(base64.b64decode(current["value"]), usedforsecurity=False).hexdigest()
-        return any(line.split() == [f"/{name}", digest] for line in conffiles.splitlines())
+        digest = hashlib.md5(
+            base64.b64decode(current["value"]), usedforsecurity=False
+        ).hexdigest()
+        return any(
+            line.split() == [f"/{name}", digest] for line in conffiles.splitlines()
+        )
 
     def _live(self) -> bool:
         return self.files.root == Path("/") and Path("/run/systemd/system").exists()
@@ -94,7 +100,9 @@ class Network:
             "dhcpcd.service",
         ):
             if (
-                subprocess.run(["systemctl", "is-active", "--quiet", unit], check=False).returncode
+                subprocess.run(
+                    ["systemctl", "is-active", "--quiet", unit], check=False
+                ).returncode
                 == 0
             ):
                 return True

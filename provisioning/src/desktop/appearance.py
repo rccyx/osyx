@@ -19,7 +19,8 @@ class Appearance:
             print(f"apply {name} {version}")
         elif self.files.receipt.values.get("release") != version:
             raise ProvisionError(
-                ErrorTag.CONFLICT, f"destroy installed {name} before applying new version"
+                ErrorTag.CONFLICT,
+                f"destroy installed {name} before applying new version",
             )
 
     def apply(self, name: str) -> None:
@@ -46,9 +47,12 @@ class Appearance:
             raise ProvisionError(ErrorTag.VERIFY, f"missing {name} receipt")
         for path, change in self.files.changes().items():
             if fingerprint(read_image(self.files.path(path))) != change["after"]:
-                raise ProvisionError(ErrorTag.VERIFY, f"missing or changed {name} asset: {path}")
+                raise ProvisionError(
+                    ErrorTag.VERIFY, f"missing or changed {name} asset: {path}"
+                )
         if name == "fonts" and not any(
-            path.is_file() for path in self.files.path(".local/share/fonts/osyx").rglob("*")
+            path.is_file()
+            for path in self.files.path(".local/share/fonts/osyx").rglob("*")
         ):
             raise ProvisionError(ErrorTag.VERIFY, "OSYX fonts missing")
         if name == "gtk":
@@ -58,7 +62,9 @@ class Appearance:
                 raise ProvisionError(ErrorTag.VERIFY, "GTK3 theme missing")
             alias = self.files.path(f".local/share/themes/{string(spec['alias'])}")
             if not alias.is_dir():
-                raise ProvisionError(ErrorTag.VERIFY, "configured GTK theme alias missing")
+                raise ProvisionError(
+                    ErrorTag.VERIFY, "configured GTK theme alias missing"
+                )
         if name == "shell" and not self.files.path(".oh-my-zsh/oh-my-zsh.sh").is_file():
             raise ProvisionError(ErrorTag.VERIFY, "Oh My Zsh missing")
 
@@ -87,7 +93,9 @@ class Appearance:
                 if p.is_file() and p.suffix.lower() in (".otf", ".ttf", ".ttc")
             ]
             if not fonts:
-                raise ProvisionError(ErrorTag.ARTIFACT, "font archive contains no font files")
+                raise ProvisionError(
+                    ErrorTag.ARTIFACT, "font archive contains no font files"
+                )
             for path in sorted(fonts):
                 self._install(
                     f".local/share/fonts/osyx/{path.relative_to(output)}",
@@ -97,10 +105,13 @@ class Appearance:
             theme = string(spec["directory"])
             source = next((p for p in output.rglob(theme) if p.is_dir()), None)
             if source is None:
-                raise ProvisionError(ErrorTag.ARTIFACT, f"archive does not contain {theme}")
+                raise ProvisionError(
+                    ErrorTag.ARTIFACT, f"archive does not contain {theme}"
+                )
             self._copy(source, f".local/share/themes/{theme}")
             self._install(
-                f".local/share/themes/{string(spec['alias'])}", {"kind": "link", "value": theme}
+                f".local/share/themes/{string(spec['alias'])}",
+                {"kind": "link", "value": theme},
             )
 
     def _shell(self, staging: Path) -> None:
@@ -108,10 +119,13 @@ class Appearance:
             spec = mapping(raw)
             checkout = staging / name
             checkout_source(
-                GitSource(url=string(spec["url"]), revision=string(spec["revision"])), checkout
+                GitSource(url=string(spec["url"]), revision=string(spec["revision"])),
+                checkout,
             )
             destination = (
-                ".oh-my-zsh" if name == "oh-my-zsh" else f".oh-my-zsh/custom/plugins/{name}"
+                ".oh-my-zsh"
+                if name == "oh-my-zsh"
+                else f".oh-my-zsh/custom/plugins/{name}"
             )
             tracked = run(["git", "-C", checkout, "ls-files", "-z"], capture=True)
             for entry in tracked.rstrip("\0").split("\0"):
@@ -129,6 +143,12 @@ class Appearance:
 
     def _install(self, name: str, image: Image) -> None:
         current = read_image(self.files.path(name))
-        if current is not None and current != image and name not in self.files.changes():
-            raise ProvisionError(ErrorTag.CONFLICT, f"unmanaged appearance path: {name}")
+        if (
+            current is not None
+            and current != image
+            and name not in self.files.changes()
+        ):
+            raise ProvisionError(
+                ErrorTag.CONFLICT, f"unmanaged appearance path: {name}"
+            )
         self.files.install(name, image)
