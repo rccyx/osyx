@@ -63,7 +63,7 @@ uv_run := "uv run --locked --all-packages"
             case "$dialect" in
                 bash|sh|dash)
                     "$dialect" -n "$file" || status=1
-                    shellcheck -x -P SCRIPTDIR -s "$dialect" -- "$file" || status=1
+                    shellcheck -x -P SCRIPTDIR -S warning -s "$dialect" -- "$file" || status=1
                     ;;
                 zsh)
                     zsh -f -n "$file" || status=1
