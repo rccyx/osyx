@@ -56,15 +56,7 @@ class Appearance:
         ):
             raise ProvisionError(ErrorTag.VERIFY, "OSYX fonts missing")
         if name == "gtk":
-            spec = mapping(self.manifest["gtk"])
-            base = self.files.path(f".local/share/themes/{string(spec['directory'])}")
-            if not (base / "gtk-3.0/gtk.css").is_file():
-                raise ProvisionError(ErrorTag.VERIFY, "GTK3 theme missing")
-            alias = self.files.path(f".local/share/themes/{string(spec['alias'])}")
-            if not alias.is_dir():
-                raise ProvisionError(
-                    ErrorTag.VERIFY, "configured GTK theme alias missing"
-                )
+            self._doctor_gtk()
         if name == "shell" and not self.files.path(".oh-my-zsh/oh-my-zsh.sh").is_file():
             raise ProvisionError(ErrorTag.VERIFY, "Oh My Zsh missing")
 
@@ -73,6 +65,15 @@ class Appearance:
         if name == "fonts":
             run(["fc-cache", "-f"])
         self.files.receipt.clear()
+
+    def _doctor_gtk(self) -> None:
+        spec = mapping(self.manifest["gtk"])
+        base = self.files.path(f".local/share/themes/{string(spec['directory'])}")
+        if not (base / "gtk-3.0/gtk.css").is_file():
+            raise ProvisionError(ErrorTag.VERIFY, "GTK3 theme missing")
+        alias = self.files.path(f".local/share/themes/{string(spec['alias'])}")
+        if not alias.is_dir():
+            raise ProvisionError(ErrorTag.VERIFY, "configured GTK theme alias missing")
 
     def _version(self, name: str) -> str:
         spec = mapping(self.manifest[name])

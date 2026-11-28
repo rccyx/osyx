@@ -3,6 +3,7 @@ import shlex
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from core.manifest import Entry, mapping, string
 from core.state import ErrorTag, ProvisionError, run
@@ -87,14 +88,16 @@ def _verify(tool: Tool, installer: Installer) -> None:
     manager, entry = tool.manager, tool.entry
     if manager == "pipx":
         output = run([*_pipx(installer), "list", "--json"], capture=True)
-        inventory = mapping(json.loads(output))
+        inventory = mapping(cast(object, json.loads(output)))
         venvs = mapping(inventory.get("venvs"))
         package = mapping(venvs.get(entry.name))
         metadata = mapping(package.get("metadata"))
         version = string(mapping(metadata.get("main_package")).get("package_version"))
     else:
         package_json = installer.target / "node_modules" / entry.name / "package.json"
-        version = string(mapping(json.loads(package_json.read_text())).get("version"))
+        version = string(
+            mapping(cast(object, json.loads(package_json.read_text()))).get("version")
+        )
     if version != entry.version:
         raise ProvisionError(
             ErrorTag.VERIFY, f"{entry.name}: expected {entry.version}, found {version}"

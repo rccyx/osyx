@@ -9,7 +9,7 @@ HOST_STATE = Path("/var/lib/osyx/provisioning")
 Action = Literal["apply", "destroy", "plan", "doctor"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Request:
     action: Action
     target: str
@@ -20,6 +20,19 @@ class Request:
     replace_home: bool
     firmware_intel: bool
     destroying: bool
+    worker: bool
+
+
+class Arguments(argparse.Namespace):
+    action: Action
+    target: str
+    user: str
+    locale: str
+    timezone: str
+    yes: bool
+    replace_home: bool
+    firmware_intel: bool
+    destroy: bool
     worker: bool
 
 
@@ -45,20 +58,20 @@ def parse() -> Request:
         "--destroy", action="store_true", help="show a destruction plan"
     )
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(namespace=Arguments())
     if args.destroy and args.action != "plan":
         parser.error("--destroy is only valid with plan")
     if args.firmware_intel and args.target != "workstation":
         parser.error("--firmware-intel is only valid with workstation")
     return Request(
-        args.action,
-        args.target,
-        args.user,
-        args.locale,
-        args.timezone,
-        args.yes,
-        args.replace_home,
-        args.firmware_intel,
-        args.destroy,
-        args.worker,
+        action=args.action,
+        target=args.target,
+        user=args.user,
+        locale=args.locale,
+        timezone=args.timezone,
+        yes=args.yes,
+        replace_home=args.replace_home,
+        firmware_intel=args.firmware_intel,
+        destroying=args.destroy,
+        worker=args.worker,
     )

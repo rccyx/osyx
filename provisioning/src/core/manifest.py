@@ -2,6 +2,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from core.state import ErrorTag, ProvisionError
 
@@ -38,7 +39,7 @@ def entries(path: Path) -> dict[str, Entry]:
 
 def table(path: Path) -> dict[str, object]:
     try:
-        return tomllib.loads(path.read_text())
+        return cast(dict[str, object], tomllib.loads(path.read_text()))
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ProvisionError(ErrorTag.MANIFEST, f"invalid manifest: {path}") from exc
 

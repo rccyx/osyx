@@ -42,9 +42,8 @@ class ProvisioningTests(unittest.TestCase):
             "runtime-python",
             "runtime-rust",
         )
-        self.assertEqual(
-            tuple(name for name in plan if name.startswith("runtime-")), expected
-        )
+        runtimes = tuple(name for name in plan if name.startswith("runtime-"))
+        self.assertEqual(runtimes, expected)
         self.assertLess(plan.index("libavformat-dev"), plan.index("wl-screenrec"))
         self.assertLess(plan.index("runtime-rust"), plan.index("wl-screenrec"))
 
@@ -175,11 +174,9 @@ class ProvisioningTests(unittest.TestCase):
         self.assertFalse((self.root / ".local/bin/shot-full").exists())
         self.assertEqual(picture.read_bytes(), b"image")
 
-    @unittest.skipIf(
-        Path(f"/run/user/{os.getuid()}/bus").exists(),
-        "requires an offline user session",
-    )
     def test_battery_timer_files_and_link_are_removed(self) -> None:
+        if Path(f"/run/user/{os.getuid()}/bus").exists():
+            self.skipTest("requires an offline user session")
         receipt = Receipt(self.root / "receipt.json")
         with receipt.locked():
             resource = Enabler(

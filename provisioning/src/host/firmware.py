@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 
 from core.state import ErrorTag, ProvisionError
 
@@ -23,6 +24,6 @@ def intel() -> tuple[str, ...]:
     if not groups:
         raise ProvisionError(
             ErrorTag.HOST,
-            "OSYX supplies only Intel firmware; use your vendor's Debian instructions",
+            "OSYX supplies only Intel firmware; open an issue or PR for other",
         )
-    return tuple(dict.fromkeys(groups))
+    return tuple(cast(dict[str, None], dict.fromkeys(groups)))

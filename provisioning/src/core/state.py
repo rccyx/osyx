@@ -2,13 +2,13 @@ import json
 import os
 import subprocess
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 from fcntl import LOCK_EX, flock
 from pathlib import Path
-from typing import NotRequired, TypedDict, TypeGuard
+from typing import NotRequired, TypedDict, TypeGuard, cast
 
 
 class ErrorTag(StrEnum):
@@ -136,16 +136,19 @@ class Receipt:
 
 
 def _image(value: object) -> bool:
-    if not isinstance(value, dict) or not isinstance(value.get("value"), str):
+    if not isinstance(value, dict):
         return False
-    if value.get("kind") == "link":
-        return value.keys() == {"kind", "value"}
-    mode = value.get("mode")
+    image = cast(dict[str, object], value)
+    if not isinstance(image.get("value"), str):
+        return False
+    if image.get("kind") == "link":
+        return image.keys() == {"kind", "value"}
+    mode = image.get("mode")
     return (
-        value.get("kind") == "file"
+        image.get("kind") == "file"
         and isinstance(mode, int)
         and 0 <= mode <= 0o777
-        and value.keys() == {"kind", "value", "mode"}
+        and image.keys() == {"kind", "value", "mode"}
     )
 
 
@@ -171,33 +174,36 @@ def _string_list(value: object) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
-def _receipt(value: object) -> TypeGuard[ReceiptData]:
+def _apt_owned(value: object) -> bool:
+    return isinstance(value, dict) and all(
+        isinstance(name, str) and isinstance(owned, bool)
+        for name, owned in cast(dict[object, object], value).items()
+    )
+
+
+def _apt_pending(value: object) -> bool:
     if not isinstance(value, dict):
         return False
-    for key, item in value.items():
-        match key:
-            case "files":
-                valid = _changes(item)
-            case "directories":
-                valid = _string_list(item)
-            case "settings" | "tree":
-                valid = _string_dict(item)
-            case "release":
-                valid = isinstance(item, str)
-            case "completed":
-                valid = isinstance(item, bool)
-            case "apt_owned":
-                valid = isinstance(item, dict) and all(
-                    isinstance(k, str) and isinstance(v, bool) for k, v in item.items()
-                )
-            case "apt_pending":
-                valid = (
-                    isinstance(item, dict)
-                    and item.keys() == {"apply", "destroy"}
-                    and all(_string_list(v) for v in item.values())
-                )
-            case _:
-                return False
-        if not valid:
-            return False
-    return True
+    pending = cast(dict[object, object], value)
+    return pending.keys() == {"apply", "destroy"} and all(
+        _string_list(names) for names in pending.values()
+    )
+
+
+def _receipt(value: object) -> TypeGuard[ReceiptData]:
+    return isinstance(value, dict) and all(
+        key in _RECEIPT_FIELDS and _RECEIPT_FIELDS[key](field)
+        for key, field in cast(dict[str, object], value).items()
+    )
+
+
+_RECEIPT_FIELDS: dict[str, Callable[[object], bool]] = {
+    "files": _changes,
+    "directories": _string_list,
+    "settings": _string_dict,
+    "tree": _string_dict,
+    "release": lambda field: isinstance(field, str),
+    "completed": lambda field: isinstance(field, bool),
+    "apt_owned": _apt_owned,
+    "apt_pending": _apt_pending,
+}

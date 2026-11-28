@@ -1,7 +1,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from pwd import struct_passwd
+from typing import Literal
 
 import packages.ecosystems as ecosystems
 from core.files import Files
@@ -16,6 +18,8 @@ from host.network import Network
 from host.shell_login import LoginShell
 from host.system import Settings, System
 from packages.install import Installer, native
+
+__all__ = ["Worker", "receipt_path", "root_resource"]
 
 
 def root_resource(catalog: Catalog, name: str) -> bool:
@@ -65,41 +69,9 @@ class Worker:
         home = Path(self.user.pw_dir)
         kind = self.catalog.resources[name].kind
         if kind == "home":
-            resource = Home(REPOSITORY, home)
-            resource.receipt = receipt
-            resource.files = Files(home, receipt)
-            _dispatch(
-                request,
-                Operations(
-                    plan_destroy=resource.files.plan_remove,
-                    destroy=resource.files.reset,
-                    plan=lambda: resource.plan(replace=request.replace_home),
-                    apply=lambda: resource.apply(replace=request.replace_home),
-                    doctor=resource.doctor,
-                ),
-            )
-            if request.action == "destroy":
-                receipt.clear()
+            self._home(request, receipt)
         elif kind == "system":
-            system = System(receipt)
-            if request.action == "destroy":
-                system.reset()
-            elif request.destroying:
-                system.plan_remove()
-            else:
-                settings = system.settings(
-                    Settings(self.user.pw_name, request.locale, request.timezone)
-                )
-                _dispatch(
-                    request,
-                    Operations(
-                        plan_destroy=system.plan_remove,
-                        destroy=system.reset,
-                        plan=lambda: system.plan(settings),
-                        apply=lambda: system.apply(settings),
-                        doctor=lambda: system.doctor(settings),
-                    ),
-                )
+            self._system(request, receipt)
         elif kind == "network":
             network = Network(Files(Path("/"), receipt))
             _dispatch(
@@ -152,71 +124,108 @@ class Worker:
         else:
             self._package(request, receipt)
 
+    def _home(self, request: Request, receipt: Receipt) -> None:
+        home = Path(self.user.pw_dir)
+        resource = Home(REPOSITORY, home)
+        resource.receipt = receipt
+        resource.files = Files(home, receipt)
+        _dispatch(
+            request,
+            Operations(
+                plan_destroy=resource.files.plan_remove,
+                destroy=resource.files.reset,
+                plan=lambda: resource.plan(replace=request.replace_home),
+                apply=lambda: resource.apply(replace=request.replace_home),
+                doctor=resource.doctor,
+            ),
+        )
+        if request.action == "destroy":
+            receipt.clear()
+
+    def _system(self, request: Request, receipt: Receipt) -> None:
+        system = System(receipt)
+        if request.action == "destroy":
+            system.reset()
+        elif request.destroying:
+            system.plan_remove()
+        else:
+            settings = system.settings(
+                Settings(self.user.pw_name, request.locale, request.timezone)
+            )
+            _dispatch(
+                request,
+                Operations(
+                    plan_destroy=system.plan_remove,
+                    destroy=system.reset,
+                    plan=lambda: system.plan(settings),
+                    apply=lambda: system.apply(settings),
+                    doctor=lambda: system.doctor(settings),
+                ),
+            )
+
     def _package(self, request: Request, receipt: Receipt) -> None:
         name = request.target
         kind = self.catalog.resources[name].kind
-        installer = Installer(_store_name(self.catalog, name), Path(self.user.pw_dir))
+        home = Path(self.user.pw_dir)
+        installer = Installer(_store_name(self.catalog, name), home)
         installer.receipt = receipt
-        installer.files = Files(Path(self.user.pw_dir), receipt)
+        installer.files = Files(home, receipt)
         if request.action == "destroy":
             installer.reset()
-        elif request.destroying:
+            return
+        if request.destroying:
             installer.plan_remove()
-        elif kind == "release":
+            return
+
+        apply: Callable[[], None]
+        doctor: Callable[[], None]
+        if kind == "release":
             release = self.catalog.releases[name.removeprefix("runtime-")]
-            _dispatch(
-                request,
-                Operations(
-                    plan_destroy=installer.plan_remove,
-                    destroy=installer.reset,
-                    plan=lambda: installer.plan(release.version),
-                    apply=lambda: installer.apply_release(release),
-                    doctor=lambda: installer.doctor(
-                        release.commands, version=release.version
-                    ),
-                ),
-            )
+            version = release.version
+            apply = partial(installer.apply_release, release)
+            doctor = partial(installer.doctor, release.commands, version=version)
         elif kind == "cargo":
-            item = native(self.catalog.cargo[name], self.catalog.options("cargo", name))
-            paths = {command: f"bin/{command}" for command in item.commands}
-            _dispatch(
-                request,
-                Operations(
-                    plan_destroy=installer.plan_remove,
-                    destroy=installer.reset,
-                    plan=lambda: installer.plan(item.entry.version),
-                    apply=lambda: installer.apply_native(item),
-                    doctor=lambda: installer.doctor(paths, version=item.entry.version),
-                ),
+            crate = native(
+                self.catalog.cargo[name], self.catalog.options("cargo", name)
             )
+            paths = {command: f"bin/{command}" for command in crate.commands}
+            version = crate.entry.version
+            apply = partial(installer.apply_native, crate)
+            doctor = partial(installer.doctor, paths, version=version)
         elif kind in ("pipx", "pnpm"):
-            table = self.catalog.pipx if kind == "pipx" else self.catalog.pnpm
-            entry = table[name]
-            options = self.catalog.options(kind, name)
-            executables = (
-                tuple(strings(options["commands"]))
-                if "commands" in options
-                else (name,)
-            )
-            tool = ecosystems.Tool(
-                manager=kind,
-                entry=entry,
-                executables=executables,
-                constraints=ROOT
-                / "deps/locks"
-                / kind
-                / (f"{name}.txt" if kind == "pipx" else name),
-            )
-            _dispatch(
-                request,
-                Operations(
-                    plan_destroy=installer.plan_remove,
-                    destroy=installer.reset,
-                    plan=lambda: installer.plan(entry.version),
-                    apply=lambda: ecosystems.apply(tool, installer),
-                    doctor=lambda: ecosystems.doctor(tool, installer),
-                ),
-            )
+            tool = self._ecosystem_tool(kind, name)
+            version = tool.entry.version
+            apply = partial(ecosystems.apply, tool, installer)
+            doctor = partial(ecosystems.doctor, tool, installer)
+        else:
+            return
+
+        _dispatch(
+            request,
+            Operations(
+                plan_destroy=installer.plan_remove,
+                destroy=installer.reset,
+                plan=lambda: installer.plan(version),
+                apply=apply,
+                doctor=doctor,
+            ),
+        )
+
+    def _ecosystem_tool(
+        self, kind: Literal["pipx", "pnpm"], name: str
+    ) -> ecosystems.Tool:
+        entries = self.catalog.pipx if kind == "pipx" else self.catalog.pnpm
+        options = self.catalog.options(kind, name)
+        executables = (
+            tuple(strings(options["commands"])) if "commands" in options else (name,)
+        )
+        lock = f"{name}.txt" if kind == "pipx" else name
+        return ecosystems.Tool(
+            manager=kind,
+            entry=entries[name],
+            executables=executables,
+            constraints=ROOT / "deps/locks" / kind / lock,
+        )
 
 
 def _store_name(catalog: Catalog, name: str) -> str:

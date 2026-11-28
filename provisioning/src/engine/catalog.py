@@ -8,6 +8,22 @@ from desktop.enablers import EnablerSpec, enablers
 from host.firmware import intel
 from packages.install import Release, releases
 
+__all__ = ["Catalog", "Resource", "catalog"]
+
+_RUNTIME_ORDER = ("go", "node", "pnpm", "uv", "python", "rust")
+_RUNTIME_REQUIRES: dict[str, tuple[str, ...]] = {
+    "node": ("libatomic1",),
+    "pnpm": ("runtime-node",),
+    "python": ("runtime-uv",),
+    "rust": ("build-essential",),
+}
+_CARGO_REQUIRES: dict[str, tuple[str, ...]] = {
+    "swww": ("apt-wallpaper",),
+    "wl-screenrec": ("apt-recorder", "clang", "libclang-dev"),
+    "bluetui": ("bluez", "libdbus-1-dev"),
+    "impala": ("iwd", "libdbus-1-dev"),
+}
+
 Kind = Literal[
     "apt",
     "home",
@@ -48,57 +64,72 @@ class Catalog:
         ordered: dict[str, None] = {}
         active: set[str] = set()
 
-        def visit(name: str) -> None:
+        def _visit(name: str) -> None:
             if name in active:
                 raise ProvisionError(ErrorTag.MANIFEST, f"dependency cycle: {name}")
             if name in ordered:
                 return
             active.add(name)
-            if name == "firmware-intel":
-                for selected in (
-                    intel()
-                    if requires
-                    else ("intel-cpu", "intel-gpu", "intel-wifi", "intel-audio")
-                ):
-                    visit(selected)
-            elif name in self.groups:
-                for member in self.groups[name]:
-                    visit(member)
-            elif name in self.resources:
-                if requires:
-                    for requirement in self.resources[name].requires:
-                        visit(requirement)
-                ordered[name] = None
+            members = self._group(name, requires=requires)
+            if members is None:
+                dependencies = self._requirements(name, requires=requires)
             else:
-                raise ProvisionError(ErrorTag.MANIFEST, f"unknown resource: {name}")
+                dependencies = members
+            for dependency in dependencies:
+                _visit(dependency)
+            if members is None:
+                ordered[name] = None
             active.remove(name)
 
         for target in targets:
-            visit(target)
+            _visit(target)
         return tuple(ordered)
+
+    def _group(self, name: str, *, requires: bool) -> tuple[str, ...] | None:
+        if name == "firmware-intel":
+            return (
+                intel()
+                if requires
+                else ("intel-cpu", "intel-gpu", "intel-wifi", "intel-audio")
+            )
+        return self.groups.get(name)
+
+    def _requirements(self, name: str, *, requires: bool) -> tuple[str, ...]:
+        resource = self.resources.get(name)
+        if resource is None:
+            raise ProvisionError(ErrorTag.MANIFEST, f"unknown resource: {name}")
+        return resource.requires if requires else ()
 
 
 def catalog(root: Path) -> Catalog:
-    result = Catalog()
+    inventory = Catalog()
     deps = root / "deps"
-    for path in sorted((deps / "apt").glob("*.deps")):
-        _apt_group(result, path)
-    for path in sorted((deps / "firmware").glob("*.deps")):
-        _apt_group(result, path)
-    result.releases = releases(deps / "releases.toml")
-    result.cargo = entries(deps / "cargo.deps")
-    result.pipx = entries(deps / "pipx.deps")
-    result.pnpm = entries(deps / "pnpm.deps")
-    result.enablers = enablers(root / "enablers/manifest.toml")
-    result.tools = table(deps / "tools.toml")
-    for backend in (result.cargo, result.pipx, result.pnpm):
+    for category in ("apt", "firmware"):
+        for path in sorted((deps / category).glob("*.deps")):
+            _apt_group(inventory, path)
+    inventory.releases = releases(deps / "releases.toml")
+    inventory.cargo = entries(deps / "cargo.deps")
+    inventory.pipx = entries(deps / "pipx.deps")
+    inventory.pnpm = entries(deps / "pnpm.deps")
+    inventory.enablers = enablers(root / "enablers/manifest.toml")
+    inventory.tools = table(deps / "tools.toml")
+    _validate_package_locks(inventory, deps / "locks")
+    _add_resources(inventory)
+    _add_groups(inventory)
+    for name in inventory.groups:
+        inventory.resolve((name,), requires=True)
+    return inventory
+
+
+def _validate_package_locks(inventory: Catalog, locks: Path) -> None:
+    for backend in (inventory.cargo, inventory.pipx, inventory.pnpm):
         for entry in backend.values():
             if not entry.version:
                 raise ProvisionError(
                     ErrorTag.MANIFEST, f"{entry.name} requires an exact version"
                 )
-    for entry in result.pipx.values():
-        path = deps / "locks/pipx" / f"{entry.name}.txt"
+    for entry in inventory.pipx.values():
+        path = locks / "pipx" / f"{entry.name}.txt"
         if (
             not path.is_file()
             or f"{entry.name}=={entry.version}" not in path.read_text().splitlines()
@@ -107,8 +138,8 @@ def catalog(root: Path) -> Catalog:
                 ErrorTag.MANIFEST,
                 f"missing or outdated pipx constraints for {entry.name}",
             )
-    for entry in result.pnpm.values():
-        path = deps / "locks/pnpm" / entry.name
+    for entry in inventory.pnpm.values():
+        path = locks / "pnpm" / entry.name
         if (
             not (path / "pnpm-lock.yaml").is_file()
             or not (path / "package.json").is_file()
@@ -116,7 +147,10 @@ def catalog(root: Path) -> Catalog:
             raise ProvisionError(
                 ErrorTag.MANIFEST, f"missing pnpm lock for {entry.name}"
             )
-    result.resources.update(
+
+
+def _add_resources(inventory: Catalog) -> None:
+    inventory.resources.update(
         {
             "home": Resource("home"),
             "host-settings": Resource("system", ("apt-system", "apt-bootstrap")),
@@ -127,36 +161,30 @@ def catalog(root: Path) -> Catalog:
             "shell": Resource("appearance", ("zsh", "git")),
         }
     )
-    runtime_order = ("go", "node", "pnpm", "uv", "python", "rust")
-    for name in runtime_order:
-        key = f"runtime-{name}"
-        required: tuple[str, ...] = {
-            "node": ("libatomic1",),
-            "pnpm": ("runtime-node",),
-            "python": ("runtime-uv",),
-            "rust": ("build-essential",),
-        }.get(name, ())
-        result.resources[key] = Resource("release", required)
-    result.resources["gh"] = Resource("release")
-    result.resources["yazi"] = Resource("release", ("file",))
-    for name in result.cargo:
-        required = ("runtimes", "build-essential", "pkgconf")
-        if name == "swww":
-            required += ("apt-wallpaper",)
-        elif name == "wl-screenrec":
-            required += ("apt-recorder", "clang", "libclang-dev")
-        elif name == "bluetui":
-            required += ("bluez", "libdbus-1-dev")
-        elif name == "impala":
-            required += ("iwd", "libdbus-1-dev")
-        result.resources[name] = Resource("cargo", required)
-    for name in result.pipx:
-        result.resources[name] = Resource("pipx", ("pipx",))
-    for name in result.pnpm:
-        result.resources[name] = Resource("pnpm", ("runtimes",))
-    for name, spec in result.enablers.items():
-        result.resources[name] = Resource("enabler", spec.requires)
-    result.groups.update(
+    for name in _RUNTIME_ORDER:
+        inventory.resources[f"runtime-{name}"] = Resource(
+            "release", _RUNTIME_REQUIRES.get(name, ())
+        )
+    inventory.resources["gh"] = Resource("release")
+    inventory.resources["yazi"] = Resource("release", ("file",))
+    for name in inventory.cargo:
+        required = (
+            "runtimes",
+            "build-essential",
+            "pkgconf",
+            *_CARGO_REQUIRES.get(name, ()),
+        )
+        inventory.resources[name] = Resource("cargo", required)
+    for name in inventory.pipx:
+        inventory.resources[name] = Resource("pipx", ("pipx",))
+    for name in inventory.pnpm:
+        inventory.resources[name] = Resource("pnpm", ("runtimes",))
+    for name, spec in inventory.enablers.items():
+        inventory.resources[name] = Resource("enabler", spec.requires)
+
+
+def _add_groups(inventory: Catalog) -> None:
+    inventory.groups.update(
         {
             "system": ("apt-bootstrap", "apt-system", "host-settings"),
             "networking": ("apt-networking", "network-services"),
@@ -166,11 +194,11 @@ def catalog(root: Path) -> Catalog:
             "appearance": ("apt-appearance", "fonts", "gtk"),
             "development": ("apt-development", "gh"),
             "login": ("apt-login",),
-            "runtimes": tuple(f"runtime-{name}" for name in runtime_order),
-            "cargo-tools": ("apt-recorder", "apt-wallpaper", *result.cargo),
-            "pipx-tools": tuple(result.pipx),
-            "pnpm-tools": tuple(result.pnpm),
-            "enablers": ("apt-enablers", *result.enablers),
+            "runtimes": tuple(f"runtime-{name}" for name in _RUNTIME_ORDER),
+            "cargo-tools": ("apt-recorder", "apt-wallpaper", *inventory.cargo),
+            "pipx-tools": tuple(inventory.pipx),
+            "pnpm-tools": tuple(inventory.pnpm),
+            "enablers": ("apt-enablers", *inventory.enablers),
             "workstation": (
                 "home",
                 "system",
@@ -189,17 +217,14 @@ def catalog(root: Path) -> Catalog:
             ),
         }
     )
-    for name in result.groups:
-        result.resolve((name,), requires=True)
-    return result
 
 
-def _apt_group(result: Catalog, path: Path) -> None:
+def _apt_group(inventory: Catalog, path: Path) -> None:
     packages = entries(path)
     for name, entry in packages.items():
-        if name in result.resources:
+        if name in inventory.resources:
             raise ProvisionError(ErrorTag.MANIFEST, f"duplicate package: {name}")
-        result.apt[name] = entry
-        result.resources[name] = Resource("apt")
+        inventory.apt[name] = entry
+        inventory.resources[name] = Resource("apt")
     name = path.stem if path.parent.name == "firmware" else f"apt-{path.stem}"
-    result.groups[name] = tuple(packages)
+    inventory.groups[name] = tuple(packages)
