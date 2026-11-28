@@ -5,10 +5,6 @@ uv_run := "uv run --locked --all-packages"
 @install-python-deps:
     uv sync --all-packages
 
-# pre commit hooks are needed for many things, aside from python projects
-@install-hooks: install-python-deps
-    {{uv_run}} pre-commit install --install-hooks
-
 @format-python:
     {{uv_run}} ruff check --config pyproject.toml --fix-only {{python_sources}}
     {{uv_run}} ruff format --config pyproject.toml {{python_sources}}
@@ -31,3 +27,57 @@ uv_run := "uv run --locked --all-packages"
 
 @test-python:
     PYTHONPATH=provisioning/src {{uv_run}} python -B -m unittest discover -s provisioning/tests -v
+
+# discover shell scripts across the repository, including extensionless executables
+@lint-shell:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    git ls-files --cached --others --exclude-standard -z | {
+        status=0
+
+        while IFS= read -r -d '' file; do
+            [[ -f "$file" && ! -L "$file" ]] || continue
+
+            IFS= read -r -n 256 first_line < "$file" || :
+
+            if [[ "$first_line" =~ ^#!.*[/[:space:]](bash|sh|dash|zsh)([[:space:]]|$) ]]; then
+                dialect="${BASH_REMATCH[1]}"
+            else
+                case "${file##*/}" in
+                    *.sh|*.bash|.bashrc|.bash_profile|.bash_login|.bash_logout)
+                        dialect=bash ;;
+                    .profile)
+                        dialect=sh ;;
+                    *.dash)
+                        dialect=dash ;;
+                    *.zsh|.zshrc|.zshenv|.zprofile|.zlogin|.zlogout)
+                        dialect=zsh ;;
+                    *)
+                        continue ;;
+                esac
+            fi
+
+            printf '[%s] %s\n' "$dialect" "$file"
+
+            case "$dialect" in
+                bash|sh|dash)
+                    "$dialect" -n "$file" || status=1
+                    shellcheck -x -P SCRIPTDIR -s "$dialect" -- "$file" || status=1
+                    ;;
+                zsh)
+                    zsh -f -n "$file" || status=1
+                    ;;
+            esac
+        done
+
+        exit "$status"
+    }
+
+# discover all Lua files across the repository
+@lint-lua:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    git ls-files --cached --others --exclude-standard -z -- '*.lua' '*.luacheckrc' |
+        xargs -0 -r luacheck --config .luacheckrc --
