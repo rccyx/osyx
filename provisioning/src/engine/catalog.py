@@ -155,14 +155,13 @@ def catalog(root: Path) -> Catalog:
             "terminal": ("apt-terminal", "login-shell", "shell"),
             "appearance": ("apt-appearance", "fonts", "gtk"),
             "development": ("apt-development", "gh"),
-            
             "login": ("apt-login",),
             "runtimes": tuple(f"runtime-{name}" for name in runtime_order),
             "cargo-tools": ("apt-recorder", "apt-wallpaper", *result.cargo),
             "pipx-tools": tuple(result.pipx),
             "pnpm-tools": tuple(result.pnpm),
             "enablers": ("apt-enablers", *result.enablers),
-           "workstation": (
+            "workstation": (
                 "home",
                 "system",
                 "networking",

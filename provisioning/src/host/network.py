@@ -35,9 +35,7 @@ class Network:
                 and name not in self.files.changes()
                 and not self._packaged_default(name, current)
             ):
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"existing network configuration: {name}"
-                )
+                raise ProvisionError(ErrorTag.CONFLICT, f"existing network configuration: {name}")
         for name, image in images.items():
             if not self._matches(name, image):
                 self.files.install(name, image)

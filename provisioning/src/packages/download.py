@@ -1,9 +1,9 @@
-import shutil
-import stat
-import zipfile
 import hashlib
 import re
+import shutil
+import stat
 import tarfile
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -37,9 +37,7 @@ def extract(archive: Path, target: Path) -> None:
             with tarfile.open(archive) as payload:
                 payload.extractall(target, filter="data")
     except (OSError, tarfile.TarError, zipfile.BadZipFile) as exc:
-        raise ProvisionError(
-            ErrorTag.ARTIFACT, f"cannot safely extract {archive}"
-        ) from exc
+        raise ProvisionError(ErrorTag.ARTIFACT, f"cannot safely extract {archive}") from exc
 
 
 def _extract_zip(archive: Path, target: Path) -> None:
@@ -57,9 +55,7 @@ def _extract_zip(archive: Path, target: Path) -> None:
                 or "\\" in member.filename
                 or kind not in (0, expected)
             ):
-                raise ProvisionError(
-                    ErrorTag.ARTIFACT, f"unsafe ZIP entry: {member.filename}"
-                )
+                raise ProvisionError(ErrorTag.ARTIFACT, f"unsafe ZIP entry: {member.filename}")
 
             path = target / name
             if member.is_dir():
@@ -71,6 +67,7 @@ def _extract_zip(archive: Path, target: Path) -> None:
                 shutil.copyfileobj(source, output)
 
             path.chmod(0o755 if mode & 0o111 else 0o644)
+
 
 def get(url: str, file: Path) -> None:
     if urlparse(url).scheme != "https":
