@@ -1,6 +1,6 @@
+set fallback := true
+
 alias i := install
-alias l := lint
-alias f := format
 
 @help:
     just --list
@@ -11,20 +11,8 @@ alias f := format
 @uninstall:
     uv tool uninstall syncer
 
-@sync:
-    uv sync --locked
-
-@lint:
-    uv run --locked ruff check .
-    uv run --locked ruff format --check .
-    uv run --locked mypy .
-
-@format:
-    uv run --locked ruff check --fix .
-    uv run --locked ruff format .
-
 @run *args:
-    uv run --locked syncer {{args}}
+    uv run --locked --package syncer syncer {{args}}
 
 @build:
     uv build
