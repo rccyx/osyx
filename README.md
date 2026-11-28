@@ -282,7 +282,7 @@ Comes with stateful and safe install/uninstall.
 
 ### [powyx](/packages/powyx) (Λ)
 
-The power menu. One command install/uninstall. Works on any distro as long as you have QML deps.
+A minimal graphical power action overlay. One command install/uninstall. Works on any distro as long as you have QML deps.
 
 <div align="center">
   <video title="demo" src="https://github.com/user-attachments/assets/3444d5d2-3ed1-45a0-a5d9-a578ccbc1e42" width="100%" controls>
