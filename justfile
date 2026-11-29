@@ -1,5 +1,5 @@
 uv_run := "uv run --locked --all-packages"
-python_quality := ".github/workflows/scripts/python-quality.py"
+python_quality := "internals/python-quality/quality.py"
 
 # this sets up everything, sets venv & installs deps, you're ready to go.
 @install-python-deps:

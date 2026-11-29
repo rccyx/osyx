@@ -8,8 +8,14 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "builders",
+    "duplicate-conflicts",
+    "flavors",
     "osyx",
+    "provisioning",
+    "python-quality",
     "syncer",
+    "tui",
 ]
 
 [[package]]
@@ -86,6 +92,17 @@ wheels = [
 ]
 
 [[package]]
+name = "builders"
+version = "0"
+source = { virtual = "builders" }
+dependencies = [
+    { name = "tui" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "tui", editable = "internals/tui" }]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -101,6 +118,32 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/81/e1/56027a71e31b02ddc53c7d65b01e68edf64dea2932122fe7746a516f75d5/dill-0.4.1.tar.gz", hash = "sha256:423092df4182177d4d8ba8290c8a5b640c66ab35ec7da59ccfa00f6fa3eea5fa", size = 187315, upload-time = "2026-01-19T02:36:56.85Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/77/dc8c558f7593132cf8fefec57c4f60c83b16941c574ac5f619abb3ae7933/dill-0.4.1-py3-none-any.whl", hash = "sha256:1e1ce33e978ae97fcfcff5638477032b801c46c7c65cf717f95fbc2248f79a9d", size = 120019, upload-time = "2026-01-19T02:36:55.663Z" },
+]
+
+[[package]]
+name = "duplicate-conflicts"
+version = "0"
+source = { virtual = "internals/duplicate-conflicts" }
+dependencies = [
+    { name = "tui" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "tui", editable = "internals/tui" }]
+
+[[package]]
+name = "flavors"
+version = "0"
+source = { virtual = "home/flavors" }
+dependencies = [
+    { name = "jinja2" },
+    { name = "tui" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jinja2", specifier = "==3.1.6" },
+    { name = "tui", editable = "internals/tui" },
 ]
 
 [[package]]
@@ -466,12 +509,11 @@ wheels = [
 
 [[package]]
 name = "osyx"
-version = "0.0.0"
+version = "0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "jinja2" },
     { name = "mypy" },
     { name = "pylint" },
     { name = "ruff" },
@@ -481,7 +523,6 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "jinja2", specifier = "==3.1.6" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pylint", specifier = "==4.1.4" },
     { name = "ruff", specifier = "==0.17.6" },
@@ -504,6 +545,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/d6/96/549558270586699a2
 wheels = [
     { url = "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl", hash = "sha256:d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea", size = 94272, upload-time = "2026-11-27T20:53:43.511Z" },
 ]
+
+[[package]]
+name = "provisioning"
+version = "0"
+source = { virtual = "provisioning" }
+dependencies = [
+    { name = "tui" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "tui", editable = "internals/tui" }]
 
 [[package]]
 name = "pygments"
@@ -531,6 +583,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/8f/d7/bfea980ba1ea5666c
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b4/89/5235509abac00f5c470d5d8edae908bcec79d1c09803485ce57c25ccbed1/pylint-4.1.4-py3-none-any.whl", hash = "sha256:b39fcc762ec4a7fe385d01b8e170fd996847297cdc0e3850bdda1435c74cfd95", size = 591735, upload-time = "2026-11-14T21:41:49.56Z" },
 ]
+
+[[package]]
+name = "python-quality"
+version = "0"
+source = { virtual = "internals/python-quality" }
+dependencies = [
+    { name = "tui" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "tui", editable = "internals/tui" }]
 
 [[package]]
 name = "rich"
@@ -575,11 +638,11 @@ name = "syncer"
 version = "0.0.1"
 source = { editable = "packages/syncer" }
 dependencies = [
-    { name = "rich" },
+    { name = "tui" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "rich", specifier = ">=15.0.0" }]
+requires-dist = [{ name = "tui", editable = "internals/tui" }]
 
 [[package]]
 name = "tomlkit"
@@ -589,6 +652,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a649
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
+
+[[package]]
+name = "tui"
+version = "0.0.0"
+source = { editable = "internals/tui" }
+dependencies = [
+    { name = "rich" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "rich", specifier = ">=13.9.4" }]
 
 [[package]]
 name = "typing-extensions"

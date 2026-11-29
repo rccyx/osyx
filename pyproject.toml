@@ -1,12 +1,11 @@
 [project]
 name = "osyx"
-version = "0.0.0"
+version = "0"
 requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
 dev = [
-    "jinja2==3.1.6", # flavor template rendering
     "mypy==2.4.1",   # static typing
     "pylint==4.1.4", # module size and circular imports
     "ruff==0.17.6",  # linting and formatting
@@ -15,8 +14,17 @@ dev = [
 [tool.uv]
 package = false
 
+[tool.uv.sources]
+tui = { workspace = true }
+
 [tool.uv.workspace]
-members = ["packages/syncer", "internals/tui"]
+members = [
+    "builders",
+    "home/flavors",
+    "internals/*",
+    "packages/syncer",
+    "provisioning",
+]
 
 [tool.mypy]
 python_version = "3.12"

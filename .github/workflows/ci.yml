@@ -47,6 +47,7 @@ jobs:
     with:
       paths: |
         packages/syncer
+        internals/tui
         pyproject.toml
         uv.lock
         justfile
@@ -91,7 +92,10 @@ jobs:
   hypr-builder-changes:
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
-      directory: builders/
+      paths: |
+        builders
+        internals/tui
+        .github/workflows/on-workflow-call-hypr-builder.yml
       ignore_docs: true
 
   hypr-builder:
@@ -128,6 +132,7 @@ jobs:
     with:
       paths: |
         provisioning
+        internals/tui
         .github/images/trixie/bootstrap.Dockerfile
         .github/workflows/on-workflow-call-bootstrap.yml
         .github/workflows/scripts/bootstrap-test.sh
