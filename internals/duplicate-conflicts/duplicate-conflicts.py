@@ -4,6 +4,8 @@ import re
 import subprocess
 import sys
 
+from tui import console
+
 EXCLUDE_RE: re.Pattern[str] = re.compile(
     r"""(?x)(
         ^\.git/|
@@ -99,14 +101,14 @@ def main() -> None:
     dupes: list[tuple[str, list[str]]] = find_duplicates(groups)
 
     if dupes:
-        print("Exact duplicate content found:")
+        console.error("Exact duplicate content found")
         for h, fs in dupes:
-            print(f"\nsha256:{h}")
+            console.section(f"sha256:{h}")
             for f in fs:
-                print(f"  - {f}")
+                console.info(f"  {f}")
         sys.exit(1)
 
-    print("OK: no duplicate content in focused config set.")
+    console.success("No duplicate content in focused config set")
 
 
 if __name__ == "__main__":
