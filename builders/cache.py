@@ -82,7 +82,7 @@ def fingerprint(inputs: Mapping[str, str]) -> str:
     # changing build logic invalidates cached native artifacts
     implementation = {
         str(path.relative_to(ROOT)): digest(path)
-        for path in sorted(ROOT.rglob("*.py"))
+        for path in sorted((*ROOT.rglob("*.py"), *ROOT.rglob("*.cpp")))
         if "images" not in path.relative_to(ROOT).parts
     }
     payload: dict[str, dict[str, str]] = {

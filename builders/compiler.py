@@ -10,31 +10,7 @@ from builders.source import digest
 
 __all__ = ["Compiler", "bootstrap_compiler", "compiler_probe", "select_compiler"]
 
-PROBE = """#include <algorithm>
-#include <array>
-#include <string>
-#include <string_view>
-#include <vector>
-
-static constexpr unsigned char embedded[] = {
-#embed "embed.txt"
-};
-
-int main()
-{
-    constexpr std::array values{1, 2, 3};
-    constexpr std::array prefix{1, 2};
-    static_assert(std::ranges::starts_with(values, prefix));
-    std::vector<int> output{1};
-    const std::array<int, 2> input{2, 3};
-    output.append_range(input);
-    output.insert_range(output.end(), input);
-    const std::string root{"/tmp/"};
-    const std::string_view leaf{"gcc"};
-    return embedded[0] == 'o' && output.size() == 5 &&
-           root + leaf == "/tmp/gcc" ? 0 : 1;
-}
-"""
+PROBE = Path(__file__).with_name("compiler_probe.cpp")
 
 
 @dataclass(frozen=True)
@@ -68,7 +44,7 @@ def compiler_probe(compiler: Compiler, flags: tuple[str, ...]) -> None:
     with tempfile.TemporaryDirectory(prefix="osyx-compiler-") as temporary:
         directory = Path(temporary)
         (directory / "embed.txt").write_text("ok\n")
-        (directory / "probe.cpp").write_text(PROBE)
+        shutil.copyfile(PROBE, directory / "probe.cpp")
         options = Options(cwd=directory)
         run([compiler.cxx, "-std=gnu++26", *flags, "probe.cpp", "-o", "probe"], options)
         run([directory / "probe"], options)
