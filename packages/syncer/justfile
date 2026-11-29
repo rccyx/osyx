@@ -6,7 +6,7 @@ alias i := install
     just --list
 
 @install:
-    uv tool install --reinstall .
+    uv tool install --reinstall --with ../../internals/tui .
 
 @uninstall:
     uv tool uninstall syncer
@@ -17,14 +17,18 @@ alias i := install
 @build:
     uv build
 
-@smoke: build
+@smoke:
     #!/usr/bin/env bash
     set -euo pipefail
-    snapshot_dir="$(mktemp -d)"
-    trap 'rmdir "$snapshot_dir"' EXIT
+    scratch="$(mktemp -d)"
+    trap 'rm -rf -- "$scratch"' EXIT
+    uv build --wheel --package tui --out-dir "$scratch"
+    uv build --wheel --package syncer --out-dir "$scratch"
+    mkdir "$scratch/snapshot"
     _run_from_wheel() {
-        uv run --isolated --no-project --with dist/*.whl syncer "$@"
+        uv run --isolated --no-project \
+            --with "$scratch"/tui-*.whl --with "$scratch"/syncer-*.whl syncer "$@"
     }
     _run_from_wheel --help
     _run_from_wheel restore --help
-    _run_from_wheel --pkg-dir "$snapshot_dir" status
+    _run_from_wheel --pkg-dir "$scratch/snapshot" status

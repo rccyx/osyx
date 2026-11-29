@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from tui import console
+
 from syncer.execution import Command, has, require_command, run
 from syncer.json_types import array_items, decode, object_fields
 from syncer.lockfile import VersionPin
-from syncer.terminal import note
 
 __all__ = [
     "NodePackages",
@@ -13,6 +14,12 @@ __all__ = [
     "capture_pnpm_global",
     "restore_npm_pnpm",
 ]
+
+
+@dataclass(frozen=True)
+class NodePackages:
+    manager: str
+    pins: dict[str, VersionPin]
 
 
 def capture_npm_global() -> dict[str, VersionPin]:
@@ -32,7 +39,7 @@ def restore_npm_pnpm(packages: NodePackages, dry: bool) -> None:
         for name, pin in packages.pins.items()
     ]
     action = "install" if packages.manager == "npm" else "add"
-    note(f"{packages.manager} {action} -g {len(specs)} pkgs")
+    console.info(f"{packages.manager} {action} -g {len(specs)} pkgs")
     if not dry:
         run(Command((packages.manager, action, "-g", *specs)))
 
@@ -53,9 +60,3 @@ def _capture_global(manager: str) -> dict[str, VersionPin]:
         }
     except (ValueError, IndexError) as exc:
         raise ValueError(f"Cannot capture {manager}_global: {exc}") from exc
-
-
-@dataclass(frozen=True)
-class NodePackages:
-    manager: str
-    pins: dict[str, VersionPin]

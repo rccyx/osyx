@@ -3,11 +3,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from tui import console
+
 from syncer.execution import Command, has, require_command, run
 from syncer.json_types import array_items, decode, object_fields, text
 from syncer.lockfile import GoToolPin, VersionPin
 from syncer.managers.install import InstallPlan, install, install_with_fallback
-from syncer.terminal import note
 
 __all__ = [
     "capture_cargo",
@@ -135,7 +136,7 @@ def restore_nix(packages: list[str], dry: bool) -> None:
         return
     require_command("nix")
     for package in packages:
-        note(f"nix profile install {package}")
+        console.info(f"nix profile install {package}")
         if not dry:
             install_with_fallback(
                 Command(("nix", "profile", "install", package)),

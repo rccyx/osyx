@@ -7,10 +7,11 @@ import sys
 from pathlib import Path
 from typing import Literal, assert_never
 
+from tui import console
+
 from syncer.commands import cmd_backup, cmd_diff, cmd_restore, cmd_status
 from syncer.execution import describe_failure
 from syncer.managers import RestoreOptions
-from syncer.terminal import fail
 
 __all__ = ["DEFAULT_PKG_DIR", "main"]
 DEFAULT_PKG_DIR = Path(os.environ.get("PACKAGES_DIR", str(Path.home() / "packages")))
@@ -39,10 +40,10 @@ def main() -> None:
     try:
         sys.exit(_execute(args))
     except subprocess.CalledProcessError as exc:
-        fail(describe_failure(exc))
+        console.error(describe_failure(exc))
         sys.exit(1)
     except (OSError, ValueError) as exc:
-        fail(str(exc))
+        console.error(str(exc))
         sys.exit(1)
 
 

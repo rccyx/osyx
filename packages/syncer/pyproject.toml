@@ -4,11 +4,11 @@ version = "0.0.1"
 description = "Package syncer"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["rich>=15.0.0"]
+dependencies = ["tui"]
 
 [project.scripts]
 syncer = "syncer.cli:main"
 
 [build-system]
-requires = ["hatchling>=1.33.0"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"

@@ -3,6 +3,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from tui import console
+
 from syncer.execution import (
     PROXY_VARS,
     Command,
@@ -12,7 +14,6 @@ from syncer.execution import (
 )
 from syncer.lockfile import AptPin
 from syncer.managers.install import RestoreOptions, install_with_fallback
-from syncer.terminal import note, ok
 
 __all__ = ["capture_apt", "capture_apt_config", "restore_apt", "restore_apt_config"]
 
@@ -52,14 +53,14 @@ def capture_apt_config(pkg_dir: Path) -> None:
         source = Path("/etc/apt") / name
         if source.exists():
             _copy_apt_config(source, destination / name)
-    ok(f"APT config saved → {destination}")
+    console.success(f"APT config saved → {destination}")
 
 
 def restore_apt_config(pkg_dir: Path, dry: bool) -> None:
     etcdir = pkg_dir / "apt-etc"
     if not etcdir.exists():
         return
-    note("Restoring APT sources/keyrings")
+    console.info("Restoring APT sources/keyrings")
     if not dry:
         for src in etcdir.iterdir():
             dst = Path("/etc/apt") / src.name
@@ -82,7 +83,7 @@ def restore_apt_config(pkg_dir: Path, dry: bool) -> None:
                     sudo=True,
                 )
             )
-    ok("APT config restored")
+    console.success("APT config restored")
 
 
 def restore_apt(pins: dict[str, AptPin], options: RestoreOptions) -> None:
@@ -90,12 +91,12 @@ def restore_apt(pins: dict[str, AptPin], options: RestoreOptions) -> None:
         return
     require_command("apt-get")
     if not options.no_apt_update:
-        note("apt-get update")
+        console.info("apt-get update")
         if not options.dry:
             run(Command(("apt-get", "update"), sudo=True, env_clear=PROXY_VARS))
     for name, pin in pins.items():
         spec = f"{name}={pin['version']}" if pin["version"] != "unknown" else name
-        note(f"apt install {spec}")
+        console.info(f"apt install {spec}")
         if not options.dry:
             install_with_fallback(
                 Command(("apt-get", "install", "-y", spec), sudo=True),

@@ -5,7 +5,7 @@ import socket
 from datetime import UTC, datetime
 from pathlib import Path
 
-from rich.table import Table
+from tui import console
 
 from syncer.execution import PROXY_VARS, Command, has, require_command, run
 from syncer.lockfile import (
@@ -47,7 +47,6 @@ from syncer.managers import (
     restore_uv,
 )
 from syncer.repository import git_sync
-from syncer.terminal import OUT, fail, note, ok, warn
 
 __all__ = ["cmd_backup", "cmd_diff", "cmd_restore", "cmd_status"]
 
@@ -55,9 +54,9 @@ __all__ = ["cmd_backup", "cmd_diff", "cmd_restore", "cmd_status"]
 def cmd_diff(pkg_dir: Path) -> int:
     lock = load_lock(pkg_dir / LOCK_FILENAME)
     if not lock:
-        fail("No lock file")
+        console.error("No lock file")
         return 1
-    OUT.rule("[bold cyan]syncer diff[/]")
+    console.heading("syncer diff")
     counts = (
         ("mise", len(lock["mise"]), len(capture_mise())),
         ("apt", len(lock["apt"]), len(capture_apt())),
@@ -65,23 +64,23 @@ def cmd_diff(pkg_dir: Path) -> int:
     for name, locked, current in counts:
         difference = current - locked
         if difference:
-            OUT.print(f"  {name}: {locked} -> {current} ({difference:+d})")
+            console.info(f"  {name}: {locked} -> {current} ({difference:+d})")
     return 0
 
 
 def cmd_status(pkg_dir: Path) -> int:
     lock = load_lock(pkg_dir / LOCK_FILENAME)
-    OUT.rule("[bold cyan]syncer status[/]")
+    console.heading("syncer status")
     if lock:
-        ok(f"Snapshot at: {lock.get('snapshot_at')}")
-        ok(f"Hostname: {lock.get('hostname')}")
+        console.success(f"Snapshot at: {lock.get('snapshot_at')}")
+        console.success(f"Hostname: {lock.get('hostname')}")
     else:
-        warn("No lock file found. Run 'backup' first.")
+        console.warning("No lock file found. Run 'backup' first.")
     return 0
 
 
 def cmd_backup(pkg_dir: Path) -> int:
-    OUT.rule("[bold cyan]syncer backup[/]")
+    console.heading("syncer backup")
     os_id, os_ver = os_info()
     u, s = capture_flatpak()
     lock: SyncLock = {
@@ -114,15 +113,16 @@ def cmd_backup(pkg_dir: Path) -> int:
         )
     lock_path = pkg_dir / LOCK_FILENAME
     atomic_write_json(lock_path, lock)
-    ok(f"Written → {lock_path}")
+    console.success(f"Written → {lock_path}")
     git_sync(pkg_dir, push=True)
-    t = Table(title="Syncer Status", box=None)
-    t.add_column("Manager", style="cyan")
-    t.add_column("Count", justify="right")
-    for k, v in lock.items():
-        if isinstance(v, (dict, list)) and k not in ("schema_version", "pip3_system"):
-            t.add_row(k, str(len(v)))
-    OUT.print(t)
+    console.counts(
+        "Snapshot inventory",
+        {
+            name: len(entries)
+            for name, entries in lock.items()
+            if isinstance(entries, (dict, list)) and name != "pip3_system"
+        },
+    )
     return 0
 
 
@@ -131,11 +131,11 @@ def cmd_restore(pkg_dir: Path, options: RestoreOptions) -> int:
     git_sync(pkg_dir, push=False)
     lock = load_lock(pkg_dir / LOCK_FILENAME)
     if not lock:
-        fail("No lock file found")
+        console.error("No lock file found")
         return 1
-    OUT.rule("[bold cyan]syncer restore[/]")
+    console.heading("syncer restore")
     if dry:
-        note("DRY RUN — no changes will be made")
+        console.info("Dry run: previewing restore")
     if not dry and os.geteuid() != 0:
         run(Command(("sudo", "-v")))
     restore_apt_config(pkg_dir, dry)
@@ -161,5 +161,5 @@ def cmd_restore(pkg_dir: Path, options: RestoreOptions) -> int:
                 env_clear=PROXY_VARS,
             )
         )
-    ok("Restore complete")
+    console.success("Restore complete")
     return 0

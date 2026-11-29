@@ -3,11 +3,12 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from tui import console
+
 from syncer.execution import Command, has, require_command, run
 from syncer.json_types import decode, object_fields, text
 from syncer.lockfile import PipxInjected, PipxPin
 from syncer.managers.install import InstallPlan, install, install_with_fallback
-from syncer.terminal import note
 
 __all__ = ["capture_pip3", "capture_pipx", "capture_uv", "restore_pipx", "restore_uv"]
 
@@ -45,7 +46,7 @@ def restore_pipx(pins: dict[str, PipxPin], dry: bool) -> None:
     require_command("pipx")
     for name, pin in pins.items():
         spec = f"{name}=={pin['version']}" if pin["version"] != "unknown" else name
-        note(f"pipx install {spec}")
+        console.info(f"pipx install {spec}")
         if dry:
             continue
         install_with_fallback(

@@ -5,9 +5,10 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from syncer.execution import Command, has, require_command, run
 from syncer.managers.install import InstallPlan, install
-from syncer.terminal import note, ok
 
 __all__ = [
     "FlatpakPackages",
@@ -44,14 +45,14 @@ def capture_gnome_keys(pkg_dir: Path) -> None:
     )
     if r:
         out.write_text(r)
-        ok(f"GNOME keybindings saved → {out}")
+        console.success(f"GNOME keybindings saved → {out}")
 
 
 def restore_gnome_keys(pkg_dir: Path, dry: bool) -> None:
     f = pkg_dir / "keybindings.dconf"
     if not f.exists() or not _is_gnome_active() or (not has("dconf")):
         return
-    note("Restoring GNOME keybindings")
+    console.info("Restoring GNOME keybindings")
     if not dry:
         run(
             Command(
@@ -59,7 +60,7 @@ def restore_gnome_keys(pkg_dir: Path, dry: bool) -> None:
                 stdin=f.read_text(),
             )
         )
-    ok("GNOME keybindings restored")
+    console.success("GNOME keybindings restored")
 
 
 def restore_snap(snaps: list[str], dry: bool) -> None:
@@ -72,7 +73,7 @@ def restore_flatpak(scopes: FlatpakPackages, dry: bool) -> None:
     require_command("flatpak")
     for scope, packages in (("user", scopes.user), ("system", scopes.system)):
         for package in packages:
-            note(f"flatpak install --{scope} -y {package}")
+            console.info(f"flatpak install --{scope} -y {package}")
             if not dry:
                 run(
                     Command(
