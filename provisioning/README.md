@@ -5,7 +5,15 @@ OSYX workstation setup for Debian 13 (Trixie).
 ## Bootstrap
 
 Create a normal Linux user and clone OSYX into a directory that user can read.
-From the repository root, run as root:
+Install the Python runtime prerequisites into Debian's Python so the coordinator
+and its user workers share the same dependencies. From the repository root:
+
+```sh
+sudo apt-get install python3-pip python3-rich
+sudo /usr/bin/python3 -m pip install --break-system-packages --no-deps ./internals/tui
+```
+
+Run bootstrap as root:
 
 ```sh
 ./provisioning/bootstrap --user YOUR_USER

@@ -1,6 +1,6 @@
 # Builders
 
-Compile GCC and the Hyprland stack on Debian Trixie. Run these commands from the OSYX repository root as your normal user with sudo access. The builders use Python 3.12+ and its standard library. You don't need uv or a virtual environment to use them.
+Compile GCC and the Hyprland stack on Debian Trixie. Run these commands from the OSYX repository root as your normal user with sudo access. Run `just install-python-deps` to use the shared environment for the builder CLI. For `apply` and `destroy`, install the [runtime prerequisites for Debian Python](/provisioning/README.md#bootstrap) so the privileged installer can use them.
 
 ```sh
 python3 -m builders plan gcc
