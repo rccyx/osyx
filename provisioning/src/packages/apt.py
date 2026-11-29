@@ -86,19 +86,22 @@ class Apt:
                 raise ProvisionError(
                     ErrorTag.CONFLICT, f"APT manual/auto mark changed: {name}"
                 )
+        eligible = (
+            {name for name, manual_mark in owned.items() if not manual_mark}
+            - manual
+            - self.packages.keys()
+            - PROTECTED
+        )
+        # resolve orphaned dependencies before purging their providers
+        _, orphaned = self._simulate(["purge", "--autoremove", *present])
+        present = sorted(set(present) | (set(orphaned) & eligible))
         additions, removals = self._simulate(["purge", *present])
         outside = set(removals) - set(present)
-        eligible = {
-            name
-            for name, manual_mark in owned.items()
-            if not manual_mark and name not in manual and name not in self.packages
-        }
-        if additions or outside - eligible:
+        if additions or outside:
             raise ProvisionError(
                 ErrorTag.CONFLICT,
-                f"APT purge would alter other packages: {additions + sorted(outside - eligible)}",
+                f"APT purge would alter other packages: {additions + sorted(outside)}",
             )
-        present = sorted(set(present) | outside)
         for name in present:
             console.info(f"destroy APT {name}")
         return present
@@ -110,27 +113,6 @@ class Apt:
             self._begin({"apply": [], "destroy": present})
             run(["apt-get", "-y", "purge", *present])
             self._recover()
-        # only remove orphaned dependencies introduced by this provisioner
-        if not present:
-            return
-        _, orphaned = self._simulate(["autoremove", "--purge"])
-        owned = self.receipt.values.get("apt_owned", {})
-        automatic = (
-            set(orphaned)
-            & {name for name, manual in owned.items() if not manual}
-            - PROTECTED
-            - self.packages.keys()
-        )
-        if automatic:
-            self._purge_orphans(sorted(automatic))
-
-    def _purge_orphans(self, names: list[str]) -> None:
-        additions, remove = self._simulate(["purge", *names])
-        if additions or set(remove) - set(names):
-            return
-        self._begin({"apply": [], "destroy": names})
-        run(["apt-get", "-y", "purge", *names])
-        self._recover()
 
     def _begin(self, pending: dict[str, list[str]]) -> None:
         self.receipt.values["apt_pending"] = pending
