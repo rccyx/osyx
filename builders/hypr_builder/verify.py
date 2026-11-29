@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from tui import console
@@ -30,6 +30,7 @@ class Link:
     binary: Path
     name: str
     path: Path
+    required_by_managed: bool = True
 
 
 def validate_stack(ctx: Context) -> None:
@@ -129,23 +130,49 @@ def _elf(ctx: Context) -> None:
                 _elf_file(ctx, path)
 
 
-def _elf_file(ctx: Context, path: Path) -> None:
+def _needed(ctx: Context, path: Path) -> set[str]:
     dynamic = query(["readelf", "-d", path], ctx.options)
     if dynamic is None:
         raise CommandError(f"cannot inspect ELF: {path}")
-    needed = [match[1] for match in re.finditer(r"\(NEEDED\).*\[([^]]+)\]", dynamic)]
+    return {match[1] for match in re.finditer(r"\(NEEDED\).*\[([^]]+)\]", dynamic)}
+
+
+def _elf_file(ctx: Context, path: Path) -> None:
+    needed = _needed(ctx, path)
     if not needed:
         return
     for name in needed:
         if re.fullmatch(r"lib(?:hypr[^.]*|aquamarine)\.so", name):
             raise CommandError(f"unversioned managed library: {path} -> {name}")
+    links = _links(ctx, path)
+    required = needed | _managed_needs(ctx, links)
+    for link in links:
+        _resolution(ctx, replace(link, required_by_managed=link.name in required))
+
+
+def _links(ctx: Context, path: Path) -> list[Link]:
     output = query(["ldd", path], ctx.options)
     if output is None or "not found" in output:
         raise CommandError(f"unresolved runtime dependency: {path}\n{output or ''}")
+    links: list[Link] = []
     for line in output.splitlines():
         fields = line.split()
         if len(fields) >= 3 and fields[1] == "=>":
-            _resolution(ctx, Link(path, fields[0], Path(fields[2])))
+            links.append(Link(path, fields[0], Path(fields[2])))
+    return links
+
+
+def _managed_needs(ctx: Context, links: list[Link]) -> set[str]:
+    # ldd includes system-owned transitive dependencies. only managed consumers
+    # must use the private fallbacks.
+    needed: set[str] = set()
+    for link in links:
+        if not any(link.name.startswith(family) for family in LIBRARIES.values()):
+            continue
+        resolved = link.path.resolve(strict=True)
+        if resolved.is_relative_to(PREFIX / "lib"):
+            needed.update(_needed(ctx, resolved))
+    return needed
 
 
 def _resolution(ctx: Context, link: Link) -> None:
@@ -158,7 +185,9 @@ def _resolution(ctx: Context, link: Link) -> None:
         if not link.name.startswith(family):
             continue
         private = owner.startswith("dep-")
-        if private and not receipt_path("hypr", owner).is_file():
+        if private and (
+            not link.required_by_managed or not receipt_path("hypr", owner).is_file()
+        ):
             continue
         prefix = PRIVATE_PREFIX if private else PREFIX
         if not resolved.is_relative_to(prefix / "lib"):
