@@ -12,7 +12,7 @@ STAGES = Path.home() / ".local/share/builders-stage-cache"
 
 
 def _provision(action: str, target: str) -> None:
-    # if you run this on your machine it's ok, BUT 
+    # if you run this on your machine it's ok, BUT
     # Docker has no login session to provide hyprland's runtime directory.
     with tempfile.TemporaryDirectory(prefix="osyx-runtime-") as runtime:
         options = Options(env={**os.environ, "XDG_RUNTIME_DIR": runtime})
