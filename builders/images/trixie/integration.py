@@ -1,16 +1,22 @@
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from builders.cache import workspace
-from builders.command import CommandError, run
+from builders.command import CommandError, Options, run
 from builders.receipt import STATE, read_receipt
 
 STAGES = Path.home() / ".local/share/builders-stage-cache"
 
 
 def _provision(action: str, target: str) -> None:
-    run([sys.executable, "-B", "-m", "builders", action, target, "--yes"])
+    # if you run this on your machine it's ok, BUT 
+    # Docker has no login session to provide hyprland's runtime directory.
+    with tempfile.TemporaryDirectory(prefix="osyx-runtime-") as runtime:
+        options = Options(env={**os.environ, "XDG_RUNTIME_DIR": runtime})
+        run([sys.executable, "-B", "-m", "builders", action, target, "--yes"], options)
 
 
 def _restore(target: str) -> None:
