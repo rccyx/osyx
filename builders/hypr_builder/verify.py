@@ -2,6 +2,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from builders.command import CommandError, query, run
 from builders.hypr_builder.context import Context, probe
 from builders.hypr_builder.deps import validate_dependencies
@@ -40,7 +42,7 @@ def validate_stack(ctx: Context) -> None:
     _elf(ctx)
     _session()
     run([PREFIX / "bin/Hyprland", "--version"], ctx.options)
-    print("[ok] Hyprland stack", flush=True)
+    console.success("Hyprland stack")
 
 
 def _libraries(ctx: Context) -> None:

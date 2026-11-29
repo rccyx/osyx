@@ -1,3 +1,5 @@
+from tui import Row, State, console
+
 from builders.cache import fingerprint, workspace
 from builders.command import CommandError
 from builders.host import (
@@ -29,27 +31,33 @@ def plan() -> None:
     manifest = specification()
     missing = missing_packages(packages(manifest))
     if missing:
-        print(f"[apt] {' '.join(missing)}")
-        print("[compiler] validate C++26 after APT")
-        for project in manifest.dependencies:
-            print(f"[host or build] {project.name} {project.ref}")
-        for project in manifest.components:
-            print(f"[build or restore] {project.name} {project.ref}")
+        console.info("Validate C++26 after installing APT prerequisites")
+        console.plan(
+            "Hyprland build plan",
+            {
+                "APT prerequisites": [Row(name, State.PENDING) for name in missing],
+                "Dependencies": [
+                    Row(f"{project.name} {project.ref}", State.PENDING)
+                    for project in manifest.dependencies
+                ],
+                "Components": [
+                    Row(f"{project.name} {project.ref}", State.PENDING)
+                    for project in manifest.components
+                ],
+            },
+        )
         return
     ctx = context()
     plan_dependencies(ctx)
-    _plan_components(ctx)
-
-
-def _plan_components(ctx: Context) -> None:
+    rows: list[Row] = []
     for stage in _stages(ctx):
+        state = State.PENDING
         if installed(stage):
-            action = "installed"
+            state = State.UNCHANGED
         elif ctx.cache.current(stage.name, stage.key):
-            action = "restore"
-        else:
-            action = "build"
-        print(f"[{action}] {stage.name}")
+            state = State.CACHED
+        rows.append(Row(stage.name, state))
+    console.plan("Hyprland build plan", {"Components": rows})
 
 
 def apply() -> None:

@@ -5,6 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from tui import console
+
 __all__ = ["CommandError", "Options", "query", "run"]
 
 type Arg = str | Path
@@ -28,7 +30,7 @@ DEFAULT_OPTIONS = Options()
 
 def run(argv: Sequence[Arg], options: Options = DEFAULT_OPTIONS) -> None:
     command = _argv(argv, options)
-    print(f"[run] {shlex.join(command)}", flush=True)
+    console.info(f"[run] {shlex.join(command)}")
     _execute(command, options).check_returncode()
 
 

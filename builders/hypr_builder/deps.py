@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from builders.cache import fingerprint
 from builders.command import CommandError, Options, query
 from builders.host import package_versions
@@ -35,7 +37,7 @@ class Resolution:
 def plan_dependencies(ctx: Context) -> None:
     for project in ctx.manifest.dependencies:
         if _host_usable(ctx, project):
-            print(f"[host] {project.name}")
+            console.info(f"[host] {project.name}")
         else:
             key = _key(ctx, project)
             stage = Stage(
@@ -46,7 +48,7 @@ def plan_dependencies(ctx: Context) -> None:
                 if installed(stage)
                 else ("restore" if ctx.cache.current(project.name, key) else "build")
             )
-            print(f"[{action}] {project.name}")
+            console.info(f"[{action}] {project.name}")
 
 
 def apply_dependencies(ctx: Context) -> None:
@@ -55,7 +57,7 @@ def apply_dependencies(ctx: Context) -> None:
         if _host_usable(ctx, project):
             if receipt_path("hypr", name).is_file():
                 remove("hypr", name)
-            print(f"[host] {project.name}", flush=True)
+            console.info(f"[host] {project.name}")
             continue
         key = _key(ctx, project)
         stage = Stage("hypr", name, ctx.cache.stage(project.name), key)

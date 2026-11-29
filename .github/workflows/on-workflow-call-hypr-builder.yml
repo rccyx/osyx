@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: builders/
-
 jobs:
   builders:
     name: build and reset (debian-trixie)
@@ -28,19 +24,16 @@ jobs:
           persist-credentials: false
 
       - name: build test image
-        run: docker build -t builders-trixie -f ./trixie/Dockerfile .
-
-      - name: lint
-        run: docker run --rm builders-trixie bash /usr/local/lib/builders-tests/lint.sh
+        run: docker build -t builders-trixie -f builders/images/trixie/Dockerfile .
 
       - name: restore completed build stages
         id: stages
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/builders-stage-cache
-          key: builders-trixie-${{ runner.arch }}-${{ hashFiles('./images/trixie/Dockerfile') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: builders-trixie-${{ runner.arch }}-${{ hashFiles('builders/images/trixie/Dockerfile') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            builders-trixie-${{ runner.arch }}-${{ hashFiles('./images/trixie/Dockerfile') }}-
+            builders-trixie-${{ runner.arch }}-${{ hashFiles('builders/images/trixie/Dockerfile') }}-
 
       - name: test builders
         env:

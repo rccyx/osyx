@@ -6,6 +6,8 @@ import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
+from tui import console
+
 from builders.command import CommandError, Options, query, run
 
 __all__ = [
@@ -86,7 +88,7 @@ def configure_seatd() -> None:
     if group is None or group.gr_gid in os.getgrouplist(user.pw_name, user.pw_gid):
         return
     run(["usermod", "-aG", group.gr_name, user.pw_name], Options(root=True))
-    print(f"Added {user.pw_name} to {group.gr_name}. Log in again.", flush=True)
+    console.info(f"Added {user.pw_name} to {group.gr_name}. Log in again.")
 
 
 def _seat_group() -> grp.struct_group | None:

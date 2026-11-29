@@ -10,6 +10,8 @@ from fcntl import LOCK_EX, flock
 from pathlib import Path
 from typing import cast
 
+from tui import console
+
 from builders.command import CommandError, Options, run
 from builders.receipt import (
     STATE,
@@ -280,5 +282,5 @@ if __name__ == "__main__":
     try:
         _main()
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
-        print(f"builders install: {exc}", file=sys.stderr)
+        console.error(f"builders install: {exc}")
         sys.exit(1)

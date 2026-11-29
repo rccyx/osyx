@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
 
+from tui import console
+
 from builders.cache import Cache, fingerprint, workspace
 from builders.command import CommandError, Options, run
 from builders.compiler import bootstrap_compiler, compiler_probe, select_compiler
@@ -27,18 +29,18 @@ def plan() -> None:
     spec = read_gcc(MANIFEST)
     missing = missing_packages(spec.apt)
     if missing:
-        print(f"[apt] {' '.join(missing)}")
-        print(f"[build] GCC {spec.version} (toolchain inspection after APT)")
+        console.info(f"[apt] {' '.join(missing)}")
+        console.info(f"[build] GCC {spec.version} (toolchain inspection after APT)")
         return
     cache = workspace(NAME)
     key = _key(spec)
     stage = Stage(NAME, NAME, cache.stage(NAME), key)
     if installed(stage):
-        print(f"[installed] GCC {spec.version}")
+        console.info(f"[installed] GCC {spec.version}")
     elif cache.current(NAME, key):
-        print(f"[restore] GCC {spec.version}")
+        console.info(f"[restore] GCC {spec.version}")
     else:
-        print(f"[build] GCC {spec.version}")
+        console.info(f"[build] GCC {spec.version}")
 
 
 def apply() -> None:
@@ -68,7 +70,7 @@ def doctor() -> None:
     compiler_probe(compiler, ())
     if not installed(Stage(NAME, NAME, workspace(NAME).stage(NAME), _key(spec))):
         raise CommandError("GCC differs from current build inputs")
-    print(f"[ok] GCC {compiler.version} {compiler.target}", flush=True)
+    console.success(f"GCC {compiler.version} {compiler.target}")
 
 
 def remove() -> None:
