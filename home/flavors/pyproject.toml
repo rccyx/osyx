@@ -1,0 +1,5 @@
+[project]
+name = "flavors"
+version = "0"
+requires-python = ">=3.12"
+dependencies = ["jinja2==3.1.6", "tui"]

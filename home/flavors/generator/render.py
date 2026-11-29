@@ -1,26 +1,18 @@
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-try:
-    from jinja2 import (
-        Environment,
-        FileSystemLoader,
-        StrictUndefined,
-        TemplateError,
-        Undefined,
-    )
-except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency guard
-    raise RuntimeError(
-        "Jinja2 not found. Install it with: sudo apt install python3-jinja2"
-    ) from exc
-
-try:
-    import tomllib
-except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency guard
-    raise RuntimeError("tomllib not found. This script requires Python 3.11+") from exc
+from jinja2 import (
+    Environment,
+    FileSystemLoader,
+    StrictUndefined,
+    TemplateError,
+    Undefined,
+)
+from tui import console
 
 from .config import OUTPUTS, PALETTES_DIR, ROOT_DIR, TEMPLATES_DIR, THEME_NAMES_FILE
 from .palette import build_mapping, load_palette
@@ -49,12 +41,13 @@ def generate_theme(theme_name: str) -> None:
     mapping = build_mapping(palette)
     env = _jinja_env(TEMPLATES_DIR)
 
-    print(f"Generating theme: {theme_name}")
+    console.heading(f"Flavors · {theme_name}")
 
-    for template_name, rel_out_path in OUTPUTS.items():
-        _render(
-            env, Template(name=template_name, output=rel_out_path, variables=mapping)
-        )
+    with console.progress("Render templates", total=len(OUTPUTS)) as progress:
+        for name, output in OUTPUTS.items():
+            progress.describe(output)
+            _render(env, Template(name=name, output=output, variables=mapping))
+            progress.advance()
 
     _write_theme_names(theme_name, palette)
 
@@ -63,7 +56,7 @@ def _render(env: Environment, template: Template) -> None:
     template_path = TEMPLATES_DIR / template.name
 
     if not template_path.exists():
-        print(f"Warning: template not found: {template_path}")
+        console.warning(f"Template not found: {template_path}")
         return
 
     try:
@@ -72,7 +65,6 @@ def _render(env: Environment, template: Template) -> None:
         raise ThemeError(f"failed rendering {template.name}: {exc}") from exc
 
     _write_output(ROOT_DIR / template.output, rendered)
-    print(f"  -> Created {template.output}")
 
 
 def _write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
@@ -91,7 +83,7 @@ def _write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
 
     content = _theme_names_toml(theme_name, apps)
     _write_output(THEME_NAMES_FILE, content)
-    print("  -> Created flavors/theme-names.toml")
+    console.success("Updated flavors/theme-names.toml")
 
 
 def _write_output(path: Path, content: str) -> None:
