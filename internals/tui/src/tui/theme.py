@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from re import fullmatch
 from tomllib import TOMLDecodeError, loads
@@ -9,27 +9,33 @@ __all__ = ["Theme", "load_theme"]
 
 @dataclass(frozen=True, slots=True)
 class Theme:
-    accent: str = "cyan"
+    accent: str = "default"
     foreground: str = "default"
     success: str = "green"
     error: str = "red"
     warning: str = "yellow"
-    muted: str = "dim"
+    muted: str = "default"
 
 
 def load_theme(home: Path | None = None) -> Theme:
-    if home is None:
-        home = Path.home()
-
-    palette = _read_palette(home)
     theme = Theme()
-    return replace(
-        theme,
-        accent=_color(palette.get("mako"), "border") or theme.accent,
-        foreground=_color(palette.get("kitty"), "fg") or theme.foreground,
-        success=_color(palette.get("starship"), "success") or theme.success,
-        error=_color(palette.get("starship"), "error") or theme.error,
-    )
+    try:
+        root = Path.home() if home is None else home
+    except RuntimeError:
+        return theme
+
+    section = _read_palette(root).get("tui")
+    if not isinstance(section, dict):
+        return theme
+
+    table: Mapping[object, object] = section
+    colors: dict[str, str] = {}
+    for role in ("foreground", "accent", "muted", "success", "warning", "error"):
+        color = _color(table.get(role))
+        if color is None:
+            return theme
+        colors[role] = color
+    return Theme(**colors)
 
 
 def _read_palette(home: Path) -> Mapping[str, object]:
@@ -46,17 +52,11 @@ def _read_palette(home: Path) -> Mapping[str, object]:
     return palette
 
 
-def _color(section: object, key: str) -> str | None:
-    if not isinstance(section, dict):
-        return None
-
-    table: Mapping[object, object] = section
-    value = table.get(key)
+def _color(value: object) -> str | None:
     if not isinstance(value, str):
         return None
 
-    hex_color = value.removeprefix("#")
-    if not fullmatch(r"[0-9a-fA-F]{6}", hex_color):
+    if not fullmatch(r"[0-9a-fA-F]{6}", value):
         return None
 
-    return f"#{hex_color}"
+    return f"#{value}"

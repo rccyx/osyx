@@ -5,12 +5,18 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from time import monotonic
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from rich.console import Console as RichConsole
-    from rich.progress import Progress as RichProgress
-    from rich.progress import TaskID
+from rich.console import Console as RichConsole
+from rich.progress import (
+    BarColumn,
+    ProgressColumn,
+    SpinnerColumn,
+    TaskID,
+    TextColumn,
+    TimeElapsedColumn,
+)
+from rich.progress import Progress as RichProgress
+from rich.text import Text
 
 __all__ = ["Progress"]
 
@@ -22,16 +28,6 @@ class Task:
 
 
 def _display(console: RichConsole, task: Task) -> RichProgress:
-    from rich.progress import (
-        BarColumn,
-        ProgressColumn,
-        SpinnerColumn,
-        TextColumn,
-        TimeElapsedColumn,
-    )
-    from rich.progress import Progress as RichProgress
-    from rich.text import Text
-
     columns: list[ProgressColumn] = [
         SpinnerColumn(style="accent", finished_text=Text("✓", style="success")),
         TextColumn("{task.description}", style="foreground", markup=False),
@@ -131,8 +127,6 @@ class Progress:
             prefix = "[ok]" if complete else "[stopped]"
             print(f"{prefix} {message}", file=sys.stderr, flush=True)
             return
-
-        from rich.text import Text
 
         prefix = "✓" if complete else "!"
         style = "success" if complete else "warning"
