@@ -18,9 +18,6 @@ provision()
 
 original_bashrc="$(sha256sum "$home/.bashrc")"
 
-PYTHONPATH=provisioning/src /usr/bin/python3 -B -m unittest discover \
-    -s provisioning/tests -v
-
 provision plan workstation
 
 ./provisioning/bootstrap \

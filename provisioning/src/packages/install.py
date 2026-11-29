@@ -7,6 +7,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, file_image, fingerprint, read_image
 from core.manifest import Entry, mapping, string, string_map, strings, table
 from core.state import ErrorTag, Image, ProvisionError, Receipt, run
@@ -89,7 +91,7 @@ class Installer:
             not self.receipt.values.get("completed")
             or self.receipt.values.get("release") != version
         ):
-            print(f"apply {self.name} {version} -> {self.target}")
+            console.info(f"apply {self.name} {version} -> {self.target}")
 
     def apply_release(self, release: Release) -> None:
         if self.prepare(release.version):
@@ -234,7 +236,7 @@ class Installer:
                 raise ProvisionError(ErrorTag.VERIFY, f"missing command {command}")
         pinned = version or self.receipt.values.get("release", "")
         self._check_release_version(pinned)
-        print(f"{self.name} checked")
+        console.info(f"{self.name} checked")
 
     def plan_remove(self) -> None:
         self.files.path(str(self.target.relative_to(self.home)))
@@ -244,7 +246,7 @@ class Installer:
             )
         self.files.plan_remove()
         if self.receipt.values.get("release") and self.target.is_dir():
-            print(f"destroy {self.target}")
+            console.info(f"destroy {self.target}")
 
     def reset(self) -> None:
         self.plan_remove()

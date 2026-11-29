@@ -6,6 +6,8 @@ import stat
 import tempfile
 from pathlib import Path
 
+from tui import console
+
 from core.state import (
     Change,
     ErrorTag,
@@ -99,7 +101,7 @@ class Files:
                 )
             if current != change["before"]:
                 action = "restore" if change["before"] is not None else "remove"
-                print(f"{action} {path}")
+                console.info(f"{action} {path}")
 
     def reset(self) -> None:
         self.plan_remove()

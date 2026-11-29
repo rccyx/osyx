@@ -3,6 +3,8 @@ import hashlib
 import subprocess
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, file_image, read_image
 from core.state import ErrorTag, Image, ProvisionError, run
 
@@ -15,16 +17,18 @@ class Network:
 
     def plan(self) -> None:
         if self._competing():
-            print("preserve active network manager; migrate networking separately")
+            console.info(
+                "preserve active network manager; migrate networking separately"
+            )
             return
         for name, image in self._images().items():
             if not self._matches(name, image):
-                print(f"apply {name}")
-        print("configure iwd and networkd for the next boot")
+                console.info(f"apply {name}")
+        console.info("configure iwd and networkd for the next boot")
 
     def apply(self) -> None:
         if self._competing():
-            print("preserve existing network manager and DNS configuration")
+            console.info("preserve existing network manager and DNS configuration")
             return
         images = self._images()
         for name, image in images.items():
@@ -41,16 +45,16 @@ class Network:
         for name, image in images.items():
             if not self._matches(name, image):
                 self.files.install(name, image)
-                print(f"apply {name}")
+                console.info(f"apply {name}")
         self.files.receipt.values["completed"] = True
         self.files.receipt.save()
         if self._live():
             run(["systemctl", "daemon-reload"])
-        print("configured iwd and networkd for the next boot")
+        console.info("configured iwd and networkd for the next boot")
 
     def doctor(self) -> None:
         if self._competing():
-            print("existing network manager retained")
+            console.info("existing network manager retained")
             return
         for name, image in self._images().items():
             if not self._matches(name, image):
@@ -62,7 +66,7 @@ class Network:
         self.files.receipt.clear()
         if self._live():
             run(["systemctl", "daemon-reload"])
-        print("network configuration restored; reboot when safe")
+        console.info("network configuration restored; reboot when safe")
 
     def _packaged_default(self, name: str, current: Image) -> bool:
         if name != "etc/iwd/main.conf" or current["kind"] != "file":

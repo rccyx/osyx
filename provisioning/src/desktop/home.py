@@ -1,6 +1,8 @@
 from collections.abc import Iterator
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, read_image
 from core.state import ErrorTag, Image, ProvisionError, Receipt, run
 
@@ -18,9 +20,9 @@ class Home:
             if current == image:
                 continue
             if replace or self._selected(name, current):
-                print(f"{'replace' if current else 'copy'} {path}")
+                console.info(f"{'replace' if current else 'copy'} {path}")
             else:
-                print(f"preserve existing {path}")
+                console.info(f"preserve existing {path}")
 
     def apply(self, *, replace: bool) -> None:
         self.plan(replace=replace)
@@ -39,12 +41,12 @@ class Home:
             if current is None or name in self.files.changes():
                 missing.append(str(path))
             else:
-                print(f"preserved existing {path}")
+                console.info(f"preserved existing {path}")
         if missing:
             raise ProvisionError(
                 ErrorTag.VERIFY, f"home files missing or changed: {', '.join(missing)}"
             )
-        print("home files checked")
+        console.info("home files checked")
 
     def _selected(self, name: str, current: Image | None) -> bool:
         return current is None or name in self.files.changes()

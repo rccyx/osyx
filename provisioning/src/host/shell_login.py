@@ -1,5 +1,7 @@
 import pwd
 
+from tui import console
+
 from core.state import ErrorTag, ProvisionError, Receipt, run
 
 
@@ -10,7 +12,7 @@ class LoginShell:
 
     def plan(self) -> None:
         if self._current() != "/usr/bin/zsh":
-            print(f"apply login shell zsh for {self.username}")
+            console.info(f"apply login shell zsh for {self.username}")
 
     def apply(self) -> None:
         self.plan()

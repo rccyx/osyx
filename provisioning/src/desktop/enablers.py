@@ -3,6 +3,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, file_image, read_image
 from core.manifest import mapping, string, string_map, strings, table
 from core.state import ErrorTag, Image, ProvisionError, run
@@ -40,7 +42,7 @@ class Enabler:
                     raise ProvisionError(
                         ErrorTag.CONFLICT, f"unmanaged enabler file: {name}"
                     )
-                print(f"apply {self.files.path(name)}")
+                console.info(f"apply {self.files.path(name)}")
 
     def apply(self, payload: Path) -> None:
         self.plan(payload)

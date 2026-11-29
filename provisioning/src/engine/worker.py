@@ -5,6 +5,8 @@ from pathlib import Path
 from pwd import struct_passwd
 from typing import Literal
 
+from tui import console
+
 import packages.ecosystems as ecosystems
 from core.files import Files
 from core.manifest import strings
@@ -89,7 +91,9 @@ class Worker:
             _dispatch(
                 request,
                 Operations(
-                    plan_destroy=lambda: print("restore prior login shell if owned"),
+                    plan_destroy=lambda: console.info(
+                        "restore prior login shell if owned"
+                    ),
                     destroy=login.destroy,
                     plan=login.plan,
                     apply=login.apply,

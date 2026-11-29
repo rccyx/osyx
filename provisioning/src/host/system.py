@@ -2,6 +2,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, file_image, read_image
 from core.state import ErrorTag, Image, ProvisionError, Receipt, run
 
@@ -42,12 +44,12 @@ class System:
     def plan(self, settings: Settings) -> None:
         grant = self.files.path(_sudoers(settings))
         if read_image(grant) != _sudo_grant(settings):
-            print(f"configure sudo for {settings.user}")
+            console.info(f"configure sudo for {settings.user}")
         localtime = self.files.path("etc/localtime")
         if localtime.resolve() != _zoneinfo(settings).resolve():
-            print(f"set timezone {settings.timezone}")
+            console.info(f"set timezone {settings.timezone}")
         if not self._locale_set(settings):
-            print(f"set locale {settings.locale}")
+            console.info(f"set locale {settings.locale}")
 
     def apply(self, settings: Settings) -> None:
         self.plan(settings)
@@ -83,7 +85,7 @@ class System:
             raise ProvisionError(
                 ErrorTag.HOST, f"locale is not configured: {settings.locale}"
             )
-        print("Debian base checked")
+        console.info("Debian base checked")
 
     def plan_remove(self) -> None:
         self.files.plan_remove()

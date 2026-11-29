@@ -1,6 +1,8 @@
 import tempfile
 from pathlib import Path
 
+from tui import console
+
 from core.files import Files, file_image, fingerprint, read_image
 from core.manifest import mapping, string, table
 from core.state import ErrorTag, Image, ProvisionError, run
@@ -16,7 +18,7 @@ class Appearance:
     def plan(self, name: str) -> None:
         version = self._version(name)
         if not self.files.receipt.values.get("completed"):
-            print(f"apply {name} {version}")
+            console.info(f"apply {name} {version}")
         elif self.files.receipt.values.get("release") != version:
             raise ProvisionError(
                 ErrorTag.CONFLICT,

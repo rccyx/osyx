@@ -6,6 +6,8 @@ from pathlib import Path
 from pwd import struct_passwd
 from typing import assert_never, cast
 
+from tui import console
+
 from core.state import ErrorTag, ProvisionError, Receipt
 from engine.catalog import Catalog, catalog
 from engine.request import HOST_STATE, ROOT, Request, parse
@@ -21,10 +23,10 @@ def main() -> int:
     except ProvisionError as exc:
         return _report(exc)
     except (OSError, ValueError) as exc:
-        print(f"osyx [host]: {exc}", file=sys.stderr)
+        console.error(f"osyx [host]: {exc}")
         return 1
     except KeyboardInterrupt:
-        print("osyx: interrupted, rerun to resume or destroy", file=sys.stderr)
+        console.error("osyx: interrupted, rerun to resume or destroy")
         return 130
 
 
@@ -47,6 +49,7 @@ def _run(request: Request) -> int:
         if not request.user:
             command.extend(["--user", user.pw_name])
         return subprocess.run(command, check=False).returncode
+    console.heading(f"OSYX · {request.action} {request.target}")
     Coordinator(inventory, user).run(request)
     return 0
 
@@ -59,9 +62,9 @@ def _report(exc: ProvisionError) -> int:
             code = 1
         case _:
             assert_never(exc.tag)
-    print(f"osyx [{exc.tag}]: {exc}", file=sys.stderr)
+    console.error(f"osyx [{exc.tag}]: {exc}")
     if exc.__cause__:
-        print(f"caused by: {exc.__cause__}", file=sys.stderr)
+        console.info(f"caused by: {exc.__cause__}")
     return code
 
 
@@ -95,10 +98,12 @@ class Coordinator:
             self._check_removal(names)
             names = tuple(reversed(names))
         if not names:
-            print("no resources selected")
+            console.info("no resources selected")
             return
         if request.action == "destroy" and not request.yes:
-            if not _confirm(f"Destroy owned resources for {request.target}?"):
+            if not console.confirm(
+                f"Destroy owned resources for {request.target}?", default=True
+            ):
                 return
         if removing:
             self._remove(request, names)
@@ -131,7 +136,7 @@ class Coordinator:
         if request.action == "apply" and not request.yes:
             if request.target == "workstation":
                 selected = self._select_workstation(request)
-            elif not _confirm(f"Apply {request.target}?"):
+            elif not console.confirm(f"Apply {request.target}?", default=True):
                 return ()
         if request.firmware_intel:
             return (*selected, "firmware-intel")
@@ -146,9 +151,9 @@ class Coordinator:
                 chosen.extend(
                     name
                     for name in self.catalog.enablers
-                    if _confirm(f"Apply enabler {name}?")
+                    if console.confirm(f"Apply enabler {name}?", default=True)
                 )
-            elif _confirm(f"Apply {group}?"):
+            elif console.confirm(f"Apply {group}?", default=True):
                 chosen.append(group)
         if not request.firmware_intel and _confirm_firmware():
             chosen.append("firmware-intel")
@@ -175,7 +180,7 @@ class Coordinator:
                     apt.reset(names)
 
     def _resource(self, request: Request, name: str) -> None:
-        print(f"[{name}]", flush=True)
+        console.section(name)
         if root_resource(self.catalog, name):
             Worker(self.catalog, self.user).execute(request, name)
             return
@@ -243,16 +248,7 @@ def _confirm_firmware() -> bool:
         supported = bool(intel())
     except ProvisionError:
         return False
-    return supported and input(
-        "Apply detected Intel firmware? [y/N] "
-    ).strip().lower() in (
-        "y",
-        "yes",
-    )
-
-
-def _confirm(prompt: str) -> bool:
-    return input(f"{prompt} [Y/n] ").strip().lower() in ("", "y", "yes")
+    return supported and console.confirm("Apply detected Intel firmware?")
 
 
 if __name__ == "__main__":

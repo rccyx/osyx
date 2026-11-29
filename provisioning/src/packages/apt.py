@@ -1,3 +1,5 @@
+from tui import console
+
 from core.manifest import Entry
 from core.state import ErrorTag, ProvisionError, Receipt, run
 
@@ -15,9 +17,9 @@ class Apt:
         for name in names:
             item = self.packages[name]
             if self._missing(item, installed):
-                print(f"apply APT {self._spec(item)} # {item.reason}")
+                console.info(f"apply APT {self._spec(item)} # {item.reason}")
         if self.receipt.values.get("apt_pending"):
-            print("resume pending APT transaction")
+            console.info("resume pending APT transaction")
 
     def apply(self, names: list[str]) -> None:
         self._recover()
@@ -98,7 +100,7 @@ class Apt:
             )
         present = sorted(set(present) | outside)
         for name in present:
-            print(f"destroy APT {name}")
+            console.info(f"destroy APT {name}")
         return present
 
     def reset(self, names: list[str]) -> None:
