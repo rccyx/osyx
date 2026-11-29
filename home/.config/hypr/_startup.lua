@@ -67,6 +67,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd('brave-browser --profile-directory="Default" --app="https://youtube.com"')
 
     -- Background programs. These launches do not wait for each other.
+    hl.exec_cmd("clipyx daemon") -- clipyx needs a daemon running so it registers, always
     hl.exec_cmd("swww-daemon") -- restores the previous wallpaper from its cache
     hl.exec_cmd("hyprsunset") -- nigh mode
     hl.exec_cmd("mako") -- notficiations
