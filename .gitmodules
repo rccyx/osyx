@@ -30,4 +30,6 @@
     path = packages/cognition
   	url = https://github.com/rccyx/cognition.git
 
-
+[submodule "voice"]
+    path = packages/voice
+  	url = https://github.com/rccyx/voice.git
