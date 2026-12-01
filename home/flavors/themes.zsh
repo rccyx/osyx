@@ -1,9 +1,16 @@
 _OSYX_THEME_ROOT="${${(%):-%x}:A:h}"
-_OSYX_RELOAD_FILE="$HOME/.cache/zsh-reload-trigger"
+_OSYX_RELOAD_FILE="${_OSYX_THEME_ROOT:h}/.cache/zsh-reload-trigger"
+_OSYX_LAST_RELOAD=''
+if [[ -r "$_OSYX_RELOAD_FILE" ]]; then
+  _OSYX_LAST_RELOAD=$(<"$_OSYX_RELOAD_FILE")
+fi
 
 themes() {
   python3 "$_OSYX_THEME_ROOT/generate.py" apply "$@" || return
+  _osyx_restart_zsh
+}
 
+_osyx_restart_zsh() {
   [[ -o interactive && -t 1 ]] || return 0
 
   local -a flags=(-i)
@@ -18,24 +25,20 @@ _osyx_apply_dircolors() {
   eval "$colors"
 }
 
+_osyx_theme_changed() {
+  [[ -r "$_OSYX_RELOAD_FILE" && "$(<"$_OSYX_RELOAD_FILE")" != "$_OSYX_LAST_RELOAD" ]]
+}
+
 _osyx_autoreload() {
-  [[ -f "$_OSYX_RELOAD_FILE" ]] || return 0
-
-  local stamp
-  stamp=$(<"$_OSYX_RELOAD_FILE")
-  [[ "$stamp" != "${_OSYX_LAST_RELOAD:-}" ]] || return 0
-
-  _OSYX_LAST_RELOAD="$stamp"
-  _osyx_apply_dircolors
-
-  if [[ -o zle ]]; then
-    zle -I 2>/dev/null || true
-    zle reset-prompt 2>/dev/null || true
-  fi
+  _osyx_theme_changed || return 0
+  _osyx_restart_zsh
 }
 
 TRAPUSR1() {
-  _osyx_autoreload
+  # leave zle before precmd replaces the shell so terminal modes are restored
+  if zle && _osyx_theme_changed; then
+    zle .send-break
+  fi
   return 0
 }
 
