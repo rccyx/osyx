@@ -17,7 +17,7 @@ def reload_desktop(theme: str, home: Path) -> None:
         _signal(int(pid))
     _run(["hyprctl", "reload"])
     _run(["makoctl", "reload"])
-    _run(["ya", "emit-to", "0", "app:theme"])
+    _run(["ya", "emit-to", "0", "app:theme"], quiet=True)
     _apply_wallpaper(theme, home)
     if _run(["tmux", "list-sessions"], quiet=True):
         _run(["tmux", "source-file", str(home / ".tmux.conf")])

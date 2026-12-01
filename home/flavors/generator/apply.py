@@ -15,7 +15,7 @@ ACTIVE = CACHE / "theme.current"
 RELOAD = CACHE / "zsh-reload-trigger"
 
 
-def apply_theme(mode: str) -> None:
+def apply_theme(mode: str) -> bool:
     palettes = sorted(
         path.stem for path in PALETTES_DIR.glob("*.toml") if path.is_file()
     )
@@ -25,7 +25,7 @@ def apply_theme(mode: str) -> None:
     if not mode:
         mode = _choose(palettes)
         if not mode:
-            return
+            return False
 
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / "flavors.lock").open("a") as lock:
@@ -38,6 +38,7 @@ def apply_theme(mode: str) -> None:
         _publish(RELOAD, str(time.time_ns()))
         signal_shells()
         reload_desktop(theme, ROOT_DIR)
+    return True
 
 
 def _next(palettes: list[str]) -> str:

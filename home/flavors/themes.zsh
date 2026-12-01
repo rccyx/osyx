@@ -2,7 +2,14 @@ _OSYX_THEME_ROOT="${${(%):-%x}:A:h}"
 _OSYX_RELOAD_FILE="$HOME/.cache/zsh-reload-trigger"
 
 themes() {
-  python3 "$_OSYX_THEME_ROOT/generate.py" apply "$@"
+  python3 "$_OSYX_THEME_ROOT/generate.py" apply "$@" || return
+
+  [[ -o interactive && -t 1 ]] || return 0
+
+  local -a flags=(-i)
+  [[ -o login ]] && flags+=(-l)
+  clear
+  exec zsh "${flags[@]}"
 }
 
 _osyx_apply_dircolors() {

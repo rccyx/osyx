@@ -21,8 +21,7 @@ def main(args: list[str]) -> int:
         if args[0] == "apply":
             if len(args) > 2:
                 raise ThemeError("usage: generate.py apply [rotate | <theme_name>]")
-            apply_theme(args[1] if len(args) == 2 else "")
-            return 0
+            return 0 if apply_theme(args[1] if len(args) == 2 else "") else 130
         for theme in args:
             generate_theme(theme)
     except (ThemeError, OSError, TOMLDecodeError) as error:

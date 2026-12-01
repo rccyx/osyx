@@ -40,14 +40,11 @@ def generate_theme(theme_name: str) -> None:
     palette = load_toml(theme_file)
     render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=build_mapping(palette))
 
-    print(f"Generating theme: {theme_name}")
-
     outputs = {
         path: _render_template(render, template) for template, path in OUTPUTS.items()
     }
     for path, content in outputs.items():
         write_output(ROOT_DIR / path, content)
-        print(f"  -> Created {path}")
 
     write_theme_names(theme_name, palette)
 
@@ -72,7 +69,6 @@ def write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
 
     content = _theme_names_toml(theme_name, apps)
     write_output(THEME_NAMES_FILE, content)
-    print("  -> Created flavors/theme-names.toml")
 
 
 def write_output(path: Path, content: str) -> None:
