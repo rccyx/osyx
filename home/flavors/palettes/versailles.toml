@@ -59,15 +59,6 @@ color13 = "8d6e63"
 color14 = "6d4c41"
 color15 = "d7ccc8"
 
-[wofi]
-bg = "3e2723"
-border = "bcaaa4"
-input_bg = "6d4c41"
-input_border = "8d6e63"
-text = "d7ccc8"
-selected_bg = "d7ccc8"
-selected_text = "3e2723"
-
 [theme_names]
 nvim =  "kanagawa-dragon"
 
@@ -82,3 +73,11 @@ ignored = "6d4c41"
 bg = "3e2723"
 fg = "d7ccc8"
 orphan = "bcaaa4"
+
+[tui]
+foreground = "fff4e8"
+accent = "ebc9b8"
+muted = "deccc2"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

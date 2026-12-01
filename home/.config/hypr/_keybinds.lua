@@ -3,7 +3,7 @@ local variables = __require("_variables")
 local mod = variables.mod
 
 -- Theme rotation
-hl.bind("ALT + R", hl.dsp.exec_cmd([[zsh -ic 'themes rotate']]))
+hl.bind("ALT + R", hl.dsp.exec_cmd([[python3 "$HOME/flavors/generate.py" apply rotate]]))
 
 -- Screenshots. dont_inhibit bypasses inhibitors. transparent keeps the active submap.
 local shot_full = variables.home .. "/.local/bin/shot-full"

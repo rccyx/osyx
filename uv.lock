@@ -137,14 +137,10 @@ version = "0"
 source = { virtual = "home/flavors" }
 dependencies = [
     { name = "jinja2" },
-    { name = "tui" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "jinja2", specifier = "==3.1.6" },
-    { name = "tui", editable = "internals/tui" },
-]
+requires-dist = [{ name = "jinja2", specifier = "==3.1.6" }]
 
 [[package]]
 name = "isort"

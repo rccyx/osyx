@@ -59,15 +59,6 @@ color13 = "0a6d9a"
 color14 = "0b3f59"
 color15 = "d6eef4"
 
-[wofi]
-bg = "020f14"
-border = "72b4c9"
-input_bg = "07324a"
-input_border = "075b82"
-text = "a7d4e3"
-selected_bg = "1687ad"
-selected_text = "020f14"
-
 [theme_names]
 nvim = "tokyonight"
 
@@ -83,3 +74,11 @@ ignored = "07324a"
 bg = "020f14"
 fg = "a7d4e3"
 orphan = "ff5d7a"
+
+[tui]
+foreground = "f0faff"
+accent = "a4defa"
+muted = "bfd5df"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

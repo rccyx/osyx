@@ -59,15 +59,6 @@ color13 = "002a24"
 color14 = "001e16"
 color15 = "8ed7cf"
 
-[wofi]
-bg = "00140e"
-border = "018a83"
-input_bg = "001e16"
-input_border = "002a24"
-text = "8ed7cf"
-selected_bg = "01736c"
-selected_text = "00140e"
-
 [theme_names]
 nvim =  "terafox"
 
@@ -82,3 +73,11 @@ ignored = "001e16"
 bg = "00140e"
 fg = "8ed7cf"
 orphan = "ff4d6d"
+
+[tui]
+foreground = "e6fff8"
+accent = "8cf4dc"
+muted = "bde0d8"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

@@ -1,0 +1,83 @@
+[starship]
+os_bg = "8eafb7"
+os_fg = "050806"
+dir_bg = "5d8c97"
+dir_fg = "050806"
+git_branch_bg = "2b5d67"
+git_branch_fg = "d2e0e3"
+git_status_bg = "2b5d67"
+git_status_fg = "b7cdd1"
+langs_bg = "12353a"
+langs_fg = "aac5ca"
+time_bg = "071416"
+time_fg = "6d9ca7"
+success = "8eafb7"
+error = "bd6268"
+
+[tmux]
+pane_border = "214a52"
+pane_active_border = "75a8b4"
+message_bg = "8eafb7"
+message_fg = "050806"
+git_bg = "2b5d67"
+git_fg = "dbe6e8"
+host_bg = "12353a"
+host_fg = "c3d5d8"
+time_bg = "071416"
+time_fg = "6d9ca7"
+
+[hyprland]
+active_border = "75a8b4"
+inactive_border = "214a52"
+
+[mako]
+bg = "071416"
+text = "d2e0e3"
+border = "75a8b4"
+progress = "5d8c97"
+
+[kitty]
+bg = "050806"
+fg = "cad9dc"
+cursor = "8eafb7"
+selection_bg = "2b5d67"
+selection_fg = "e5eef0"
+color0 = "050806"
+color1 = "b85f65"
+color2 = "7f9f8b"
+color3 = "aa996f"
+color4 = "5f8fa0"
+color5 = "8b7892"
+color6 = "5d9ba2"
+color7 = "cad9dc"
+color8 = "2c3f43"
+color9 = "d77479"
+color10 = "9bb7a0"
+color11 = "c3b27d"
+color12 = "7cabb8"
+color13 = "a18da8"
+color14 = "79bbc0"
+color15 = "e5eef0"
+
+[theme_names]
+nvim = "nightfox"
+
+[dircolors]
+dir = "8eafb7"
+link = "79bbc0"
+archive = "bd6268"
+media = "5f8fa0"
+source = "cad9dc"
+exec = "7f9f8b"
+ignored = "3a555a"
+bg = "050806"
+fg = "cad9dc"
+orphan = "d77479"
+
+[tui]
+foreground = "edf9fc"
+accent = "afe2eb"
+muted = "c6d8dc"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

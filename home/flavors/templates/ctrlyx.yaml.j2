@@ -1,8 +1,8 @@
 appearance:
   color: "#{{ tmux_pane_active_border }}"
+  units: metric
 
 weather:
-  units: metric
   subtitle: city
   location:
     mode: automatic
@@ -48,6 +48,11 @@ controls:
     enable: ""
     disable: ""
     state: ""
+
+  night_shift:
+    enable: "hyprctl hyprsunset temperature 3500"
+    disable: "hyprctl hyprsunset identity"
+    state: 'test "$(hyprctl hyprsunset identity get 2>/dev/null)" = "false" && printf "true\n" || printf "false\n"'
 
   wifi:
     app: ""

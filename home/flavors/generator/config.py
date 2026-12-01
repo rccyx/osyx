@@ -11,6 +11,7 @@ THEME_NAMES_FILE = FLAVORS_DIR / "theme-names.toml"
 
 OUTPUTS = {
     "mako.conf.j2": ".config/mako/config",
+    "yazi.toml.j2": ".config/yazi/theme.toml",
     "starship.toml.j2": ".config/starship.toml",
     "dircolors.j2": ".dircolors",
     "hypr.lua.j2": ".config/hypr/theme.lua",
@@ -18,6 +19,5 @@ OUTPUTS = {
     "powyx.toml.j2": ".config/powyx/powyx.toml",
     "ctrlyx.yaml.j2": ".config/ctrlyx.yaml",
     "lookas.toml.j2": ".config/lookas.toml",
-    "wofi.css.j2": ".config/wofi/style.css",
     "gitconfig.j2": ".gitconfig.d/theme",
 }

@@ -59,15 +59,6 @@ color13 = "70312a"
 color14 = "4b2520"
 color15 = "f7e1db"
 
-[wofi]
-bg = "130d0c"
-border = "d88a73"
-input_bg = "3a1c18"
-input_border = "5a2620"
-text = "efd0c7"
-selected_bg = "b55b47"
-selected_text = "130d0c"
-
 [theme_names]
 nvim = "ashen"
 
@@ -82,3 +73,11 @@ ignored = "3a1c18"
 bg = "130d0c"
 fg = "efd0c7"
 orphan = "ff6a58"
+
+[tui]
+foreground = "fff1ec"
+accent = "ffb39d"
+muted = "dcc6be"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

@@ -1,34 +1,34 @@
 from __future__ import annotations
 
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from tomllib import TOMLDecodeError
 
-from jinja2 import (
-    Environment,
-    FileSystemLoader,
-    StrictUndefined,
-    TemplateError,
-    Undefined,
-)
-from tui import console
+try:
+    from jinja2 import (
+        Environment,
+        FileSystemLoader,
+        StrictUndefined,
+        TemplateError,
+        Undefined,
+    )
+except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency guard
+    raise RuntimeError(
+        "Jinja2 not found. Install it with: sudo apt install python3-jinja2"
+    ) from exc
 
 from .config import OUTPUTS, PALETTES_DIR, ROOT_DIR, TEMPLATES_DIR, THEME_NAMES_FILE
-from .palette import build_mapping, load_palette
-
-__all__ = ["ThemeError", "generate_theme"]
-
-
-@dataclass(frozen=True, kw_only=True)
-class Template:
-    name: str
-    output: str
-    variables: dict[str, str]
+from .palette import build_mapping, load_toml, toml_table
 
 
 class ThemeError(Exception):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class Render:
+    env: Environment
+    mapping: dict[str, str]
 
 
 def generate_theme(theme_name: str) -> None:
@@ -37,56 +37,45 @@ def generate_theme(theme_name: str) -> None:
     if not theme_file.exists():
         raise ThemeError(f"theme file not found: {theme_file}")
 
-    palette = load_palette(theme_file)
-    mapping = build_mapping(palette)
-    env = _jinja_env(TEMPLATES_DIR)
+    palette = load_toml(theme_file)
+    render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=build_mapping(palette))
 
-    console.heading(f"Flavors · {theme_name}")
+    print(f"Generating theme: {theme_name}")
 
-    with console.progress("Render templates", total=len(OUTPUTS)) as progress:
-        for name, output in OUTPUTS.items():
-            progress.describe(output)
-            _render(env, Template(name=name, output=output, variables=mapping))
-            progress.advance()
+    outputs = {
+        path: _render_template(render, template) for template, path in OUTPUTS.items()
+    }
+    for path, content in outputs.items():
+        write_output(ROOT_DIR / path, content)
+        print(f"  -> Created {path}")
 
-    _write_theme_names(theme_name, palette)
+    write_theme_names(theme_name, palette)
 
 
-def _render(env: Environment, template: Template) -> None:
-    template_path = TEMPLATES_DIR / template.name
-
-    if not template_path.exists():
-        console.warning(f"Template not found: {template_path}")
-        return
-
+def _render_template(render: Render, template_name: str) -> str:
     try:
-        rendered = env.get_template(template.name).render(**template.variables)
+        return render.env.get_template(template_name).render(**render.mapping)
     except TemplateError as exc:
-        raise ThemeError(f"failed rendering {template.name}: {exc}") from exc
-
-    _write_output(ROOT_DIR / template.output, rendered)
+        raise ThemeError(f"failed rendering {template_name}: {exc}") from exc
 
 
-def _write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
+def write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
     current = _read_theme_names()
-    apps = current.get("apps", {})
+    apps = toml_table(current.get("apps")) or {}
+    names = toml_table(palette.get("theme_names"))
 
-    apps = cast(dict[str, object], apps) if isinstance(apps, dict) else {}
-
-    names = palette.get("theme_names", {})
-
-    if isinstance(names, dict):
-        for app, value in cast(dict[str, object], names).items():
+    if names is not None:
+        for app, value in names.items():
             name = str(value).strip()
             if name:
                 apps[str(app).strip()] = name
 
     content = _theme_names_toml(theme_name, apps)
-    _write_output(THEME_NAMES_FILE, content)
-    console.success("Updated flavors/theme-names.toml")
+    write_output(THEME_NAMES_FILE, content)
+    print("  -> Created flavors/theme-names.toml")
 
 
-def _write_output(path: Path, content: str) -> None:
+def write_output(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
     if path.is_symlink():
@@ -100,9 +89,8 @@ def _read_theme_names() -> dict[str, object]:
         return {}
 
     try:
-        with THEME_NAMES_FILE.open("rb") as theme_file:
-            return cast(dict[str, object], tomllib.load(theme_file))
-    except tomllib.TOMLDecodeError:
+        return load_toml(THEME_NAMES_FILE)
+    except TOMLDecodeError:
         return {}
 
 
@@ -128,9 +116,10 @@ def _toml_string(value: str) -> str:
 
 
 def _jinja_env(base_dir: Path) -> Environment:
+    undefined: type[Undefined] = StrictUndefined
     return Environment(
-        loader=FileSystemLoader(str(base_dir)),
-        undefined=cast(type[Undefined], StrictUndefined),
+        loader=FileSystemLoader(base_dir),
+        undefined=undefined,
         autoescape=False,
         keep_trailing_newline=True,
         trim_blocks=False,

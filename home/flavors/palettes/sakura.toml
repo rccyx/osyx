@@ -59,15 +59,6 @@ color13 = "1e3040"
 color14 = "172535"
 color15 = "fcd8e4"
 
-[wofi]
-bg = "080e18"
-border = "f0a8bc"
-input_bg = "172535"
-input_border = "1e3040"
-text = "fcd8e4"
-selected_bg = "e08098"
-selected_text = "080e18"
-
 [theme_names]
 nvim =  "rose-pine"
 
@@ -82,3 +73,11 @@ ignored = "263848"
 bg = "0d1a28"
 fg = "fcd8e4"
 orphan = "803050"
+
+[tui]
+foreground = "fff2f7"
+accent = "ffc7dc"
+muted = "e0c6d3"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

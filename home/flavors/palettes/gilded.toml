@@ -59,17 +59,6 @@ color13 = "ca8732"
 color14 = "b86a22"
 color15 = "fff1cf"
 
-[wofi]
-bg = "0b0d0a"
-border = "ca8732"
-input_bg = "17140e"
-input_border = "a15c1d"
-text = "efe2c7"
-selected_bg = "d19a45"
-selected_text = "0b0d0a"
-
-
-
 [theme_names]
 nvim = "gruvbox"
 
@@ -84,3 +73,11 @@ ignored = "9a7447"
 bg = "17140e"
 fg = "efe2c7"
 orphan = "ff6a3d"
+
+[tui]
+foreground = "fff7e5"
+accent = "ffe0a0"
+muted = "dbd0b7"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"

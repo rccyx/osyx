@@ -59,15 +59,6 @@ color13 = "4f2d29"
 color14 = "261c17"
 color15 = "ca9395"
 
-[wofi]
-bg = "12080a"
-border = "ca9395"
-input_bg = "261c17"
-input_border = "4f2d29"
-text = "ca9395"
-selected_bg = "b97074"
-selected_text = "12080a"
-
 [theme_names]
 nvim = "everforest"
 
@@ -82,3 +73,11 @@ ignored = "261c17"
 bg = "12080a"
 fg = "ca9395"
 orphan = "cf2c3c"
+
+[tui]
+foreground = "fff0f2"
+accent = "ffc5cb"
+muted = "ddc6cb"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"
