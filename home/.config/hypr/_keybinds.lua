@@ -6,6 +6,7 @@ local mod = variables.mod
 hl.bind("ALT + R", hl.dsp.exec_cmd([[python3 "$HOME/flavors/generate.py" apply rotate]]))
 
 -- Screenshots. dont_inhibit bypasses inhibitors. transparent keeps the active submap.
+-- The provisioner sets this one up, we just bind here
 local shot_full = variables.home .. "/.local/bin/shot-full"
 local shot_mac = variables.home .. "/.local/bin/shot-mac"
 
@@ -25,29 +26,24 @@ hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | swappy -
 })
 
 -- Apps
-hl.bind("SUPER + X", hl.dsp.exec_cmd("clipyx"))
-hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx"))
-hl.bind("ALT + P", hl.dsp.exec_cmd("powyx"))
-hl.bind("ALT + O", hl.dsp.exec_cmd("obsidian"))
-hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
-hl.bind("ALT + E", hl.dsp.exec_cmd("code"))
-hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus"))
-hl.bind("ALT + G", hl.dsp.exec_cmd("google-chrome"))
-hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + X", hl.dsp.exec_cmd("clipyx")) -- clipboard
+hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control centervvvvvvvvv
+hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
+hl.bind("ALT + O", hl.dsp.exec_cmd("obsidian")) -- notes
+hl.bind("ALT + S", hl.dsp.exec_cmd("spotify")) -- barely used
+hl.bind("ALT + E", hl.dsp.exec_cmd("code")) -- vscode 
+hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus")) -- for files, will need to change since it's GTK baed
+hl.bind("ALT + G", hl.dsp.exec_cmd("google-chrome")) -- yes
+hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
 
-hl.bind("ALT + C", hl.dsp.exec_cmd("Cap"))
-hl.bind("ALT + V", hl.dsp.exec_cmd(variables.home .. "/.local/bin/vocaster"))
-hl.bind("ALT + W", hl.dsp.exec_cmd(variables.home .. "/.local/bin/asryx"))
-
--- Web apps
-hl.bind("ALT + SHIFT + C", hl.dsp.exec_cmd(variables.webapp .. "https://calendar.google.com"))
-hl.bind("ALT + SHIFT + Y", hl.dsp.exec_cmd(variables.webapp .. "https://youtube.com"))
-hl.bind("ALT + SHIFT + S", hl.dsp.exec_cmd(variables.webapp .. "https://soundcloud.com"))
+hl.bind("ALT + C", hl.dsp.exec_cmd("Cap")) -- basically Loom, but works on Linux
+hl.bind("ALT + V", hl.dsp.exec_cmd(variables.home .. "/.local/bin/vocaster")) -- I use a Podmic attached to Vocastern, instead of pressing buttons on gear, just do this keybind
+hl.bind("ALT + W", hl.dsp.exec_cmd(variables.home .. "/.local/bin/asryx")) -- easy
 
 -- Launchers and terminals
-hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term))
+hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term)) -- this is kitty
+hl.bind("ALT + K", hl.dsp.exec_cmd(variables.term)) -- same  
 hl.bind(mod .. " + Space", hl.dsp.exec_cmd(variables.menu))
-hl.bind("ALT + K", hl.dsp.exec_cmd(variables.term))
 hl.bind("ALT + Q", hl.dsp.exec_cmd(variables.term))
 
 -- Window state
