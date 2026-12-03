@@ -7,6 +7,5 @@ return {
     config_home = config_home,
     mod = "SUPER",
     term = "kitty",
-    menu = "wofi --show drun",
     screenshot_dir = home .. "/Pictures/Screenshots",
 }

@@ -43,20 +43,13 @@ hl.bind("ALT + W", hl.dsp.exec_cmd(variables.home .. "/.local/bin/asryx")) -- ea
 -- Launchers and terminals
 hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term)) -- this is kitty
 hl.bind("ALT + K", hl.dsp.exec_cmd(variables.term)) -- same  
-hl.bind(mod .. " + Space", hl.dsp.exec_cmd(variables.menu))
-hl.bind("ALT + Q", hl.dsp.exec_cmd(variables.term))
 
 -- Window state
-hl.bind(mod .. " + Q", hl.dsp.window.close())
-hl.bind("ALT + F4", hl.dsp.window.close())
-
-hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
-
-hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-
-hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" }))
-
-hl.bind(mod .. " + S", hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + Q", hl.dsp.window.close()) -- quit 
+hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })) -- full screen
+hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" })) -- idk what this does, but it's cool
+hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" })) -- compact 
+hl.bind(mod .. " + S", hl.dsp.layout("togglesplit")) -- split on sides
 
 -- Arrows focus windows. Shift + arrows moves them.
 local directions = {
@@ -74,7 +67,6 @@ end
 
 -- Previous and next workspace
 hl.bind("CTRL + ALT + left", hl.dsp.focus({ workspace = "r-1" }))
-
 hl.bind("CTRL + ALT + right", hl.dsp.focus({ workspace = "r+1" }))
 
 -- Window cycling
