@@ -3,7 +3,6 @@ import subprocess
 import time
 from fcntl import LOCK_EX, flock
 from pathlib import Path
-from shutil import which
 from tempfile import NamedTemporaryFile
 
 from .config import PALETTES_DIR, ROOT_DIR
@@ -16,21 +15,23 @@ RELOAD = CACHE / "zsh-reload-trigger"
 
 
 def apply_theme(mode: str) -> bool:
+    rotate = mode == "rotate"
+    if not mode:
+        picked = _choose()
+        if picked is None:
+            return False
+        mode = picked
+
     palettes = sorted(
         path.stem for path in PALETTES_DIR.glob("*.toml") if path.is_file()
     )
     if not palettes:
         raise ThemeError(f"no palettes found in {PALETTES_DIR}")
 
-    if not mode:
-        mode = _choose(palettes)
-        if not mode:
-            return False
-
     CACHE.mkdir(parents=True, exist_ok=True)
     with (CACHE / "flavors.lock").open("a") as lock:
         flock(lock, LOCK_EX)
-        theme = _next(palettes) if mode == "rotate" else mode
+        theme = _next(palettes) if rotate else mode
         if theme not in palettes:
             raise ThemeError(f"theme not found: {theme}")
         generate_theme(theme)
@@ -51,23 +52,25 @@ def _next(palettes: list[str]) -> str:
     return palettes[(palettes.index(current) + 1) % len(palettes)]
 
 
-def _choose(palettes: list[str]) -> str:
-    if not which("fzf"):
-        raise ThemeError("fzf is required to choose a theme interactively")
-    selected = subprocess.run(
-        ["fzf", "--prompt=theme > ", "--height=40%"],
-        input="\n".join(palettes) + "\n",
-        stdout=subprocess.PIPE,
-        text=True,
-        check=False,
-    )
-    if selected.returncode in (1, 130):
-        return ""
+def _choose() -> str | None:
+    try:
+        selected = subprocess.run(
+            ["themes-pick"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as error:
+        raise ThemeError("themes-pick is required to browse themes") from error
+
+    if selected.returncode == 130:
+        return None
     try:
         selected.check_returncode()
     except subprocess.CalledProcessError as error:
-        raise ThemeError(f"fzf exited with status {error.returncode}") from error
-    return selected.stdout.strip()
+        detail = selected.stderr.strip() or f"exit status {error.returncode}"
+        raise ThemeError(f"themes-pick: {detail}") from error
+    return selected.stdout.removesuffix("\n")
 
 
 def _publish(path: Path, value: str) -> None:

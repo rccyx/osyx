@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from . import InstallError, run, suffix_of
 
+
 def extract(source: Path, stage: Path) -> None:
     match suffix_of(source):
         case ".zip":

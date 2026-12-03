@@ -160,7 +160,7 @@ theme/select.zsh
 theme/apply.zsh
 ```
 
-Running `themes` opens an fzf picker. Pick one and everything updates. `themes rotate` skips the picker and advances to the next palette in sequence.
+Running `themes` opens the `themes-pick` palette gallery from CMD. Click a palette or press Enter to apply it. Press Esc to cancel. `themes <name>` applies a named palette directly, and `themes rotate` advances to the next palette in sequence.
 
 I have a keybind on Hyprland `ALT + R` that calls that function, so themes change instantly with a keybind.
 
