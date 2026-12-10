@@ -1,0 +1,33 @@
+# build output
+build/
+out/
+dist/
+release/
+.cache/
+.cmake/
+.mypy_cache/
+compile_commands.json
+
+*.swp
+*.swo
+
+# native artifacts
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+
+# generated packages
+*.tar.gz
+*.zip
+
+# local presets
+CMakeUserPresets.json
+
+__pycache__/
