@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from tomllib import load
+from typing import Optional
 
 from .colors import color_variants
 
@@ -12,7 +13,7 @@ def load_toml(path: Path) -> dict[str, object]:
     return document
 
 
-def toml_table(value: object) -> dict[str, object] | None:
+def toml_table(value: object) -> Optional[dict[str, object]]:
     if isinstance(value, dict):
         table: dict[str, object] = value
         return table

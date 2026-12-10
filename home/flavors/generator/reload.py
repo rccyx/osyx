@@ -1,9 +1,12 @@
 import os
 import signal
+import stat
 import subprocess
 import sys
 from pathlib import Path
-from shutil import copyfile, which
+from shutil import which
+from tempfile import NamedTemporaryFile
+from typing import Optional
 
 THYX = "/usr/share/sddm/themes/thyx"
 COMMAND_TIMEOUT = 5
@@ -11,6 +14,7 @@ COMMAND_TIMEOUT = 5
 
 def reload_desktop(theme: str, home: Path) -> None:
     _apply_thyx(theme)
+    _sync_bootyx(home)
     for pid in (
         _run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
     ).split():
@@ -40,7 +44,7 @@ def signal_shells() -> None:
 def _catches_usr1(pid: int) -> bool:
     try:
         status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
-    except OSError:
+    except (FileNotFoundError, ProcessLookupError):
         return False
     for line in status.splitlines():
         if line.startswith("SigCgt:"):
@@ -54,10 +58,11 @@ def _signal(pid: int) -> None:
     except ProcessLookupError:
         return
     except PermissionError as error:
-        _warn(str(error))
+        message = f"cannot send SIGUSR1 to process {pid}: {error.strerror}"
+        raise PermissionError(error.errno, message) from error
 
 
-def _run(argv: list[str], *, quiet: bool = False) -> str | None:
+def _run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
     try:
         completed = subprocess.run(
             argv,
@@ -104,15 +109,48 @@ def _reload_neovim() -> None:
 
 def _apply_thyx(theme: str) -> None:
     directory = Path(os.environ.get("_OSYX_THYX_DIR", THYX))
-    if not directory.is_dir():
+    metadata = directory / "metadata.desktop"
+    if not metadata.is_file():
         return
-    preset = directory / "presets" / f"{theme}.conf"
-    if not preset.is_file():
-        preset = directory / "presets" / "cinder.conf"
+    preset = theme if (directory / "presets" / f"{theme}.conf").is_file() else "cinder"
     try:
-        copyfile(preset, directory / "theme.conf")
+        lines = metadata.read_text(encoding="utf-8").splitlines(keepends=True)
+        mode = stat.S_IMODE(metadata.stat().st_mode)
+        content = "".join(
+            f"ConfigFile=presets/{preset}.conf\n"
+            if line.startswith("ConfigFile=")
+            else line
+            for line in lines
+        )
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=directory, delete_on_close=False
+        ) as staged:
+            staged.write(content)
+            staged.flush()
+            # sddm reads the theme as its own user.
+            os.chmod(staged.name, mode)
+            os.replace(staged.name, metadata)
     except OSError as error:
         _warn(f"Thyx: {error}")
+
+
+def _sync_bootyx(home: Path) -> None:
+    if which("bootyx") is None:
+        return
+    log = home / ".cache/osyx/bootyx/sync.log"
+    try:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("ab") as output:
+            # a sync rebuilds the initramfs and outlives the theme switch.
+            subprocess.Popen(
+                ["bootyx", "sync"],
+                stdin=subprocess.DEVNULL,
+                stdout=output,
+                stderr=output,
+                start_new_session=True,
+            )
+    except OSError as error:
+        _warn(f"Bootyx: {error}")
 
 
 def _warn(message: str) -> None:

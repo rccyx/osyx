@@ -4,22 +4,24 @@ import time
 from fcntl import LOCK_EX, flock
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Optional
 
-from .config import PALETTES_DIR, ROOT_DIR
+from .config import PALETTES_DIR, ROOT_DIR, THEME_NAMES_FILE
+from .palette import load_toml
 from .reload import reload_desktop, signal_shells
 from .render import ThemeError, generate_theme
 
 CACHE = ROOT_DIR / ".cache"
-ACTIVE = CACHE / "theme.current"
 RELOAD = CACHE / "zsh-reload-trigger"
+PICKER_CANCELLED = 130
 
 
-def apply_theme(mode: str) -> bool:
+def apply_theme(mode: str) -> None:
     rotate = mode == "rotate"
     if not mode:
         picked = _choose()
         if picked is None:
-            return False
+            return
         mode = picked
 
     palettes = sorted(
@@ -35,16 +37,14 @@ def apply_theme(mode: str) -> bool:
         if theme not in palettes:
             raise ThemeError(f"theme not found: {theme}")
         generate_theme(theme)
-        _publish(ACTIVE, theme)
         _publish(RELOAD, str(time.time_ns()))
         signal_shells()
         reload_desktop(theme, ROOT_DIR)
-    return True
 
 
 def _next(palettes: list[str]) -> str:
     try:
-        current = ACTIVE.read_text(encoding="utf-8").strip()
+        current = str(load_toml(THEME_NAMES_FILE).get("flavor", ""))
     except FileNotFoundError:
         return palettes[0]
     if current not in palettes:
@@ -52,7 +52,7 @@ def _next(palettes: list[str]) -> str:
     return palettes[(palettes.index(current) + 1) % len(palettes)]
 
 
-def _choose() -> str | None:
+def _choose() -> Optional[str]:
     try:
         selected = subprocess.run(
             ["themes-pick"],
@@ -63,7 +63,7 @@ def _choose() -> str | None:
     except FileNotFoundError as error:
         raise ThemeError("themes-pick is required to browse themes") from error
 
-    if selected.returncode == 130:
+    if selected.returncode == PICKER_CANCELLED:
         return None
     try:
         selected.check_returncode()

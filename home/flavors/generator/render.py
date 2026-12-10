@@ -1,23 +1,27 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from tomllib import TOMLDecodeError
 
-try:
-    from jinja2 import (
-        Environment,
-        FileSystemLoader,
-        StrictUndefined,
-        TemplateError,
-        Undefined,
-    )
-except ModuleNotFoundError as exc:  # pragma: no cover - import-time dependency guard
-    raise RuntimeError(
-        "Jinja2 not found. Install it with: sudo apt install python3-jinja2"
-    ) from exc
+from jinja2 import (
+    Environment,
+    FileSystemLoader,
+    StrictUndefined,
+    TemplateError,
+    Undefined,
+)
 
-from .config import OUTPUTS, PALETTES_DIR, ROOT_DIR, TEMPLATES_DIR, THEME_NAMES_FILE
+from .config import (
+    BACKGROUNDS_DIR,
+    OUTPUTS,
+    PALETTES_DIR,
+    ROOT_DIR,
+    TEMPLATES_DIR,
+    THEME_NAMES_FILE,
+)
 from .palette import build_mapping, load_toml, toml_table
 
 
@@ -38,15 +42,26 @@ def generate_theme(theme_name: str) -> None:
         raise ThemeError(f"theme file not found: {theme_file}")
 
     palette = load_toml(theme_file)
-    render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=build_mapping(palette))
+    mapping = build_mapping(palette)
+    mapping["wallpaper"] = str(_wallpaper(theme_name))
+    render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=mapping)
 
     outputs = {
         path: _render_template(render, template) for template, path in OUTPUTS.items()
     }
+    names = _theme_names(theme_name, palette)
     for path, content in outputs.items():
         write_output(ROOT_DIR / path, content)
 
-    write_theme_names(theme_name, palette)
+    write_output(THEME_NAMES_FILE, names)
+
+
+def _wallpaper(theme_name: str) -> Path:
+    for extension in ("jpg", "png", "jpeg", "webp"):
+        path = BACKGROUNDS_DIR / f"{theme_name}.{extension}"
+        if path.is_file():
+            return path.resolve()
+    raise ThemeError(f"background not found for {theme_name} in {BACKGROUNDS_DIR}")
 
 
 def _render_template(render: Render, template_name: str) -> str:
@@ -56,7 +71,7 @@ def _render_template(render: Render, template_name: str) -> str:
         raise ThemeError(f"failed rendering {template_name}: {exc}") from exc
 
 
-def write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
+def _theme_names(theme_name: str, palette: dict[str, object]) -> str:
     current = _read_theme_names()
     apps = toml_table(current.get("apps")) or {}
     names = toml_table(palette.get("theme_names"))
@@ -67,27 +82,27 @@ def write_theme_names(theme_name: str, palette: dict[str, object]) -> None:
             if name:
                 apps[str(app).strip()] = name
 
-    content = _theme_names_toml(theme_name, apps)
-    write_output(THEME_NAMES_FILE, content)
+    return _theme_names_toml(theme_name, apps)
 
 
 def write_output(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    if path.is_symlink():
-        path.unlink()
-
-    path.write_text(content, encoding="utf-8")
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete_on_close=False
+    ) as staged:
+        staged.write(content)
+        staged.flush()
+        os.replace(staged.name, path)
 
 
 def _read_theme_names() -> dict[str, object]:
-    if not THEME_NAMES_FILE.exists():
-        return {}
-
     try:
         return load_toml(THEME_NAMES_FILE)
-    except TOMLDecodeError:
+    except FileNotFoundError:
         return {}
+    except (TOMLDecodeError, UnicodeError) as error:
+        raise ThemeError(f"invalid theme settings: {THEME_NAMES_FILE}") from error
 
 
 def _theme_names_toml(theme_name: str, apps: dict[str, object]) -> str:
