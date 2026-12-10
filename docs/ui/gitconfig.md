@@ -1,28 +1,5 @@
 # Gitconfig
 
-This is only for themed Git output, mainly log style aliases that match the active palette.
+[`home/.gitconfig`](/home/.gitconfig) installs as `~/.gitconfig`. It includes Git settings and aliases from `~/.gitconfig.d/`, along with the theme generated for the active palette.
 
-The repo copy is [`config/.gitconfig`](/config/.gitconfig). Installed as `~/.gitconfig`, it includes the themed output like this:
-
-```ini
-[include]
-    path = .gitconfig.d/theme
-```
-
-The config is modular:
-
-```text
-config/.gitconfig.d/
-├── config
-├── aliases
-├── theme
-└── _user
-```
-
-Aside from theme, the other files are normal Git behavior, aliases, and personal identity.
-
-For adoption, the only UI requirement is this:
-
-```sh
-git config --global include.path ~/.gitconfig.d/theme
-```
+Git reads identity and signing settings from `~/.config/osyx/git.conf` through its native `include.path`. The repo mirrors those settings in [`home/.config/osyx/git.conf`](/home/.config/osyx/git.conf).
