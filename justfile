@@ -18,7 +18,7 @@ python_quality := "internals/python-quality/quality.py"
     {{uv_run}} python {{python_quality}} test
 
 # discover shell scripts across the repository, including extensionless executables
-@lint-shell:
+lint-shell:
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -64,7 +64,7 @@ python_quality := "internals/python-quality/quality.py"
     }
 
 # discover all Lua files across the repository
-@lint-lua:
+lint-lua:
     #!/usr/bin/env bash
     set -euo pipefail
 
