@@ -24,6 +24,14 @@ hl.window_rule({
     no_anim = true,
 })
 
+hl.window_rule({
+    name = "launcher-overlay",
+    match = { initial_title = "^launcher$" },
+    float = true,
+    fullscreen = true,
+    no_anim = true,
+})
+
 -- Terminal opacity.
 hl.window_rule({
     name = "terminal-opacity",

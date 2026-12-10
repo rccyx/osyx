@@ -31,7 +31,7 @@ hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control centervvvvvvvvv
 hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
 hl.bind("ALT + O", hl.dsp.exec_cmd("obsidian")) -- notes
 hl.bind("ALT + S", hl.dsp.exec_cmd("spotify")) -- barely used
-hl.bind("ALT + E", hl.dsp.exec_cmd("code")) -- vscode 
+hl.bind("ALT + E", hl.dsp.exec_cmd("code")) -- vscode
 hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus")) -- for files, will need to change since it's GTK baed
 hl.bind("ALT + G", hl.dsp.exec_cmd("google-chrome")) -- yes
 hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
@@ -41,14 +41,15 @@ hl.bind("ALT + V", hl.dsp.exec_cmd(variables.home .. "/.local/bin/vocaster")) --
 hl.bind("ALT + W", hl.dsp.exec_cmd(variables.home .. "/.local/bin/asryx")) -- easy
 
 -- Launchers and terminals
+hl.bind("ALT + A", hl.dsp.exec_cmd("launcher")) -- application launcher (apps/launcher)
 hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term)) -- this is kitty
-hl.bind("ALT + K", hl.dsp.exec_cmd(variables.term)) -- same  
+hl.bind("ALT + K", hl.dsp.exec_cmd(variables.term)) -- same
 
 -- Window state
-hl.bind(mod .. " + Q", hl.dsp.window.close()) -- quit 
+hl.bind(mod .. " + Q", hl.dsp.window.close()) -- quit
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })) -- full screen
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" })) -- idk what this does, but it's cool
-hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" })) -- compact 
+hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" })) -- compact
 hl.bind(mod .. " + S", hl.dsp.layout("togglesplit")) -- split on sides
 
 -- Arrows focus windows. Shift + arrows moves them.
