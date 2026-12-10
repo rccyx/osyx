@@ -5,9 +5,21 @@ from pathlib import Path
 
 from tui import console
 
-from core.files import Files, file_image, read_image
-from core.manifest import mapping, string, string_map, strings, table
-from core.state import ErrorTag, Image, ProvisionError, run
+from core import (
+    Files,
+    Image,
+    ManifestError,
+    OwnershipConflict,
+    VerificationError,
+    file_image,
+    mapping,
+    read_image,
+    run,
+    string,
+    string_map,
+    strings,
+    table,
+)
 
 
 @dataclass(frozen=True)
@@ -39,9 +51,7 @@ class Enabler:
             current = read_image(self.files.path(name))
             if current != image:
                 if current is not None and name not in self.files.changes():
-                    raise ProvisionError(
-                        ErrorTag.CONFLICT, f"unmanaged enabler file: {name}"
-                    )
+                    raise OwnershipConflict(f"unmanaged enabler file: {name}")
                 console.info(f"apply {self.files.path(name)}")
 
     def apply(self, payload: Path) -> None:
@@ -60,13 +70,9 @@ class Enabler:
     def doctor(self, payload: Path) -> None:
         for name, image in self._images(payload).items():
             if read_image(self.files.path(name)) != image:
-                raise ProvisionError(
-                    ErrorTag.VERIFY, f"missing or changed enabler file: {name}"
-                )
+                raise VerificationError(f"missing or changed enabler file: {name}")
         if self.spec.timer and _session() and not _active(self.spec.timer):
-            raise ProvisionError(
-                ErrorTag.VERIFY, f"inactive user timer: {self.spec.timer}"
-            )
+            raise VerificationError(f"inactive user timer: {self.spec.timer}")
 
     def destroy(self) -> None:
         self.files.plan_remove()
@@ -85,15 +91,13 @@ class Enabler:
         images: dict[str, Image] = {}
         for name, filename in self.spec.files.items():
             if Path(filename).name != filename or filename in (".", ".."):
-                raise ProvisionError(
-                    ErrorTag.MANIFEST, f"invalid enabler payload: {filename}"
-                )
+                raise ManifestError(f"invalid enabler payload: {filename}")
             mode = 0o755 if name.startswith(".local/bin/") else 0o644
             images[name] = file_image((payload / filename).read_bytes(), mode)
         if self.spec.timer:
             timer = self.spec.timer
             if Path(timer).name != timer or not timer.endswith(".timer"):
-                raise ProvisionError(ErrorTag.MANIFEST, f"invalid timer: {timer}")
+                raise ManifestError(f"invalid timer: {timer}")
             images[f".config/systemd/user/timers.target.wants/{timer}"] = {
                 "kind": "link",
                 "value": f"../{timer}",

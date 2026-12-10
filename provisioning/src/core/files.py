@@ -5,15 +5,15 @@ import os
 import stat
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
+from core.errors import OwnershipConflict
 from core.state import (
     Change,
-    ErrorTag,
     FileContent,
     Image,
-    ProvisionError,
     Receipt,
     atomic_write,
     sync_directory,
@@ -28,7 +28,7 @@ def file_image(payload: bytes, mode: int) -> Image:
     }
 
 
-def read_image(path: Path) -> Image | None:
+def read_image(path: Path) -> Optional[Image]:
     try:
         info = path.lstat()
     except FileNotFoundError:
@@ -36,11 +36,11 @@ def read_image(path: Path) -> Image | None:
     if stat.S_ISLNK(info.st_mode):
         return {"kind": "link", "value": os.readlink(path)}
     if not stat.S_ISREG(info.st_mode):
-        raise ProvisionError(ErrorTag.CONFLICT, f"expected a file or symlink at {path}")
+        raise OwnershipConflict(f"expected a file or symlink at {path}")
     return file_image(path.read_bytes(), stat.S_IMODE(info.st_mode))
 
 
-def fingerprint(image: Image | None) -> str:
+def fingerprint(image: Optional[Image]) -> str:
     return hashlib.sha256(json.dumps(image, sort_keys=True).encode()).hexdigest()
 
 
@@ -52,14 +52,12 @@ class Files:
     def path(self, name: str) -> Path:
         relative = Path(name)
         if relative.is_absolute() or not relative.parts or ".." in relative.parts:
-            raise ProvisionError(ErrorTag.CONFLICT, f"invalid managed path {name}")
+            raise OwnershipConflict(f"invalid managed path {name}")
         path = self.root / relative
         for parent in relative.parents:
             directory = self.root / parent
             if directory.is_symlink():
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"managed path traverses symlink {directory}"
-                )
+                raise OwnershipConflict(f"managed path traverses symlink {directory}")
         return path
 
     def changes(self) -> dict[str, Change]:
@@ -71,7 +69,7 @@ class Files:
         changes = self.changes()
         previous = changes.get(name)
         if previous and not _matches_change(current, previous):
-            raise ProvisionError(ErrorTag.CONFLICT, f"managed file has changed: {path}")
+            raise OwnershipConflict(f"managed file has changed: {path}")
         if current == image:
             if previous and "previous" in previous:
                 del previous["previous"]
@@ -96,9 +94,7 @@ class Files:
             path = self.path(name)
             current = read_image(path)
             if not _matches_change(current, change):
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"managed file has changed: {path}"
-                )
+                raise OwnershipConflict(f"managed file has changed: {path}")
             if current != change["before"]:
                 action = "restore" if change["before"] is not None else "remove"
                 console.info(f"{action} {path}")
@@ -128,7 +124,7 @@ class Files:
         parent.mkdir()
 
 
-def _write_image(path: Path, image: Image | None) -> None:
+def _write_image(path: Path, image: Optional[Image]) -> None:
     if image is None:
         path.unlink(missing_ok=True)
         sync_directory(path.parent)
@@ -145,7 +141,7 @@ def _write_image(path: Path, image: Image | None) -> None:
             sync_directory(path.parent)
 
 
-def _matches_change(current: Image | None, change: Change) -> bool:
+def _matches_change(current: Optional[Image], change: Change) -> bool:
     return current in (None, change["before"]) or fingerprint(current) in (
         change["after"],
         change.get("previous"),

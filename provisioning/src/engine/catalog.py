@@ -1,12 +1,11 @@
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
-from core.manifest import Entry, entries, mapping, table
-from core.state import ErrorTag, ProvisionError
-from desktop.enablers import EnablerSpec, enablers
-from host.firmware import intel
-from packages.install import Release, releases
+from core import Entry, HostError, ManifestError, entries, mapping, table
+from desktop import EnablerSpec, enablers
+from host import intel
+from packages import Release, releases
 
 __all__ = ["Catalog", "Resource", "catalog"]
 
@@ -66,7 +65,7 @@ class Catalog:
 
         def _visit(name: str) -> None:
             if name in active:
-                raise ProvisionError(ErrorTag.MANIFEST, f"dependency cycle: {name}")
+                raise ManifestError(f"dependency cycle: {name}")
             if name in ordered:
                 return
             active.add(name)
@@ -85,19 +84,20 @@ class Catalog:
             _visit(target)
         return tuple(ordered)
 
-    def _group(self, name: str, *, requires: bool) -> tuple[str, ...] | None:
+    def _group(self, name: str, *, requires: bool) -> Optional[tuple[str, ...]]:
         if name == "firmware-intel":
-            return (
-                intel()
-                if requires
-                else ("intel-cpu", "intel-gpu", "intel-wifi", "intel-audio")
-            )
+            if not requires:
+                return "intel-cpu", "intel-gpu", "intel-wifi", "intel-audio"
+            detected = intel()
+            if not detected:
+                raise HostError("no supported Intel firmware targets detected")
+            return detected
         return self.groups.get(name)
 
     def _requirements(self, name: str, *, requires: bool) -> tuple[str, ...]:
         resource = self.resources.get(name)
         if resource is None:
-            raise ProvisionError(ErrorTag.MANIFEST, f"unknown resource: {name}")
+            raise ManifestError(f"unknown resource: {name}")
         return resource.requires if requires else ()
 
 
@@ -125,17 +125,14 @@ def _validate_package_locks(inventory: Catalog, locks: Path) -> None:
     for backend in (inventory.cargo, inventory.pipx, inventory.pnpm):
         for entry in backend.values():
             if not entry.version:
-                raise ProvisionError(
-                    ErrorTag.MANIFEST, f"{entry.name} requires an exact version"
-                )
+                raise ManifestError(f"{entry.name} requires an exact version")
     for entry in inventory.pipx.values():
         path = locks / "pipx" / f"{entry.name}.txt"
         if (
             not path.is_file()
             or f"{entry.name}=={entry.version}" not in path.read_text().splitlines()
         ):
-            raise ProvisionError(
-                ErrorTag.MANIFEST,
+            raise ManifestError(
                 f"missing or outdated pipx constraints for {entry.name}",
             )
     for entry in inventory.pnpm.values():
@@ -144,9 +141,7 @@ def _validate_package_locks(inventory: Catalog, locks: Path) -> None:
             not (path / "pnpm-lock.yaml").is_file()
             or not (path / "package.json").is_file()
         ):
-            raise ProvisionError(
-                ErrorTag.MANIFEST, f"missing pnpm lock for {entry.name}"
-            )
+            raise ManifestError(f"missing pnpm lock for {entry.name}")
 
 
 def _add_resources(inventory: Catalog) -> None:
@@ -223,7 +218,7 @@ def _apt_group(inventory: Catalog, path: Path) -> None:
     packages = entries(path)
     for name, entry in packages.items():
         if name in inventory.resources:
-            raise ProvisionError(ErrorTag.MANIFEST, f"duplicate package: {name}")
+            raise ManifestError(f"duplicate package: {name}")
         inventory.apt[name] = entry
         inventory.resources[name] = Resource("apt")
     name = path.stem if path.parent.name == "firmware" else f"apt-{path.stem}"

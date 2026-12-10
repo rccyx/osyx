@@ -1,30 +1,14 @@
 import json
 import os
-import subprocess
 import tempfile
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from enum import StrEnum
 from fcntl import LOCK_EX, flock
 from pathlib import Path
-from typing import NotRequired, TypedDict, TypeGuard, cast
+from typing import NotRequired, Optional, TypedDict, TypeGuard, cast
 
-
-class ErrorTag(StrEnum):
-    MANIFEST = "manifest"
-    CONFLICT = "conflict"
-    COMMAND = "command"
-    ARTIFACT = "artifact"
-    STATE = "state"
-    HOST = "host"
-    VERIFY = "verify"
-
-
-class ProvisionError(Exception):
-    def __init__(self, tag: ErrorTag, message: str):
-        super().__init__(message)
-        self.tag = tag
+from core.errors import ReceiptError
 
 
 class Image(TypedDict):
@@ -34,7 +18,7 @@ class Image(TypedDict):
 
 
 class Change(TypedDict):
-    before: Image | None
+    before: Optional[Image]
     after: str
     previous: NotRequired[str]
 
@@ -48,23 +32,6 @@ class ReceiptData(TypedDict, total=False):
     release: str
     tree: dict[str, str]
     completed: bool
-
-
-def run(command: Sequence[str | Path], *, capture: bool = False) -> str:
-    try:
-        result = subprocess.run(
-            command,
-            check=True,
-            stdout=subprocess.PIPE if capture else None,
-            encoding="utf-8",
-            errors="surrogateescape",
-            env={**os.environ, "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"},
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise ProvisionError(
-            ErrorTag.COMMAND, f"could not run {command[0]}: {exc}"
-        ) from exc
-    return result.stdout if capture else ""
 
 
 @dataclass(frozen=True)
@@ -97,22 +64,24 @@ def sync_directory(path: Path) -> None:
 
 
 class Receipt:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path) -> None:
         self.path = path
         self.values: ReceiptData = {}
 
     def load(self) -> None:
         try:
-            value: object = json.loads(self.path.read_text())
+            text = self.path.read_text()
         except FileNotFoundError:
             self.values = {}
             return
-        except (ValueError, OSError) as exc:
-            raise ProvisionError(
-                ErrorTag.STATE, f"invalid receipt {self.path}"
-            ) from exc
+        except UnicodeError as error:
+            raise ReceiptError(f"cannot decode receipt {self.path}") from error
+        try:
+            value: object = json.loads(text)
+        except json.JSONDecodeError as error:
+            raise ReceiptError(f"invalid JSON in receipt {self.path}") from error
         if not _receipt(value):
-            raise ProvisionError(ErrorTag.STATE, f"invalid receipt {self.path}")
+            raise ReceiptError(f"invalid receipt structure in {self.path}")
         self.values = value
 
     def save(self) -> None:

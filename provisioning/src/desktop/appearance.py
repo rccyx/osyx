@@ -3,11 +3,21 @@ from pathlib import Path
 
 from tui import console
 
-from core.files import Files, file_image, fingerprint, read_image
-from core.manifest import mapping, string, table
-from core.state import ErrorTag, Image, ProvisionError, run
-from packages.download import Download, extract, fetch
-from packages.install import GitSource, checkout_source
+from core import (
+    ArtifactError,
+    Files,
+    Image,
+    OwnershipConflict,
+    VerificationError,
+    file_image,
+    fingerprint,
+    mapping,
+    read_image,
+    run,
+    string,
+    table,
+)
+from packages import Download, GitSource, checkout_source, extract, fetch
 
 
 class Appearance:
@@ -20,8 +30,7 @@ class Appearance:
         if not self.files.receipt.values.get("completed"):
             console.info(f"apply {name} {version}")
         elif self.files.receipt.values.get("release") != version:
-            raise ProvisionError(
-                ErrorTag.CONFLICT,
+            raise OwnershipConflict(
                 f"destroy installed {name} before applying new version",
             )
 
@@ -46,21 +55,19 @@ class Appearance:
 
     def doctor(self, name: str) -> None:
         if not self.files.receipt.values.get("completed"):
-            raise ProvisionError(ErrorTag.VERIFY, f"missing {name} receipt")
+            raise VerificationError(f"missing {name} receipt")
         for path, change in self.files.changes().items():
             if fingerprint(read_image(self.files.path(path))) != change["after"]:
-                raise ProvisionError(
-                    ErrorTag.VERIFY, f"missing or changed {name} asset: {path}"
-                )
+                raise VerificationError(f"missing or changed {name} asset: {path}")
         if name == "fonts" and not any(
             path.is_file()
             for path in self.files.path(".local/share/fonts/osyx").rglob("*")
         ):
-            raise ProvisionError(ErrorTag.VERIFY, "OSYX fonts missing")
+            raise VerificationError("OSYX fonts missing")
         if name == "gtk":
             self._doctor_gtk()
         if name == "shell" and not self.files.path(".oh-my-zsh/oh-my-zsh.sh").is_file():
-            raise ProvisionError(ErrorTag.VERIFY, "Oh My Zsh missing")
+            raise VerificationError("Oh My Zsh missing")
 
     def destroy(self, name: str) -> None:
         self.files.reset()
@@ -72,10 +79,10 @@ class Appearance:
         spec = mapping(self.manifest["gtk"])
         base = self.files.path(f".local/share/themes/{string(spec['directory'])}")
         if not (base / "gtk-3.0/gtk.css").is_file():
-            raise ProvisionError(ErrorTag.VERIFY, "GTK3 theme missing")
+            raise VerificationError("GTK3 theme missing")
         alias = self.files.path(f".local/share/themes/{string(spec['alias'])}")
         if not alias.is_dir():
-            raise ProvisionError(ErrorTag.VERIFY, "configured GTK theme alias missing")
+            raise VerificationError("configured GTK theme alias missing")
 
     def _version(self, name: str) -> str:
         spec = mapping(self.manifest[name])
@@ -96,9 +103,7 @@ class Appearance:
                 if p.is_file() and p.suffix.lower() in (".otf", ".ttf", ".ttc")
             ]
             if not fonts:
-                raise ProvisionError(
-                    ErrorTag.ARTIFACT, "font archive contains no font files"
-                )
+                raise ArtifactError("font archive contains no font files")
             for path in sorted(fonts):
                 self._install(
                     f".local/share/fonts/osyx/{path.relative_to(output)}",
@@ -108,9 +113,7 @@ class Appearance:
             theme = string(spec["directory"])
             source = next((p for p in output.rglob(theme) if p.is_dir()), None)
             if source is None:
-                raise ProvisionError(
-                    ErrorTag.ARTIFACT, f"archive does not contain {theme}"
-                )
+                raise ArtifactError(f"archive does not contain {theme}")
             self._copy(source, f".local/share/themes/{theme}")
             self._install(
                 f".local/share/themes/{string(spec['alias'])}",
@@ -151,7 +154,5 @@ class Appearance:
             and current != image
             and name not in self.files.changes()
         ):
-            raise ProvisionError(
-                ErrorTag.CONFLICT, f"unmanaged appearance path: {name}"
-            )
+            raise OwnershipConflict(f"unmanaged appearance path: {name}")
         self.files.install(name, image)

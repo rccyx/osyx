@@ -7,19 +7,12 @@ from typing import Literal
 
 from tui import console
 
-import packages.ecosystems as ecosystems
-from core.files import Files
-from core.manifest import strings
-from core.state import Receipt
-from desktop.appearance import Appearance
-from desktop.enablers import Enabler
-from desktop.home import Home
+from core import Files, Receipt, strings
+from desktop import Appearance, Enabler, Home
 from engine.catalog import Catalog
 from engine.request import HOST_STATE, REPOSITORY, ROOT, Request
-from host.network import Network
-from host.shell_login import LoginShell
-from host.system import Settings, System
-from packages.install import Installer, native
+from host import LoginShell, Network, Settings, System
+from packages import Installer, ecosystems, native
 
 __all__ = ["Worker", "receipt_path", "root_resource"]
 

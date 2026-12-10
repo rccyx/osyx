@@ -5,8 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from core.manifest import Entry, mapping, string
-from core.state import ErrorTag, ProvisionError, run
+from core import Entry, ManifestError, VerificationError, mapping, run, string
 from packages.install import Installer
 
 
@@ -30,9 +29,7 @@ def apply(tool: Tool, installer: Installer) -> None:
         installer.target.mkdir()
         if manager == "pipx":
             if not tool.constraints.is_file():
-                raise ProvisionError(
-                    ErrorTag.MANIFEST, f"missing pipx constraints: {tool.constraints}"
-                )
+                raise ManifestError(f"missing pipx constraints: {tool.constraints}")
             run(
                 [
                     *_pipx(installer),
@@ -48,8 +45,7 @@ def apply(tool: Tool, installer: Installer) -> None:
             source = tool.constraints
             for filename in ("package.json", "pnpm-lock.yaml"):
                 if not (source / filename).is_file():
-                    raise ProvisionError(
-                        ErrorTag.MANIFEST,
+                    raise ManifestError(
                         f"missing pnpm lock input: {source / filename}",
                     )
                 shutil.copy2(source / filename, installer.target / filename)
@@ -99,6 +95,6 @@ def _verify(tool: Tool, installer: Installer) -> None:
             mapping(cast(object, json.loads(package_json.read_text()))).get("version")
         )
     if version != entry.version:
-        raise ProvisionError(
-            ErrorTag.VERIFY, f"{entry.name}: expected {entry.version}, found {version}"
+        raise VerificationError(
+            f"{entry.name}: expected {entry.version}, found {version}"
         )

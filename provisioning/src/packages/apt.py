@@ -1,7 +1,6 @@
 from tui import console
 
-from core.manifest import Entry
-from core.state import ErrorTag, ProvisionError, Receipt, run
+from core import Entry, HostError, OwnershipConflict, Receipt, VerificationError, run
 
 PROTECTED = frozenset({"sudo", "git", "python3", "curl", "ca-certificates"})
 
@@ -41,9 +40,7 @@ class Apt:
             ["install", "--no-install-recommends", *specs]
         )
         if removals:
-            raise ProvisionError(
-                ErrorTag.CONFLICT, f"APT would remove installed packages: {removals}"
-            )
+            raise OwnershipConflict(f"APT would remove installed packages: {removals}")
         owned = self.receipt.values.get("apt_owned", {})
         # record only packages absent before OSYX, including automatically added libraries
         fresh = [
@@ -69,8 +66,7 @@ class Apt:
             name for name in names if self._missing(self.packages[name], installed)
         ]
         if missing:
-            raise ProvisionError(
-                ErrorTag.VERIFY,
+            raise VerificationError(
                 f"missing or mismatched APT packages: {', '.join(missing)}",
             )
 
@@ -83,9 +79,7 @@ class Apt:
         manual = self._manual()
         for name in present:
             if owned[name] != (name in manual):
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"APT manual/auto mark changed: {name}"
-                )
+                raise OwnershipConflict(f"APT manual/auto mark changed: {name}")
         eligible = (
             {name for name, manual_mark in owned.items() if not manual_mark}
             - manual
@@ -98,8 +92,7 @@ class Apt:
         additions, removals = self._simulate(["purge", *present])
         outside = set(removals) - set(present)
         if additions or outside:
-            raise ProvisionError(
-                ErrorTag.CONFLICT,
+            raise OwnershipConflict(
                 f"APT purge would alter other packages: {additions + sorted(outside)}",
             )
         for name in present:
@@ -124,9 +117,7 @@ class Apt:
             return
         inventory = self._inventory()
         if run(["dpkg", "--audit"], capture=True).strip():
-            raise ProvisionError(
-                ErrorTag.HOST, "dpkg has unfinished work; repair dpkg before retrying"
-            )
+            raise HostError("dpkg has unfinished work; repair dpkg before retrying")
         owned = self.receipt.values.setdefault("apt_owned", {})
         manual = self._manual()
         for name in pending["apply"]:

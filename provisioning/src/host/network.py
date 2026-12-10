@@ -5,8 +5,15 @@ from pathlib import Path
 
 from tui import console
 
-from core.files import Files, file_image, read_image
-from core.state import ErrorTag, Image, ProvisionError, run
+from core import (
+    Files,
+    Image,
+    OwnershipConflict,
+    VerificationError,
+    file_image,
+    read_image,
+    run,
+)
 
 UNITS = ("systemd-networkd.service", "systemd-resolved.service", "iwd.service")
 
@@ -39,9 +46,7 @@ class Network:
                 and name not in self.files.changes()
                 and not self._packaged_default(name, current)
             ):
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"existing network configuration: {name}"
-                )
+                raise OwnershipConflict(f"existing network configuration: {name}")
         for name, image in images.items():
             if not self._matches(name, image):
                 self.files.install(name, image)
@@ -58,7 +63,7 @@ class Network:
             return
         for name, image in self._images().items():
             if not self._matches(name, image):
-                raise ProvisionError(ErrorTag.VERIFY, f"missing network setup: {name}")
+                raise VerificationError(f"missing network setup: {name}")
 
     def destroy(self) -> None:
         # avoid stopping live network services or cutting off a remote session

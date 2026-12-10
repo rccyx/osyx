@@ -4,8 +4,7 @@ from pathlib import Path
 
 from tui import console
 
-from core.files import Files, file_image, read_image
-from core.state import ErrorTag, Image, ProvisionError, Receipt, run
+from core import Files, HostError, Image, Receipt, file_image, read_image, run
 
 
 @dataclass(frozen=True)
@@ -23,9 +22,7 @@ class System:
     def settings(self, request: Settings) -> Settings:
         prior = self.receipt.values.get("settings", {})
         if prior and prior["user"] != request.user:
-            raise ProvisionError(
-                ErrorTag.HOST, f"system is managed for {prior['user']}"
-            )
+            raise HostError(f"system is managed for {prior['user']}")
         locale = request.locale or prior.get("locale") or "en_US.UTF-8"
         localtime = Path("/etc/localtime").resolve()
         zones = Path("/usr/share/zoneinfo")
@@ -36,9 +33,9 @@ class System:
         )
         timezone = request.timezone or prior.get("timezone") or current_zone
         if not re.fullmatch(r"[a-z]{2,3}(?:_[A-Z]{2})?\.UTF-8", locale):
-            raise ProvisionError(ErrorTag.HOST, "specify a UTF-8 locale with --locale")
+            raise HostError("specify a UTF-8 locale with --locale")
         if not re.fullmatch(r"[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*", timezone):
-            raise ProvisionError(ErrorTag.HOST, "specify a timezone with --timezone")
+            raise HostError("specify a timezone with --timezone")
         return Settings(request.user, locale, timezone)
 
     def plan(self, settings: Settings) -> None:
@@ -73,18 +70,12 @@ class System:
 
     def doctor(self, settings: Settings) -> None:
         if read_image(self.files.path(_sudoers(settings))) != _sudo_grant(settings):
-            raise ProvisionError(
-                ErrorTag.HOST, f"sudo grant missing or changed for {settings.user}"
-            )
+            raise HostError(f"sudo grant missing or changed for {settings.user}")
         run(["visudo", "-cf", "/etc/sudoers"], capture=True)
         if self.files.path("etc/localtime").resolve() != _zoneinfo(settings).resolve():
-            raise ProvisionError(
-                ErrorTag.HOST, f"timezone differs from {settings.timezone}"
-            )
+            raise HostError(f"timezone differs from {settings.timezone}")
         if not self._locale_set(settings) or not _locale_available(settings):
-            raise ProvisionError(
-                ErrorTag.HOST, f"locale is not configured: {settings.locale}"
-            )
+            raise HostError(f"locale is not configured: {settings.locale}")
         console.info("Debian base checked")
 
     def plan_remove(self) -> None:
@@ -101,13 +92,11 @@ class System:
 
     def _configure(self, settings: Settings) -> None:
         if not _zoneinfo(settings).is_file():
-            raise ProvisionError(ErrorTag.HOST, f"unknown timezone {settings.timezone}")
+            raise HostError(f"unknown timezone {settings.timezone}")
         sudoers = _sudoers(settings)
         if sudoers not in self.files.changes() and self.files.path(sudoers).exists():
             if read_image(self.files.path(sudoers)) != _sudo_grant(settings):
-                raise ProvisionError(
-                    ErrorTag.HOST, f"sudoers grant already exists at /{sudoers}"
-                )
+                raise HostError(f"sudoers grant already exists at /{sudoers}")
         self.files.install(sudoers, _sudo_grant(settings))
         if self.files.path("etc/localtime").resolve() != _zoneinfo(settings).resolve():
             self.files.install(
@@ -119,7 +108,7 @@ class System:
         supported = Path("/usr/share/i18n/SUPPORTED").read_text().splitlines()
         entry = f"{settings.locale} UTF-8"
         if entry not in supported:
-            raise ProvisionError(ErrorTag.HOST, f"unsupported locale {settings.locale}")
+            raise HostError(f"unsupported locale {settings.locale}")
         path = self.files.path("etc/locale.gen")
         old = _text(path)
         if entry not in old.splitlines():

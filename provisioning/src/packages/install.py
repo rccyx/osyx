@@ -9,9 +9,24 @@ from pathlib import Path
 
 from tui import console
 
-from core.files import Files, file_image, fingerprint, read_image
-from core.manifest import Entry, mapping, string, string_map, strings, table
-from core.state import ErrorTag, Image, ProvisionError, Receipt, run
+from core import (
+    Entry,
+    Files,
+    Image,
+    ManifestError,
+    OwnershipConflict,
+    Receipt,
+    VerificationError,
+    file_image,
+    fingerprint,
+    mapping,
+    read_image,
+    run,
+    string,
+    string_map,
+    strings,
+    table,
+)
 from packages.download import Download, extract, fetch
 
 
@@ -53,9 +68,7 @@ def native(entry: Entry, options: dict[str, object]) -> Native:
     )
     url = string(options["git"]) if "git" in options else ""
     if url and not re.fullmatch(r"[0-9a-f]{40}", entry.version):
-        raise ProvisionError(
-            ErrorTag.MANIFEST, f"Git source {entry.name} requires a full commit SHA"
-        )
+        raise ManifestError(f"Git source {entry.name} requires a full commit SHA")
     return Native(entry=entry, commands=commands, git=url)
 
 
@@ -74,7 +87,7 @@ def checkout_source(source: GitSource, target: Path) -> None:
     if re.fullmatch(r"[0-9a-f]{40}", revision):
         actual = run(["git", "-C", target, "rev-parse", "HEAD"], capture=True).strip()
         if actual != revision:
-            raise ProvisionError(ErrorTag.VERIFY, f"unexpected Git revision: {actual}")
+            raise VerificationError(f"unexpected Git revision: {actual}")
 
 
 class Installer:
@@ -159,14 +172,11 @@ class Installer:
         prior = self.receipt.values.get("release")
         self.files.path(str(self.target.relative_to(self.home)))
         if prior and version != prior:
-            raise ProvisionError(
-                ErrorTag.CONFLICT,
+            raise OwnershipConflict(
                 f"destroy {self.name} {prior} before applying {version}",
             )
         if self.target.is_symlink() or (self.target.exists() and not prior):
-            raise ProvisionError(
-                ErrorTag.CONFLICT, f"unmanaged package directory: {self.target}"
-            )
+            raise OwnershipConflict(f"unmanaged package directory: {self.target}")
         if self.receipt.values.get("completed") and self.target.is_dir():
             return False
         self.target.parent.mkdir(parents=True, exist_ok=True)
@@ -202,9 +212,7 @@ class Installer:
                 and key not in self.files.changes()
                 and existing != image
             ):
-                raise ProvisionError(
-                    ErrorTag.CONFLICT, f"unmanaged command already exists: {path}"
-                )
+                raise OwnershipConflict(f"unmanaged command already exists: {path}")
             self.files.install(key, image)
 
     def finish(self, commands: dict[str, str]) -> None:
@@ -216,24 +224,18 @@ class Installer:
 
     def doctor(self, commands: dict[str, str], *, version: str = "") -> None:
         if not self.receipt.values.get("completed"):
-            raise ProvisionError(
-                ErrorTag.VERIFY, f"incomplete or missing receipt for {self.name}"
-            )
+            raise VerificationError(f"incomplete or missing receipt for {self.name}")
         if version and self.receipt.values.get("release") != version:
-            raise ProvisionError(ErrorTag.VERIFY, f"version drift: {self.name}")
+            raise VerificationError(f"version drift: {self.name}")
         self._check(self.target, commands)
         if self.receipt.values.get("tree") != self._hashes(commands):
-            raise ProvisionError(
-                ErrorTag.VERIFY, f"executable hash changed: {self.name}"
-            )
+            raise VerificationError(f"executable hash changed: {self.name}")
         for name, change in self.files.changes().items():
             if fingerprint(read_image(self.files.path(name))) != change["after"]:
-                raise ProvisionError(
-                    ErrorTag.VERIFY, f"missing or changed managed path: {name}"
-                )
+                raise VerificationError(f"missing or changed managed path: {name}")
         for command in commands:
             if not (self.bin / command).is_file():
-                raise ProvisionError(ErrorTag.VERIFY, f"missing command {command}")
+                raise VerificationError(f"missing command {command}")
         pinned = version or self.receipt.values.get("release", "")
         self._check_release_version(pinned)
         console.info(f"{self.name} checked")
@@ -241,9 +243,7 @@ class Installer:
     def plan_remove(self) -> None:
         self.files.path(str(self.target.relative_to(self.home)))
         if self.target.is_symlink():
-            raise ProvisionError(
-                ErrorTag.CONFLICT, f"package directory changed: {self.target}"
-            )
+            raise OwnershipConflict(f"package directory changed: {self.target}")
         self.files.plan_remove()
         if self.receipt.values.get("release") and self.target.is_dir():
             console.info(f"destroy {self.target}")
@@ -270,8 +270,7 @@ class Installer:
             return
         output = run([self.bin / cli[0], *cli[1:]], capture=True)
         if not re.search(rf"(?<![0-9.]){re.escape(version)}(?![0-9.])", output):
-            raise ProvisionError(
-                ErrorTag.VERIFY,
+            raise VerificationError(
                 f"{self.name}: expected {version}, found {output.strip()}",
             )
 
@@ -286,8 +285,8 @@ class Installer:
         for binary in commands.values():
             path = output / binary
             if not path.is_file() or not os.access(path, os.X_OK):
-                raise ProvisionError(
-                    ErrorTag.VERIFY, f"{self.name} did not provide executable {binary}"
+                raise VerificationError(
+                    f"{self.name} did not provide executable {binary}"
                 )
 
     def _python(self, release: Release) -> None:
@@ -307,9 +306,7 @@ class Installer:
         staging = self.target.parent / ".python-staging"
         candidate = next(staging.glob(f"cpython-{release.version}-*"), None)
         if candidate is None:
-            raise ProvisionError(
-                ErrorTag.VERIFY, f"uv did not install CPython {release.version}"
-            )
+            raise VerificationError(f"uv did not install CPython {release.version}")
         candidate.rename(self.target)
         if not any(staging.iterdir()):
             staging.rmdir()
