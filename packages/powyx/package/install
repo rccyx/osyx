@@ -1,19 +1,37 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+POWYX_PACKAGE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+POWYX_REPO_DIR="$(cd -- "$POWYX_PACKAGE_DIR/.." && pwd -P)"
 
-source "$SCRIPT_DIR/lib/_core.sh"
-source "$SCRIPT_DIR/lib/_fs.sh"
-source "$SCRIPT_DIR/lib/_pkg.sh"
-source "$SCRIPT_DIR/lib/_repo.sh"
+# shellcheck source=package/lib/_shell.sh
+source "$POWYX_PACKAGE_DIR/lib/_shell.sh"
+# shellcheck source=package/lib/_dependencies.sh
+source "$POWYX_PACKAGE_DIR/lib/_dependencies.sh"
+# shellcheck source=package/lib/_build.sh
+source "$POWYX_PACKAGE_DIR/lib/_build.sh"
+# shellcheck source=package/lib/_install.sh
+source "$POWYX_PACKAGE_DIR/lib/_install.sh"
 
-_powyx_parse_install_args "$@"
+main() {
+  local dev=false
+  local install_deps=true
+  while (( $# > 0 )); do
+    case "$1" in
+      --dev) dev=true ;;
+      --no-install-deps) install_deps=false ;;
+      *) _powyx_fail "unsupported argument: $1" ;;
+    esac
+    shift
+  done
 
-_powyx_setup_log "install"
-_powyx_find_repo_root "$SCRIPT_DIR"
-_powyx_print_install_plan
-_powyx_install_runtime_deps
-_powyx_install_files_atomically
-_powyx_install_default_config
-_powyx_verify_install
+  _powyx_require_home
+  if [[ "$install_deps" == true ]]; then
+    _powyx_install_dependencies "$dev"
+  fi
+  _powyx_build release
+  _powyx_install_config
+  _powyx_install_binary
+}
+
+main "$@"

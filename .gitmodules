@@ -1,3 +1,19 @@
+[submodule "cmd"]
+    path = packages/cmd
+  	url = https://github.com/rccyx/cmd.git
+
+[submodule "powyx"]
+    path = packages/powyx
+  	url = https://github.com/rccyx/powyx.git
+
+[submodule "launcher"]
+    path = packages/launcher
+  	url = https://github.com/rccyx/launchers.git
+
+[submodule "clock"]
+    path = packages/clock
+  	url = https://github.com/rccyx/clock.git
+
 [submodule "thyx"]
     path = packages/thyx
   	url = https://github.com/rccyx/thyx.git

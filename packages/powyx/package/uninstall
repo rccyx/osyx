@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+POWYX_PACKAGE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
-source "$SCRIPT_DIR/lib/_core.sh"
-source "$SCRIPT_DIR/lib/_fs.sh"
-source "$SCRIPT_DIR/lib/_pkg.sh"
-source "$SCRIPT_DIR/lib/_repo.sh"
+# shellcheck source=package/lib/_shell.sh
+source "$POWYX_PACKAGE_DIR/lib/_shell.sh"
 
-(($# == 0)) || _powyx_error "arguments are not supported"
+(( $# == 0 )) || _powyx_fail "usage: ./package/uninstall"
+_powyx_require_home
 
-_powyx_setup_log "uninstall"
-_powyx_print_uninstall_plan
-_powyx_uninstall_binary
-_powyx_uninstall_share
-_powyx_preserve_config
-_powyx_verify_uninstall
+if [[ -n "${XDG_RUNTIME_DIR:-}" && -f "$XDG_RUNTIME_DIR/powyx-jobs/plan.json" && -x "$HOME/.local/bin/powyx" ]]; then
+  "$HOME/.local/bin/powyx" cancel
+fi
+
+rm -f -- "$HOME/.local/bin/powyx"
+printf 'powyx: preserved %s/osyx/powyx/\n' "${XDG_CONFIG_HOME:-$HOME/.config}"
