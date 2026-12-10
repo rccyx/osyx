@@ -4,8 +4,9 @@ from pathlib import Path
 from tui import console
 
 from builders.cache import Cache, fingerprint, workspace
-from builders.command import CommandError, Options, run
+from builders.command import Options, run
 from builders.compiler import bootstrap_compiler, compiler_probe, select_compiler
+from builders.errors import BuildError
 from builders.host import install_packages, jobs, missing_packages, package_versions
 from builders.install import (
     GCC_PREFIX,
@@ -66,10 +67,10 @@ def doctor() -> None:
         or not compiler.cc.is_relative_to(GCC_PREFIX)
         or not compiler.cxx.is_relative_to(GCC_PREFIX)
     ):
-        raise CommandError("installed compiler does not match the GCC manifest")
+        raise BuildError("installed compiler does not match the GCC manifest")
     compiler_probe(compiler, ())
     if not installed(Stage(NAME, NAME, workspace(NAME).stage(NAME), _key(spec))):
-        raise CommandError("GCC differs from current build inputs")
+        raise BuildError("GCC differs from current build inputs")
     console.success(f"GCC {compiler.version} {compiler.target}")
 
 
@@ -124,7 +125,7 @@ def _finish_stage(stage: Path) -> None:
     (prefix / "share/info/dir").unlink(missing_ok=True)
     for binary in ("gcc", "g++"):
         if not (prefix / "bin" / binary).is_file():
-            raise CommandError(f"compiler was not staged: {binary}")
+            raise BuildError(f"compiler was not staged: {binary}")
         link = stage / PREFIX.relative_to("/") / "bin" / binary
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(GCC_PREFIX / "bin" / binary)
