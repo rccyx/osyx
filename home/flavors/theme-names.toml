@@ -1,4 +1,0 @@
-flavor = "sakura"
-
-[apps]
-"nvim" = "rose-pine"
