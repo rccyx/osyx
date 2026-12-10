@@ -3,8 +3,16 @@ import os
 import re
 import subprocess
 import sys
+from enum import IntEnum
+from pathlib import Path
 
 from tui import console
+
+
+class Exit(IntEnum):
+    OK = 0
+    DUPLICATES = 1
+
 
 EXCLUDE_RE: re.Pattern[str] = re.compile(
     r"""(?x)(
@@ -40,31 +48,17 @@ FOCUS_RE: re.Pattern[str] = re.compile(
 
 
 def git_ls() -> list[str]:
-    out: str = subprocess.check_output(
-        ["git", "ls-files", "--stage"],
-        text=True,
-    )
-
+    records = subprocess.check_output(["git", "ls-files", "--stage", "-z"])
     files: list[str] = []
-    for line in out.splitlines():
-        parts: list[str] = line.split()
-        mode: str = parts[0]
-        path: str = parts[-1]
-
-        if mode == "160000":
+    for record in records.split(b"\0"):
+        if not record:
             continue
-
-        files.append(path)
-
+        metadata, path = record.split(b"\t", 1)
+        mode, _, stage = metadata.split()
+        if mode in (b"120000", b"160000") or stage != b"0":
+            continue
+        files.append(os.fsdecode(path))
     return files
-
-
-def read_file(path: str) -> bytes | None:
-    try:
-        with open(path, "rb") as fp:
-            return fp.read()
-    except Exception:
-        return None
 
 
 def hash_bytes(data: bytes) -> str:
@@ -75,10 +69,10 @@ def collect_groups(files: list[str]) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {}
 
     for f in files:
-        if not os.path.isfile(f):
+        try:
+            data = Path(f).read_bytes()
+        except (FileNotFoundError, IsADirectoryError):
             continue
-
-        data: bytes | None = read_file(f)
         if not data:
             continue
 
@@ -92,7 +86,7 @@ def find_duplicates(groups: dict[str, list[str]]) -> list[tuple[str, list[str]]]
     return [(h, fs) for h, fs in groups.items() if len(fs) > 1]
 
 
-def main() -> None:
+def main() -> Exit:
     files: list[str] = git_ls()
     files = [f for f in files if not EXCLUDE_RE.search(f)]
     files = [f for f in files if FOCUS_RE.search(f)]
@@ -106,10 +100,11 @@ def main() -> None:
             console.section(f"sha256:{h}")
             for f in fs:
                 console.info(f"  {f}")
-        sys.exit(1)
+        return Exit.DUPLICATES
 
     console.success("No duplicate content in focused config set")
+    return Exit.OK
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
