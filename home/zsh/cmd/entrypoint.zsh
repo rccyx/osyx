@@ -31,6 +31,13 @@ if [[ -r "$__zf_dir/utils.zsh" ]]; then
   source "$__zf_dir/utils.zsh"
 fi
 
+# completion is initialized once, not per file
+if ! whence -w compdef >/dev/null 2>&1; then
+  autoload -Uz compinit
+  mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+  compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+fi
+
 # then every other .zsh in the folder, excluding self and utils
 for f in "$__zf_dir"/*.zsh; do
   [[ ! -r "$f" ]] && continue
@@ -38,12 +45,6 @@ for f in "$__zf_dir"/*.zsh; do
   [[ "${f:t}" == "$__self_base" ]] && continue
   source "$f"
 done
-
-# completion is initialized once, not per file
-if ! whence -w compdef >/dev/null 2>&1; then
-  autoload -Uz compinit
-  compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
-fi
 
 # folders
 if [[ -r "$__zf_dir/aws/entrypoint.zsh" ]]; then
