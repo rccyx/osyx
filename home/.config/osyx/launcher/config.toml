@@ -1,0 +1,277 @@
+[[apps]]
+name = "ChatGPT"
+icon = "chatgpt"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 4"
+url = "https://chatgpt.com"
+aliases = ["cc"]
+
+[[apps]]
+name = "Gemini"
+icon = "gemini"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 3"
+url = "https://gemini.google.com"
+aliases = ["gm"]
+
+[[apps]]
+name = "YouTube"
+icon = "youtube"
+type = "web"
+browser = "brave-browser"
+profile = "Default"
+url = "https://youtube.com"
+aliases = ["yt"]
+
+[[apps]]
+name = "Claude"
+icon = "claude"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 3"
+url = "https://claude.ai"
+aliases = ["cl"]
+
+[[apps]]
+name = "Figma"
+icon = "figma"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://www.figma.com"
+
+[[apps]]
+name = "Netflix"
+icon = "netflix"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://www.netflix.com"
+
+[[apps]]
+name = "Chrome"
+icon = "chrome"
+type = "native"
+command = ["google-chrome-stable"]
+
+[[apps]]
+name = "Spotify"
+icon = "spotify"
+type = "native"
+command = ["spotify"]
+
+[[apps]]
+name = "Slack"
+icon = "slack"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://app.slack.com/client"
+
+[[apps]]
+name = "Google Calendar"
+icon = "google-calendar"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://calendar.google.com"
+aliases = ["calendar", "gcal"]
+
+[[apps]]
+name = "Discord"
+icon = "discord"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 1"
+url = "https://discord.com/app"
+aliases = ["dc"]
+
+[[apps]]
+name = "Grok"
+icon = "grok"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://grok.com"
+
+[[apps]]
+name = "Instagram"
+icon = "instagram"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://instagram.com"
+aliases = ["ig"]
+
+[[apps]]
+name = "Telegram"
+icon = "telegram"
+type = "native"
+command = ["Telegram"]
+aliases = ["tg"]
+
+[[apps]]
+name = "SoundCloud"
+icon = "soundcloud"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://soundcloud.com"
+aliases = ["sc"]
+
+[[apps]]
+name = "Apple Mail"
+icon = "apple-mail"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 2"
+url = "https://www.icloud.com/mail"
+
+[[apps]]
+name = "Google Maps"
+icon = "google-maps"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://maps.google.com"
+aliases = ["maps"]
+
+[[apps]]
+name = "X"
+icon = "x"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://x.com"
+aliases = ["twitter"]
+
+[[apps]]
+name = "Reddit"
+icon = "reddit"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://www.reddit.com"
+
+[[apps]]
+name = "Apple Photos"
+icon = "apple-photos"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 2"
+url = "https://www.icloud.com/photos"
+aliases = ["photos"]
+
+[[apps]]
+name = "Proton Mail"
+icon = "proton-mail"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://mail.proton.me"
+
+[[apps]]
+name = "Gmail"
+icon = "gmail"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://mail.google.com"
+
+[[apps]]
+name = "Apple Notes"
+icon = "apple-notes"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Profile 2"
+url = "https://www.icloud.com/notes"
+aliases = ["notes"]
+
+[[apps]]
+name = "Facebook"
+icon = "facebook"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://facebook.com"
+aliases = ["fb"]
+
+[[apps]]
+name = "Meta Ads Library"
+icon = "meta"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&media_type=all"
+aliases = ["fbads", "ads"]
+
+[[apps]]
+name = "GitHub"
+icon = "github"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://github.com/rccyx"
+aliases = ["gh"]
+
+[[apps]]
+name = "WhatsApp"
+icon = "whatsapp"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://web.whatsapp.com"
+aliases = ["wh"]
+
+[[apps]]
+name = "Google Translate"
+icon = "google-translate"
+type = "web"
+browser = "google-chrome-stable"
+profile = "Default"
+url = "https://translate.google.com"
+aliases = ["translate", "tr"]
+
+[[apps]]
+name = "Brave"
+icon = "brave"
+type = "native"
+command = ["brave-browser"]
+
+[[apps]]
+name = "Firefox"
+icon = "firefox"
+type = "native"
+command = ["firefox"]
+
+[[apps]]
+name = "LibreWolf"
+icon = "librewolf"
+type = "native"
+command = ["librewolf"]
+
+[[apps]]
+name = "Mullvad Browser"
+icon = "mullvad"
+type = "native"
+command = ["mullvad-browser"]
+
+[[apps]]
+name = "Tor Browser"
+icon = "tor-browser"
+type = "native"
+command = ["tor-browser"]
+
+[[apps]]
+name = "Opera"
+icon = "opera"
+type = "native"
+command = ["opera"]
+
+[[apps]]
+name = "Chromium"
+icon = "chromium"
+type = "native"
+command = ["chromium"]
