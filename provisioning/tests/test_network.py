@@ -3,9 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.files import Files
-from core.state import ErrorTag, ProvisionError, Receipt
-from host.network import Network
+from core import Files, OwnershipConflict, Receipt
+from host import Network
 
 
 class NetworkTests(unittest.TestCase):
@@ -53,9 +52,8 @@ class NetworkTests(unittest.TestCase):
     def test_locally_modified_configuration_is_preserved(self) -> None:
         custom = b"[General]\nAddressRandomization=network\n"
         self.config.write_bytes(custom)
-        with self.receipt.locked(), self.assertRaises(ProvisionError) as error:
+        with self.receipt.locked(), self.assertRaises(OwnershipConflict):
             self.network.apply()
-        self.assertEqual(error.exception.tag, ErrorTag.CONFLICT)
         self.assertEqual(self.config.read_bytes(), custom)
         self.assertFalse((self.root / "etc/systemd").exists())
 
@@ -63,9 +61,8 @@ class NetworkTests(unittest.TestCase):
         original = self.config.with_name("custom.conf")
         self.config.rename(original)
         self.config.symlink_to(original.name)
-        with self.receipt.locked(), self.assertRaises(ProvisionError) as error:
+        with self.receipt.locked(), self.assertRaises(OwnershipConflict):
             self.network.apply()
-        self.assertEqual(error.exception.tag, ErrorTag.CONFLICT)
         self.assertTrue(self.config.is_symlink())
         self.assertEqual(original.read_bytes(), self.default)
 

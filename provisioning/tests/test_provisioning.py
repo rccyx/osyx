@@ -1,19 +1,28 @@
 import io
+import json
 import os
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
-from core.files import Files, file_image
-from core.manifest import entries
-from core.state import ErrorTag, ProvisionError, Receipt
-from desktop.enablers import Enabler, enablers
-from desktop.home import Home
-from engine.catalog import catalog
-from packages.download import extract
-from packages.install import Installer
+from core import (
+    ArtifactError,
+    Files,
+    ManifestError,
+    OwnershipConflict,
+    Receipt,
+    ReceiptError,
+    VerificationError,
+    entries,
+    file_image,
+    run,
+)
+from desktop import Enabler, Home, enablers
+from engine import catalog
+from packages import Installer, extract
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,9 +36,8 @@ class ProvisioningTests(unittest.TestCase):
     def test_declarations_require_a_reason(self) -> None:
         path = self.root / "packages.deps"
         path.write_text("btop\n")
-        with self.assertRaises(ProvisionError) as error:
+        with self.assertRaises(ManifestError):
             entries(path)
-        self.assertEqual(error.exception.tag, ErrorTag.MANIFEST)
 
     def test_runtime_group_precedes_cargo_tools(self) -> None:
         inventory = catalog(ROOT)
@@ -90,7 +98,7 @@ class ProvisioningTests(unittest.TestCase):
             files = Files(self.root, receipt)
             files.install("config", file_image(b"owned", 0o644))
             (self.root / "config").write_bytes(b"user modification")
-            with self.assertRaises(ProvisionError):
+            with self.assertRaises(OwnershipConflict):
                 files.reset()
         self.assertEqual((self.root / "config").read_bytes(), b"user modification")
 
@@ -112,15 +120,27 @@ class ProvisioningTests(unittest.TestCase):
         outside.mkdir()
         (home / "link").symlink_to(outside)
         receipt = Receipt(self.root / "receipt.json")
-        with receipt.locked(), self.assertRaises(ProvisionError):
+        with receipt.locked(), self.assertRaises(OwnershipConflict):
             Files(home, receipt).install("link/config", file_image(b"blocked", 0o644))
         self.assertFalse((outside / "config").exists())
 
     def test_corrupt_receipt_fails_closed(self) -> None:
         path = self.root / "receipt.json"
         path.write_text('{"files":{"x":{"before":null,"after":123}}}')
-        with self.assertRaises(ProvisionError):
+        with self.assertRaises(ReceiptError):
             Receipt(path).load()
+
+    def test_invalid_receipt_retains_json_decode_failure(self) -> None:
+        path = self.root / "receipt.json"
+        path.write_text('{"files":')
+        with self.assertRaises(ReceiptError) as caught:
+            Receipt(path).load()
+        self.assertIsInstance(caught.exception.__cause__, json.JSONDecodeError)
+
+    def test_command_failure_retains_the_exit_status(self) -> None:
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            run((sys.executable, "-c", "raise SystemExit(23)"))
+        self.assertEqual(caught.exception.returncode, 23)
 
     def test_archive_cannot_write_outside_staging(self) -> None:
         archive = self.root / "archive.tar"
@@ -128,7 +148,7 @@ class ProvisioningTests(unittest.TestCase):
             member = tarfile.TarInfo("../outside")
             member.size = 4
             payload.addfile(member, io.BytesIO(b"evil"))
-        with self.assertRaises(ProvisionError):
+        with self.assertRaises(ArtifactError):
             extract(archive, self.root / "staging")
         self.assertFalse((self.root / "outside").exists())
 
@@ -141,6 +161,11 @@ class ProvisioningTests(unittest.TestCase):
         source = checkout / "home/flavors/backgrounds"
         source.mkdir(parents=True)
         (source / "image.jpg").write_bytes(b"wallpaper")
+        (checkout / "home/flavors/generate.py").write_text(
+            "import pathlib, sys\n"
+            "root = pathlib.Path(__file__).parent\n"
+            "(root / 'generated').write_text(sys.argv[1])\n"
+        )
         (checkout / "home/.zshrc").write_text("repo")
         (checkout / "home/private.txt").write_text("untracked")
         subprocess.run(
@@ -155,6 +180,10 @@ class ProvisioningTests(unittest.TestCase):
             )
             self.assertEqual((home / ".zshrc").read_text(), "user")
             self.assertFalse((home / "private.txt").exists())
+            self.assertEqual((home / "flavors/generated").read_text(), "cinnabar")
+            (home / "flavors/theme-names.toml").write_text('flavor = "onyx"\n')
+            resource.apply(replace=False)
+            self.assertEqual((home / "flavors/generated").read_text(), "onyx")
             resource.files.reset()
         self.assertFalse((home / "flavors/backgrounds/image.jpg").exists())
         self.assertEqual((home / ".zshrc").read_text(), "user")
@@ -207,7 +236,7 @@ class ProvisioningTests(unittest.TestCase):
             output = subprocess.check_output([installer.bin / "example"], text=True)
             self.assertEqual(output, "hello\n")
             binary.write_text("#!/bin/sh\nexit 2\n")
-            with self.assertRaises(ProvisionError):
+            with self.assertRaises(VerificationError):
                 installer.doctor(commands, version="1.0.0")
             installer.reset()
         self.assertFalse(installer.target.exists())
