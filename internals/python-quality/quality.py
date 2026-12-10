@@ -1,10 +1,19 @@
 import os
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 
 from tui import console
+
+
+class Exit(IntEnum):
+    OK = 0
+    FAILED = 1
+    USAGE = 2
+
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "pyproject.toml"
@@ -117,7 +126,7 @@ def _commands(mode: str, scope: Scope) -> list[list[str]]:
             raise ValueError(f"unknown command: {mode}")
 
 
-def _run(mode: str, scope: Scope) -> int:
+def _checks(mode: str, scope: Scope) -> Iterator[subprocess.CompletedProcess[bytes]]:
     import_roots = scope.import_roots
     import_path = os.pathsep.join(str(path) for path in import_roots)
     environment = {
@@ -125,21 +134,17 @@ def _run(mode: str, scope: Scope) -> int:
         "MYPYPATH": import_path,
         "PYTHONPATH": import_path,
     }
-    status = 0
     for command in _commands(mode, scope):
         console.section(f"{Path(command[0]).name} · {scope.root.relative_to(ROOT)}")
-        completed = subprocess.run(
+        yield subprocess.run(
             command,
             cwd=import_roots[-1],
             env=environment,
             check=False,
         )
-        if completed.returncode != 0:
-            status = 1
-    return status
 
 
-def main() -> int:
+def main() -> Exit:
     if len(sys.argv) != 2 or sys.argv[1] not in (
         "format",
         "check-format",
@@ -147,12 +152,13 @@ def main() -> int:
         "test",
     ):
         console.error("usage: quality.py {format|check-format|lint|test}")
-        return 2
+        return Exit.USAGE
 
-    status = 0
+    status = Exit.OK
     for scope in _scopes():
-        if _run(sys.argv[1], scope):
-            status = 1
+        for completed in _checks(sys.argv[1], scope):
+            if completed.returncode != 0:
+                status = Exit.FAILED
     return status
 
 
