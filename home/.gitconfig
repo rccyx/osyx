@@ -5,5 +5,4 @@
     path = .gitconfig.d/aliases
     # dynamic flavor-driven theme
     path = .gitconfig.d/theme
-    # private/personal identity (GPG signing)
-    path = .gitconfig.d/_user
+    path = .config/osyx/git.conf
