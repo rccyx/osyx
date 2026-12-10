@@ -1,0 +1,59 @@
+[general]
+units = "metric" # auto, metric, or imperial
+
+[weather]
+subtitle = "city"
+
+[weather.location]
+mode = "automatic"
+
+[commands.transcribe]
+start = ""
+stop = ""
+state = ""
+
+[commands.screen_record]
+start = ""
+stop = ""
+state = ""
+
+[commands.record]
+start = ""
+stop = ""
+state = ""
+
+[commands.camera]
+start = ""
+stop = ""
+state = ""
+
+[commands.vpn]
+start = ""
+stop = ""
+state = ""
+
+[controls.airplane]
+enable = ""
+disable = ""
+state = ""
+
+[controls.focus]
+enable = ""
+disable = ""
+state = ""
+
+[controls.efficiency]
+enable = ""
+disable = ""
+state = ""
+
+[controls.night_shift]
+enable = "hyprctl hyprsunset temperature 3500"
+disable = "hyprctl hyprsunset identity"
+state = 'test "$(hyprctl hyprsunset identity get 2>/dev/null)" = "false" && printf "true\n" || printf "false\n"'
+
+[controls.wifi]
+app = ""
+
+[controls.bluetooth]
+app = ""
