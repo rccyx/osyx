@@ -7,7 +7,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import cast
+from typing import Optional, cast
 
 from rich.console import Console as RichConsole
 from rich.rule import Rule
@@ -16,7 +16,7 @@ from rich.text import Text
 from rich.theme import Theme as RichTheme
 
 from .progress import Progress, Task
-from .theme import load_theme
+from .theme import Theme, ThemeFile, theme_path
 
 __all__ = ["Console", "Row", "State", "console"]
 
@@ -60,31 +60,36 @@ def _interactive() -> bool:
     )
 
 
-def _console(home: Path | None) -> RichConsole:
-    theme = load_theme(home)
-    return RichConsole(
-        stderr=True,
-        markup=False,
-        emoji=False,
-        highlight=False,
-        theme=RichTheme(
-            {
-                "accent": theme.accent,
-                "heading": f"bold {theme.accent}",
-                "foreground": theme.foreground,
-                "success": theme.success,
-                "error": theme.error,
-                "warning": theme.warning,
-                "muted": theme.muted,
-                "progress.elapsed": theme.muted,
-            }
-        ),
+def _rich_theme(theme: Theme) -> RichTheme:
+    return RichTheme(
+        {
+            "accent": theme.accent,
+            "heading": f"bold {theme.accent}",
+            "foreground": theme.foreground,
+            "success": theme.success,
+            "error": theme.error,
+            "warning": theme.warning,
+            "muted": theme.muted,
+            "progress.elapsed": theme.muted,
+        }
     )
 
 
 class Console:
-    def __init__(self, home: Path | None = None, *, plain: bool = False) -> None:
-        self._rich = None if plain or not _interactive() else _console(home)
+    def __init__(self, home: Optional[Path] = None, *, plain: bool = False) -> None:
+        self._rich = (
+            None
+            if plain or not _interactive()
+            else RichConsole(stderr=True, markup=False, emoji=False, highlight=False)
+        )
+        self._theme_file = ThemeFile(theme_path(home))
+        self._theme: Optional[Theme] = None
+
+    def plain_without_theme(self) -> None:
+        if self._rich is None or self._theme_file.path.exists():
+            return
+        self._rich = None
+        self.warning(f"no TUI theme at {self._theme_file.path}, using plain output")
 
     def heading(self, title: str) -> None:
         self._write(title, "heading")
@@ -120,6 +125,7 @@ class Console:
                 self.info(f"  {name}: {count}")
             return
 
+        self._refresh()
         table = Table(title=title, box=None, title_style="heading")
         table.add_column("Manager", header_style="heading", style="foreground")
         table.add_column(
@@ -131,6 +137,7 @@ class Console:
 
     def summary(self, message: str) -> None:
         if self._rich is not None:
+            self._refresh()
             self._rich.print(Rule(style="muted"))
         self._write(message, "heading")
 
@@ -138,8 +145,10 @@ class Console:
         return self.progress(title, total=None)
 
     def progress(
-        self, title: str, total: int | None
+        self, title: str, total: Optional[int]
     ) -> AbstractContextManager[Progress]:
+        if self._rich is not None:
+            self._refresh()
         return Progress(Task(title, total), self._rich).run()
 
     def confirm(self, prompt: str, *, default: bool = False) -> bool:
@@ -168,6 +177,7 @@ class Console:
             print(message, file=sys.stderr, flush=True)
             return
 
+        self._refresh()
         self._rich.print(Text(message, style=style))
 
     def _rows(self, rows: Sequence[Row]) -> None:
@@ -176,6 +186,7 @@ class Console:
                 self.info(f"  {row.name} [{row.state}]")
             return
 
+        self._refresh()
         table = Table.grid(padding=(0, 1), expand=True)
         table.add_column(width=1)
         table.add_column(ratio=1, overflow="fold")
@@ -190,6 +201,17 @@ class Console:
             )
 
         self._rich.print(table)
+
+    def _refresh(self) -> None:
+        if self._rich is None:
+            return
+        theme = self._theme_file.current()
+        if theme == self._theme:
+            return
+        if self._theme is not None:
+            self._rich.pop_theme()
+        self._rich.push_theme(_rich_theme(theme))
+        self._theme = theme
 
 
 console = Console()

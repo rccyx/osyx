@@ -1,62 +1,74 @@
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from re import fullmatch
+from time import monotonic
 from tomllib import TOMLDecodeError, loads
+from typing import Optional
 
-__all__ = ["Theme", "load_theme"]
+__all__ = ["Theme", "ThemeError", "ThemeFile", "load_theme", "theme_path"]
+
+_REFRESH_INTERVAL = 0.25
+
+_ROLES = ("foreground", "accent", "muted", "success", "warning", "error")
+
+
+class ThemeError(Exception):
+    pass
 
 
 @dataclass(frozen=True, slots=True)
 class Theme:
-    accent: str = "default"
-    foreground: str = "default"
-    success: str = "green"
-    error: str = "red"
-    warning: str = "yellow"
-    muted: str = "default"
+    foreground: str
+    accent: str
+    muted: str
+    success: str
+    warning: str
+    error: str
 
 
-def load_theme(home: Path | None = None) -> Theme:
-    theme = Theme()
+def theme_path(home: Optional[Path] = None) -> Path:
+    config = os.environ.get("XDG_CONFIG_HOME", "")
+    if home is None and config.startswith("/"):
+        return Path(config) / "osyx/tui/theme.toml"
+    return (Path.home() if home is None else home) / ".config/osyx/tui/theme.toml"
+
+
+def load_theme(path: Path) -> Theme:
     try:
-        root = Path.home() if home is None else home
-    except RuntimeError:
-        return theme
+        document: Mapping[str, object] = loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, TOMLDecodeError) as error:
+        raise ThemeError(f"cannot read TUI theme {path}: {error}") from error
 
-    section = _read_palette(root).get("tui")
-    if not isinstance(section, dict):
-        return theme
-
+    section = document.get("theme")
+    if len(document) != 1 or not isinstance(section, dict):
+        raise ThemeError(f"{path}: [theme] requires exactly {', '.join(_ROLES)}")
     table: Mapping[object, object] = section
+    if set(table) != set(_ROLES):
+        raise ThemeError(f"{path}: [theme] requires exactly {', '.join(_ROLES)}")
+
     colors: dict[str, str] = {}
-    for role in ("foreground", "accent", "muted", "success", "warning", "error"):
-        color = _color(table.get(role))
-        if color is None:
-            return theme
-        colors[role] = color
+    for name in _ROLES:
+        value = table.get(name)
+        if not isinstance(value, str) or not fullmatch(r"#[0-9a-fA-F]{6}", value):
+            raise ThemeError(f"{path}: theme.{name} must use #RRGGBB")
+        colors[name] = value
     return Theme(**colors)
 
 
-def _read_palette(home: Path) -> Mapping[str, object]:
-    try:
-        flavor = (home / ".cache/theme.current").read_text(encoding="utf-8").strip()
-        if not fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", flavor):
-            return {}
+class ThemeFile:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._checked = 0.0
+        self._theme: Optional[Theme] = None
 
-        source = home / "flavors/palettes" / f"{flavor}.toml"
-        palette: Mapping[str, object] = loads(source.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, TOMLDecodeError):
-        return {}
+    @property
+    def path(self) -> Path:
+        return self._path
 
-    return palette
-
-
-def _color(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-
-    if not fullmatch(r"[0-9a-fA-F]{6}", value):
-        return None
-
-    return f"#{value}"
+    def current(self) -> Theme:
+        if self._theme is None or monotonic() - self._checked >= _REFRESH_INTERVAL:
+            self._theme = load_theme(self._path)
+            self._checked = monotonic()
+        return self._theme

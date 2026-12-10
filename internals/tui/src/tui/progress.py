@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from time import monotonic
+from typing import Optional
 
 from rich.console import Console as RichConsole
 from rich.progress import (
@@ -24,7 +25,7 @@ __all__ = ["Progress"]
 @dataclass(frozen=True, slots=True)
 class Task:
     title: str
-    total: int | None
+    total: Optional[int]
 
 
 def _display(console: RichConsole, task: Task) -> RichProgress:
@@ -67,15 +68,15 @@ def _elapsed(started: float) -> str:
 
 
 class Progress:
-    def __init__(self, task: Task, console: RichConsole | None) -> None:
+    def __init__(self, task: Task, console: Optional[RichConsole]) -> None:
         if task.total is not None and task.total < 0:
             raise ValueError("task total must be nonnegative")
 
         self._task = task
         self._console = console
         self._completed = 0
-        self._display: RichProgress | None = None
-        self._id: TaskID | None = None
+        self._display: Optional[RichProgress] = None
+        self._id: Optional[TaskID] = None
 
     def describe(self, message: str) -> None:
         if self._display is not None and self._id is not None:
