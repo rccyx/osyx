@@ -1,0 +1,86 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+set positional-arguments
+
+alias b := build
+alias f := format
+alias fc := format-check
+alias l := lint
+alias t := test
+alias s := sanitizers
+alias sc := shellcheck
+alias i := install
+alias u := uninstall
+alias c := clean
+alias deps := setup
+
+export PATH := env_var("PATH") + ":/usr/lib/qt6/bin"
+
+source_dirs := "find . -mindepth 1 -maxdepth 1 -type d \\( -name src -o -name include -o -name tests -o -name benchmarks \\) -print0"
+cpp_sources := source_dirs + " | find -files0-from - -type f \\( -name '*.cpp' -o -name '*.hpp' -o -name '*.c' -o -name '*.h' -o -name '*.cc' -o -name '*.cxx' -o -name '*.hh' -o -name '*.hxx' \\) -print0"
+qml_sources := source_dirs + " | find -files0-from - -type f -name '*.qml' -print0"
+tidy_sources := source_dirs + " | find -files0-from - -type f \\( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \\) -print0"
+tidy_jobs := "2"
+
+default:
+    @just --list
+
+# dependency resolution belongs to the selected package.
+@setup package *args: (_package package)
+    shift; cd {{quote(package)}} && bash package/setup "$@"
+
+@build $package: (_package package)
+    cmake --fresh --preset release
+    cmake --build --preset release
+
+@format package: (_package package)
+    cd {{quote(package)}} && {{cpp_sources}} | xargs -0 -r clang-format -i
+    cd {{quote(package)}} && {{qml_sources}} | xargs -0 -r qmlformat -i
+
+@format-check package: (_package package)
+    cd {{quote(package)}} && {{cpp_sources}} | xargs -0 -r clang-format --dry-run --Werror
+    cd {{quote(package)}} && {{qml_sources}} | while IFS= read -r -d '' file; do qmlformat "$file" | diff -u "$file" -; done
+
+@lint $package: (_package package)
+    python3 lint/check-line-limits.py {{quote(package)}}
+    cd {{quote(package)}} && for check in lint/check-module-boundaries.py lint/check-owned-paths.py; do if [[ -f "$check" ]]; then python3 "$check"; fi; done
+    cmake --fresh --preset lint
+    cd {{quote(package)}} && {{tidy_sources}} | xargs -0 -r -n 1 -P {{tidy_jobs}} clang-tidy --quiet -p build/lint
+    cd {{quote(package)}} && mapfile -d '' -t paths < <({{source_dirs}}) && cppcheck --enable=all --error-exitcode=1 --inline-suppr --suppress=checkersReport --suppress=missingInclude --suppress=normalCheckLevelMaxBranches --suppressions-list=../cppcheck.suppressions --std=c++23 --library=qt --library=posix -I src -I include -I tests -I . "${paths[@]}"
+    cd {{quote(package)}} && {{qml_sources}} | xargs -0 -r qmllint -E --max-warnings 0
+
+@shellcheck package: (_package package)
+    cd {{quote(package)}} && if [[ -d package ]]; then find package -type f \( -name '*.sh' -o -name setup -o -name build -o -name install -o -name uninstall \) -print0 | xargs -0 -r shellcheck -x -P SCRIPTDIR -P .; fi
+
+@test $package: (_package package)
+    cmake --fresh --preset test
+    cmake --build --preset test
+    ctest --preset test
+
+@sanitizers $package: (_package package)
+    cmake --fresh --preset asan
+    cmake --build --preset asan
+    ctest --preset asan
+    cmake --fresh --preset ubsan
+    cmake --build --preset ubsan
+    ctest --preset ubsan
+
+@check package: (format-check package) (lint package) (shellcheck package) (test package)
+
+@install package *args: (_package package)
+    shift; cd {{quote(package)}} && bash package/install "$@"
+
+@uninstall package *args: (_package package)
+    shift; cd {{quote(package)}} && bash package/uninstall "$@"
+
+# keep clangd's compilation database in the application directory.
+@ln $package: (_package package)
+    cmake --preset release
+    cd {{quote(package)}} && ln -sfn build/release/compile_commands.json compile_commands.json
+
+@clean package: (_package package)
+    cd {{quote(package)}} && rm -rf -- build .cache compile_commands.json
+
+# reject paths outside the workspace before any recipe touches files.
+[private]
+@_package package:
+    [[ {{quote(package)}} =~ ^[a-z][a-z0-9_-]*$ && ! -L {{quote(package)}} && -f {{quote(package)}}/CMakeLists.txt ]] || { echo "unknown package: $1" >&2; exit 1; }
