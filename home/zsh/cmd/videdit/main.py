@@ -4,6 +4,7 @@ import os
 import stat
 import subprocess
 import sys
+from enum import IntEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -21,7 +22,12 @@ class Options(argparse.Namespace):
 GIF_FILTER = "fps=15,split[frames][colors];[colors]palettegen[palette];[frames][palette]paletteuse"
 
 
-def main() -> int:
+class Exit(IntEnum):
+    OK = 0
+    FAILED = 1
+
+
+def main() -> Exit:
     options = _parse()
     try:
         if options.in_place:
@@ -29,15 +35,14 @@ def main() -> int:
         output = _output(options)
         _write(options, output)
     except subprocess.CalledProcessError as error:
-        return error.returncode if error.returncode > 0 else 128 - error.returncode
+        print(f"videdit: {error}", file=sys.stderr)
+        return Exit.FAILED
     except OSError as error:
         print(f"videdit: {error}", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        return 130
+        return Exit.FAILED
 
     print(output)
-    return 0
+    return Exit.OK
 
 
 def _parse() -> Options:
