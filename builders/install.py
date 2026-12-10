@@ -8,11 +8,13 @@ import tempfile
 from dataclasses import dataclass
 from fcntl import LOCK_EX, flock
 from pathlib import Path
-from typing import cast
+from typing import Optional, cast
 
 from tui import console
 
-from builders.command import CommandError, Options, run
+from builders import Exit
+from builders.command import Options, run
+from builders.errors import BuildError
 from builders.receipt import (
     STATE,
     Receipt,
@@ -63,9 +65,9 @@ def installed(stage: Stage) -> bool:
 def verify(target: str, name: str) -> None:
     receipt = read_receipt(receipt_path(target, name))
     if receipt is None:
-        raise CommandError(f"missing installation receipt: {target}/{name}")
+        raise BuildError(f"missing installation receipt: {target}/{name}")
     if not receipt.files:
-        raise CommandError(f"empty installation receipt: {target}/{name}")
+        raise BuildError(f"empty installation receipt: {target}/{name}")
     receipt.verify()
 
 
@@ -100,10 +102,10 @@ def _allowed(target: str, path: Path) -> bool:
 
 def _assert_destination(target: str, path: Path) -> None:
     if not path.is_absolute() or ".." in path.parts or not _allowed(target, path):
-        raise CommandError(f"unmanaged destination: {path}")
+        raise BuildError(f"unmanaged destination: {path}")
     for parent in path.parents:
         if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
-            raise CommandError(f"invalid installation parent: {parent}")
+            raise BuildError(f"invalid installation parent: {parent}")
 
 
 def _inventory(stage: Stage) -> dict[str, str]:
@@ -115,13 +117,13 @@ def _inventory(stage: Stage) -> dict[str, str]:
         _assert_destination(stage.target, destination)
         checksum = fingerprint_path(source)
         if checksum is None or checksum == "unsupported":
-            raise CommandError(f"unsupported staged artifact: {source}")
+            raise BuildError(f"unsupported staged artifact: {source}")
         if source.is_file() and not source.is_symlink():
             if stat.S_IMODE(source.stat().st_mode) & 0o7000:
-                raise CommandError(f"privileged staged artifact: {source}")
+                raise BuildError(f"privileged staged artifact: {source}")
         files[str(destination)] = checksum
     if not files:
-        raise CommandError(f"empty build stage: {stage.path}")
+        raise BuildError(f"empty build stage: {stage.path}")
     return files
 
 
@@ -131,7 +133,7 @@ def _check_owned(target: str, accepted: dict[str, list[str]]) -> None:
         _assert_destination(target, path)
         actual = fingerprint_path(path)
         if actual is not None and actual not in checksums:
-            raise CommandError(f"unmanaged or modified installation file: {name}")
+            raise BuildError(f"unmanaged or modified installation file: {name}")
 
 
 def _remove_owned(target: str, receipt: Receipt) -> None:
@@ -153,7 +155,9 @@ def _remove_dirs(directories: tuple[str, ...]) -> None:
             directory.rmdir()
 
 
-def _created_dirs(files: dict[str, str], previous: Receipt | None) -> tuple[str, ...]:
+def _created_dirs(
+    files: dict[str, str], previous: Optional[Receipt]
+) -> tuple[str, ...]:
     directories = set(previous.directories if previous else ())
     for name in files:
         for parent in Path(name).parents:
@@ -178,7 +182,7 @@ def _copy(source: Path, destination: Path) -> None:
         candidate.replace(destination)
 
 
-def _recover(stage: Stage) -> Receipt | None:
+def _recover(stage: Stage) -> Optional[Receipt]:
     previous = read_receipt(stage.receipt)
     if previous is not None and previous.pending:
         _remove_owned(stage.target, previous)
@@ -196,7 +200,7 @@ def _apply(stage: Stage) -> None:
     _check_owned(stage.target, accepted)
     for name, checksum in files.items():
         if name not in old and fingerprint_path(Path(name)) is not None:
-            raise CommandError(f"installation collision: {name}")
+            raise BuildError(f"installation collision: {name}")
         accepted.setdefault(name, []).append(checksum)
     directories = _created_dirs(files, previous)
     write_receipt(stage.receipt, Receipt(stage.key, files, directories, accepted))
@@ -204,7 +208,7 @@ def _apply(stage: Stage) -> None:
         destination = Path(name)
         _copy(stage.path / destination.relative_to("/"), destination)
         if fingerprint_path(destination) != checksum:
-            raise CommandError(f"installed artifact mismatch: {name}")
+            raise BuildError(f"installed artifact mismatch: {name}")
     for name in old.keys() - files.keys():
         Path(name).unlink(missing_ok=True)
     _remove_dirs(directories)
@@ -224,7 +228,7 @@ def _remove(target: str, path: Path) -> tuple[str, ...]:
 def _destroy(target: str) -> None:
     directory = STATE / target
     if target == "gcc" and any((STATE / "hypr").glob("*.json")):
-        raise CommandError("destroy the Hyprland stack before GCC")
+        raise BuildError("destroy the Hyprland stack before GCC")
     receipts = sorted(directory.glob("*.json"), reverse=True)
     for path in receipts:
         receipt = read_receipt(path)
@@ -246,9 +250,9 @@ def _destroy(target: str) -> None:
 class Arguments(argparse.Namespace):
     action: str
     target: str
-    name: str | None
-    stage: Path | None
-    key: str | None
+    name: Optional[str]
+    stage: Optional[Path]
+    key: Optional[str]
 
 
 def _main() -> None:
@@ -260,7 +264,7 @@ def _main() -> None:
     parser.add_argument("key", nargs="?")
     args = cast(Arguments, parser.parse_args())
     if os.geteuid() != 0:
-        raise CommandError("installation operation requires root")
+        raise BuildError("installation operation requires root")
     target = str(args.target)
     STATE.mkdir(mode=0o755, exist_ok=True)
     with (STATE / ".lock").open("a") as lock:
@@ -281,6 +285,6 @@ def _main() -> None:
 if __name__ == "__main__":
     try:
         _main()
-    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+    except (BuildError, OSError, subprocess.SubprocessError) as exc:
         console.error(f"builders install: {exc}")
-        sys.exit(1)
+        sys.exit(Exit.FAILED)

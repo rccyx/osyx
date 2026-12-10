@@ -5,9 +5,9 @@ import stat
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Optional, cast
 
-from builders.command import CommandError
+from builders.errors import BuildError
 from builders.source import digest
 
 __all__ = [
@@ -30,13 +30,13 @@ class Receipt:
 
     def verify(self) -> None:
         if self.pending:
-            raise CommandError("installation interrupted, run apply or destroy")
+            raise BuildError("installation interrupted, run apply or destroy")
         for name, expected in self.files.items():
             if fingerprint_path(Path(name)) != expected:
-                raise CommandError(f"installed file changed or missing: {name}")
+                raise BuildError(f"installed file changed or missing: {name}")
 
 
-def fingerprint_path(path: Path) -> str | None:
+def fingerprint_path(path: Path) -> Optional[str]:
     if path.is_symlink():
         return f"link:{os.readlink(path)}"
     if path.is_file():
@@ -49,27 +49,34 @@ def fingerprint_path(path: Path) -> str | None:
 
 def receipt_path(target: str, name: str) -> Path:
     if target not in ("gcc", "hypr"):
-        raise CommandError(f"unknown builder target: {target}")
+        raise BuildError(f"unknown builder target: {target}")
     if not re.fullmatch("[A-Za-z0-9_.-]+", name) or name in (".", ".."):
-        raise CommandError(f"invalid component name: {name}")
+        raise BuildError(f"invalid component name: {name}")
     return STATE / target / f"{name}.json"
 
 
-def read_receipt(path: Path) -> Receipt | None:
-    if not path.is_file():
+def read_receipt(path: Path) -> Optional[Receipt]:
+    try:
+        text = path.read_text()
+    except FileNotFoundError:
         return None
-    value = cast(object, json.loads(path.read_text()))
+    except UnicodeError as error:
+        raise BuildError(f"cannot decode receipt: {path}") from error
+    try:
+        value = cast(object, json.loads(text))
+    except json.JSONDecodeError as error:
+        raise BuildError(f"invalid JSON in receipt: {path}") from error
     if not isinstance(value, dict):
-        raise CommandError(f"invalid receipt: {path}")
+        raise BuildError(f"invalid receipt: {path}")
     table = cast(dict[str, object], value)
     key = table.get("key")
     files = table.get("files")
     dirs = table.get("directories")
     pending = table.get("pending")
     if not isinstance(key, str) or not _strings(files) or not _list(dirs):
-        raise CommandError(f"invalid receipt: {path}")
+        raise BuildError(f"invalid receipt: {path}")
     if not _pending(pending):
-        raise CommandError(f"invalid pending receipt: {path}")
+        raise BuildError(f"invalid pending receipt: {path}")
     return Receipt(
         key,
         cast(dict[str, str], files),

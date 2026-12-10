@@ -5,7 +5,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from builders.command import CommandError, Options, query, run
+from builders.command import Options, query, run
+from builders.errors import BuildError
 from builders.source import digest
 
 __all__ = ["Compiler", "bootstrap_compiler", "compiler_probe", "select_compiler"]
@@ -35,7 +36,7 @@ def select_compiler() -> Compiler:
     cc = shutil.which("gcc", path="/usr/local/bin:/usr/bin")
     cxx = shutil.which("g++", path="/usr/local/bin:/usr/bin")
     if cc is None or cxx is None:
-        raise CommandError("GNU compiler missing")
+        raise BuildError("GNU compiler missing")
     compiler = _inspect(Path(cc), Path(cxx))
     return compiler
 
@@ -56,9 +57,9 @@ def _inspect(cc: Path, cxx: Path) -> Compiler:
     version = _required([str(cc), "-dumpfullversion", "-dumpversion"])
     target = _required([str(cc), "-dumpmachine"])
     if version != _required([str(cxx), "-dumpfullversion", "-dumpversion"]):
-        raise CommandError("GCC and G++ versions differ")
+        raise BuildError("GCC and G++ versions differ")
     if target != _required([str(cxx), "-dumpmachine"]):
-        raise CommandError("GCC and G++ targets differ")
+        raise BuildError("GCC and G++ targets differ")
     _assert_gnu(cc, "c")
     _assert_gnu(cxx, "c++")
     libstdcxx = _runtime(cxx, "libstdc++.so.6")
@@ -79,7 +80,7 @@ def _inspect(cc: Path, cxx: Path) -> Compiler:
 def _required(argv: list[str]) -> str:
     output = query(argv)
     if not output:
-        raise CommandError(f"compiler query failed: {' '.join(argv)}")
+        raise BuildError(f"compiler query failed: {' '.join(argv)}")
     return output
 
 
@@ -90,11 +91,11 @@ def _assert_gnu(path: Path, language: str) -> None:
         or "#define __GNUC__ " not in macros
         or "#define __clang__ " in macros
     ):
-        raise CommandError(f"not a GNU compiler: {path}")
+        raise BuildError(f"not a GNU compiler: {path}")
 
 
 def _runtime(path: Path, name: str) -> Path:
     runtime = Path(_required([str(path), f"-print-file-name={name}"]))
     if not runtime.is_absolute() or not runtime.is_file():
-        raise CommandError(f"compiler runtime missing: {name}")
+        raise BuildError(f"compiler runtime missing: {name}")
     return runtime.resolve(strict=True)

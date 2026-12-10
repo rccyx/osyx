@@ -3,12 +3,15 @@ import os
 import platform
 import pwd
 import shutil
+import subprocess
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
-from builders.command import CommandError, Options, query, run
+from builders.command import Options, query, run
+from builders.errors import BuildError
 
 __all__ = [
     "check_host",
@@ -23,26 +26,37 @@ __all__ = [
 def check_host() -> None:
     release = platform.freedesktop_os_release()
     if (release.get("ID"), release.get("VERSION_CODENAME")) != ("debian", "trixie"):
-        raise CommandError("Debian Trixie is required")
+        raise BuildError("Debian Trixie is required")
     if os.geteuid() == 0:
-        raise CommandError("run the builder as an ordinary user with sudo")
+        raise BuildError("run the builder as an ordinary user with sudo")
     if not shutil.which("sudo"):
-        raise CommandError("sudo is required")
+        raise BuildError("sudo is required")
 
 
 def jobs() -> int:
     available = len(os.sched_getaffinity(0))
-    count = int(os.environ.get("BUILDER_JOBS", str(available)))
+    configured = os.environ.get("BUILDER_JOBS", str(available))
+    try:
+        count = int(configured)
+    except ValueError as error:
+        raise BuildError("BUILDER_JOBS must be a positive integer") from error
     if count < 1:
-        raise CommandError("BUILDER_JOBS must be positive")
+        raise BuildError("BUILDER_JOBS must be positive")
     return count
 
 
 def package_versions(packages: Iterable[str]) -> dict[str, str]:
     versions: dict[str, str] = {}
     for name in sorted(set(packages)):
-        entry = query(["dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Version}", name])
-        if entry is not None and entry.startswith("ii "):
+        try:
+            entry = query(
+                ["dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Version}", name]
+            )
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 1:
+                raise
+            continue
+        if entry.startswith("ii "):
             versions[name] = entry.split()[-1]
     return versions
 
@@ -73,7 +87,7 @@ def install_packages(packages: Iterable[str]) -> None:
     )
     absent = missing_packages(missing)
     if absent:
-        raise CommandError(f"missing APT packages: {', '.join(absent)}")
+        raise BuildError(f"missing APT packages: {', '.join(absent)}")
 
 
 def configure_seatd() -> None:
@@ -91,7 +105,7 @@ def configure_seatd() -> None:
     console.info(f"Added {user.pw_name} to {group.gr_name}. Log in again.")
 
 
-def _seat_group() -> grp.struct_group | None:
+def _seat_group() -> Optional[grp.struct_group]:
     socket = Path("/run/seatd.sock")
     if socket.is_socket():
         return grp.getgrgid(socket.stat().st_gid)

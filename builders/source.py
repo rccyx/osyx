@@ -6,7 +6,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from builders.command import CommandError, query, run
+from builders.command import query, run
+from builders.errors import BuildError
 
 __all__ = ["Archive", "Repository", "archive_source", "digest", "git_source"]
 
@@ -56,7 +57,7 @@ def git_source(spec: Repository, destination: Path) -> None:
         )
     origin = query(["git", "-C", destination, "remote", "get-url", "origin"])
     if origin != spec.url:
-        raise CommandError(f"source origin mismatch: {destination}")
+        raise BuildError(f"source origin mismatch: {destination}")
     run(["git", "-C", destination, "fetch", "--depth=1", "origin", spec.ref])
     run(["git", "-C", destination, "checkout", "--detach", "--force", "FETCH_HEAD"])
     run(["git", "-C", destination, "clean", "-ffdqx"])
@@ -75,14 +76,14 @@ def git_source(spec: Repository, destination: Path) -> None:
     )
     head = query(["git", "-C", destination, "rev-parse", "HEAD"])
     if re.fullmatch("[a-fA-F0-9]{40}", spec.ref) and head != spec.ref.lower():
-        raise CommandError(f"source revision mismatch: {destination}")
+        raise BuildError(f"source revision mismatch: {destination}")
     if (
         query(
             ["git", "-C", destination, "status", "--porcelain", "--untracked-files=all"]
         )
         != ""
     ):
-        raise CommandError(f"source is not clean: {destination}")
+        raise BuildError(f"source is not clean: {destination}")
 
 
 def _download(spec: Archive, destination: Path) -> None:
@@ -106,7 +107,7 @@ def _download(spec: Archive, destination: Path) -> None:
             ]
         )
         if digest(candidate, spec.algorithm) != spec.checksum:
-            raise CommandError(f"source checksum mismatch: {spec.url}")
+            raise BuildError(f"source checksum mismatch: {spec.url}")
         candidate.replace(destination)
 
 
@@ -117,7 +118,7 @@ def _extract(archive: Path, destination: Path) -> None:
             payload.extractall(directory, filter="data")
         roots = list(directory.iterdir())
         if len(roots) != 1 or not roots[0].is_dir() or roots[0].is_symlink():
-            raise CommandError(f"unexpected archive layout: {archive}")
+            raise BuildError(f"unexpected archive layout: {archive}")
         if destination.exists():
             shutil.rmtree(destination)
         roots[0].replace(destination)
