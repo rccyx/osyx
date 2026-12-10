@@ -81,3 +81,21 @@ muted = "c3d9c7"
 success = "a6efb8"
 warning = "ffe09a"
 error = "ffa3a3"
+
+[powyx]
+confirm = "67b377"
+
+[clock]
+foreground = "f2fff3"
+accent = "aef5b6"
+muted = "c3d9c7"
+success = "a6efb8"
+warning = "ffe09a"
+error = "ffa3a3"
+
+[ctrlyx]
+gauge = "67b377"
+
+[bootyx]
+tint = "080c04"
+accent = "67b377"
