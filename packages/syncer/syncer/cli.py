@@ -3,13 +3,10 @@ from __future__ import annotations
 import argparse
 import os
 import subprocess
-import sys
 from pathlib import Path
 from typing import Literal, assert_never
 
-from tui import console
-
-from syncer.commands import cmd_backup, cmd_diff, cmd_restore, cmd_status
+from syncer.commands import backup, diff, restore, status
 from syncer.execution import describe_failure
 from syncer.managers import RestoreOptions
 
@@ -38,21 +35,19 @@ def main() -> None:
     sub.add_parser("status")
     args = p.parse_args(namespace=Arguments())
     try:
-        sys.exit(_execute(args))
+        _execute(args)
     except subprocess.CalledProcessError as exc:
-        console.error(describe_failure(exc))
-        sys.exit(1)
+        raise SystemExit(describe_failure(exc)) from exc
     except (OSError, ValueError) as exc:
-        console.error(str(exc))
-        sys.exit(1)
+        raise SystemExit(str(exc)) from exc
 
 
-def _execute(args: Arguments) -> int:
+def _execute(args: Arguments) -> None:
     match args.cmd:
         case "backup":
-            return cmd_backup(args.pkg_dir)
+            backup(args.pkg_dir)
         case "restore":
-            return cmd_restore(
+            restore(
                 args.pkg_dir,
                 RestoreOptions(
                     dry=args.dry_run,
@@ -61,8 +56,8 @@ def _execute(args: Arguments) -> int:
                 ),
             )
         case "diff":
-            return cmd_diff(args.pkg_dir)
+            diff(args.pkg_dir)
         case "status":
-            return cmd_status(args.pkg_dir)
+            status(args.pkg_dir)
         case _:
             assert_never(args.cmd)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
@@ -148,7 +149,7 @@ def _nix_source(entry: dict[str, object]) -> str:
     return text(entry.get("originalUrl") or entry.get("attrPath") or "")
 
 
-def _capture_go_binary(binary: Path) -> GoToolPin | None:
+def _capture_go_binary(binary: Path) -> Optional[GoToolPin]:
     if not binary.is_file() or not os.access(binary, os.X_OK):
         return None
     metadata = run(Command(("go", "version", "-m", str(binary))))

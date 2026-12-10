@@ -5,7 +5,7 @@ import os
 import tempfile
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Optional, TypedDict, cast
 
 from syncer.json_types import decode
 
@@ -53,13 +53,17 @@ def atomic_write_json(path: Path, lock: SyncLock) -> None:
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def load_lock(path: Path) -> SyncLock | None:
+def load_lock(path: Path) -> Optional[SyncLock]:
     try:
-        decoded = decode(path.read_text(encoding="utf-8"))
+        contents = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
-    except (ValueError, UnicodeError) as exc:
-        raise ValueError(f"Cannot parse lock file {path}: {exc}") from exc
+    except UnicodeError as error:
+        raise ValueError(f"Cannot decode lock file {path}: {error}") from error
+    try:
+        decoded = decode(contents)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Cannot parse lock file {path}: {error}") from error
     if not isinstance(decoded, dict):
         raise ValueError(f"Lock file {path} must contain an object")
     raw = cast(dict[str, object], decoded)

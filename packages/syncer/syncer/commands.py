@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import os
 import socket
 from datetime import UTC, datetime
@@ -48,14 +49,11 @@ from syncer.managers import (
 )
 from syncer.repository import git_sync
 
-__all__ = ["cmd_backup", "cmd_diff", "cmd_restore", "cmd_status"]
+__all__ = ["backup", "diff", "restore", "status"]
 
 
-def cmd_diff(pkg_dir: Path) -> int:
-    lock = load_lock(pkg_dir / LOCK_FILENAME)
-    if not lock:
-        console.error("No lock file")
-        return 1
+def diff(pkg_dir: Path) -> None:
+    lock = _require_lock(pkg_dir / LOCK_FILENAME)
     console.heading("syncer diff")
     counts = (
         ("mise", len(lock["mise"]), len(capture_mise())),
@@ -65,21 +63,19 @@ def cmd_diff(pkg_dir: Path) -> int:
         difference = current - locked
         if difference:
             console.info(f"  {name}: {locked} -> {current} ({difference:+d})")
-    return 0
 
 
-def cmd_status(pkg_dir: Path) -> int:
+def status(pkg_dir: Path) -> None:
     lock = load_lock(pkg_dir / LOCK_FILENAME)
     console.heading("syncer status")
-    if lock:
+    if lock is not None:
         console.success(f"Snapshot at: {lock.get('snapshot_at')}")
         console.success(f"Hostname: {lock.get('hostname')}")
     else:
         console.warning("No lock file found. Run 'backup' first.")
-    return 0
 
 
-def cmd_backup(pkg_dir: Path) -> int:
+def backup(pkg_dir: Path) -> None:
     console.heading("syncer backup")
     os_id, os_ver = os_info()
     u, s = capture_flatpak()
@@ -123,16 +119,12 @@ def cmd_backup(pkg_dir: Path) -> int:
             if isinstance(entries, (dict, list)) and name != "pip3_system"
         },
     )
-    return 0
 
 
-def cmd_restore(pkg_dir: Path, options: RestoreOptions) -> int:
+def restore(pkg_dir: Path, options: RestoreOptions) -> None:
     dry = options.dry
     git_sync(pkg_dir, push=False)
-    lock = load_lock(pkg_dir / LOCK_FILENAME)
-    if not lock:
-        console.error("No lock file found")
-        return 1
+    lock = _require_lock(pkg_dir / LOCK_FILENAME)
     console.heading("syncer restore")
     if dry:
         console.info("Dry run: previewing restore")
@@ -162,4 +154,10 @@ def cmd_restore(pkg_dir: Path, options: RestoreOptions) -> int:
             )
         )
     console.success("Restore complete")
-    return 0
+
+
+def _require_lock(path: Path) -> SyncLock:
+    lock = load_lock(path)
+    if lock is None:
+        raise FileNotFoundError(errno.ENOENT, "snapshot lock file is missing", path)
+    return lock

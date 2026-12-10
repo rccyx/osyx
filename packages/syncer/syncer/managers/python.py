@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
@@ -81,7 +82,7 @@ def _pipx_version(fields: dict[str, object]) -> str:
     return text(fields.get("package_version") or fields.get("version") or "unknown")
 
 
-def _find_system_pip3() -> str | None:
+def _find_system_pip3() -> Optional[str]:
     """Return the path to a non-conda pip3, or None."""
     for candidate in ("/usr/bin/pip3", "/usr/local/bin/pip3"):
         if Path(candidate).exists():
