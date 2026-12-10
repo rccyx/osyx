@@ -6,9 +6,11 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+from enum import IntEnum
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Optional
 
 from . import SUFFIXES, InstallError, run, suffix_of
 from .archive import extract
@@ -23,10 +25,15 @@ IGNORED_DIRS = {".git", "__MACOSX", "node_modules", "doc", "man", "debug"}
 
 
 class Options(argparse.Namespace):
-    path: Path | None
+    path: Optional[Path]
 
 
-def main() -> int:
+class Exit(IntEnum):
+    OK = 0
+    FAILED = 1
+
+
+def main() -> Exit:
     parser = argparse.ArgumentParser(
         prog="install",
         description="Install a local Debian package, AppImage, or application archive.",
@@ -50,10 +57,8 @@ def main() -> int:
         ValueError,
     ) as error:
         print(f"install: {error}", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        return 130
-    return 0
+        return Exit.FAILED
+    return Exit.OK
 
 
 def _install(source: Path) -> None:
@@ -113,7 +118,7 @@ def _stage_archive(source: Path, stage: Path) -> None:
         publish(Install(app=app, root=root, executable=executable))
 
 
-def _pick(paths: list[Path], label: str) -> Path | None:
+def _pick(paths: list[Path], label: str) -> Optional[Path]:
     if not paths:
         raise InstallError(f"no supported {label}s found")
     if len(paths) == 1:
