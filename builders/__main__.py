@@ -3,8 +3,10 @@ import sys
 from importlib.util import find_spec
 from pathlib import Path
 
+from builders import Exit
 
-def main() -> int:
+
+def main() -> Exit:
     if find_spec("tui") is not None:
         from builders.cli import main as build
 
@@ -19,7 +21,7 @@ def main() -> int:
         "builders: tui is unavailable. Run just install-python-deps from the repo root.",
         file=sys.stderr,
     )
-    return 1
+    return Exit.FAILED
 
 
 if __name__ == "__main__":

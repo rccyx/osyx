@@ -5,7 +5,8 @@ import tempfile
 from pathlib import Path
 
 from builders.cache import workspace
-from builders.command import CommandError, Options, run
+from builders.command import Options, run
+from builders.errors import BuildError
 from builders.receipt import STATE, read_receipt
 
 STAGES = Path.home() / ".local/share/builders-stage-cache"
@@ -43,7 +44,7 @@ def _files(target: str) -> set[Path]:
         if receipt:
             paths.update(Path(name) for name in receipt.files)
     if not paths:
-        raise CommandError(f"no managed files installed for {target}")
+        raise BuildError(f"no managed files installed for {target}")
     return paths
 
 
@@ -61,7 +62,7 @@ def _build(target: str) -> None:
 
 def main() -> None:
     if not Path("/.dockerenv").is_file():
-        raise CommandError("builder integration must run inside Docker")
+        raise BuildError("builder integration must run inside Docker")
     STAGES.mkdir(parents=True, exist_ok=True)
     for target in ("gcc", "hypr"):
         _build(target)
@@ -69,9 +70,9 @@ def main() -> None:
         files = _files(target)
         _provision("destroy", target)
         if any(path.exists() or path.is_symlink() for path in files):
-            raise CommandError(f"managed files remain after destroying {target}")
+            raise BuildError(f"managed files remain after destroying {target}")
         if (STATE / target).exists():
-            raise CommandError(f"receipts remain after destroying {target}")
+            raise BuildError(f"receipts remain after destroying {target}")
 
 
 if __name__ == "__main__":

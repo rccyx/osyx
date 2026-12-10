@@ -7,10 +7,10 @@ from typing import cast
 
 from tui import console
 
+from builders import Exit, gcc_builder, hypr_builder
 from builders.cache import locked, workspace
-from builders.gcc_builder import build as gcc
+from builders.errors import BuildError
 from builders.host import check_host
-from builders.hypr_builder import build as hypr
 
 
 @dataclass(frozen=True)
@@ -22,8 +22,12 @@ class Target:
 
 
 TARGETS = {
-    "gcc": Target(gcc.plan, gcc.apply, gcc.doctor, gcc.remove),
-    "hypr": Target(hypr.plan, hypr.apply, hypr.doctor, hypr.remove),
+    "gcc": Target(
+        gcc_builder.plan, gcc_builder.apply, gcc_builder.doctor, gcc_builder.remove
+    ),
+    "hypr": Target(
+        hypr_builder.plan, hypr_builder.apply, hypr_builder.doctor, hypr_builder.remove
+    ),
 }
 
 
@@ -33,7 +37,7 @@ class Arguments(argparse.Namespace):
     yes: bool
 
 
-def main() -> int:
+def main() -> Exit:
     parser = argparse.ArgumentParser(description="OSYX native builders")
     parser.add_argument("action", choices=("plan", "apply", "doctor", "destroy"))
     parser.add_argument("target", choices=TARGETS)
@@ -57,15 +61,14 @@ def main() -> int:
                 actions[args.action]()
         else:
             actions[args.action]()
-    except (
-        OSError,
-        ValueError,
-        RuntimeError,
-        subprocess.SubprocessError,
-        tarfile.TarError,
-    ) as exc:
-        console.error(f"builders: {exc}")
-        return 1
-    except KeyboardInterrupt:
-        return 130
-    return 0
+    except subprocess.CalledProcessError as error:
+        detail = cast(object, error.stderr)
+        message = f"builders: {error}"
+        if isinstance(detail, str) and detail.strip():
+            message = f"{message}\n{detail.rstrip()}"
+        console.error(message)
+        return Exit.FAILED
+    except (BuildError, OSError, subprocess.SubprocessError, tarfile.TarError) as error:
+        console.error(f"builders: {error}")
+        return Exit.FAILED
+    return Exit.OK

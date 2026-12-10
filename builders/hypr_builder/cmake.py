@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from builders.command import CommandError, Options, query, run
+from builders.command import Options, query, run
+from builders.errors import BuildError
 from builders.host import jobs
 from builders.hypr_builder.context import Context
 from builders.install import PREFIX, PRIVATE_PREFIX
@@ -98,7 +99,7 @@ def _entries(cache: Path) -> dict[str, str]:
 def _library(ctx: Context, module: str) -> Path:
     directory = query(["pkg-config", "--variable=libdir", module], ctx.options)
     if not directory:
-        raise CommandError(f"pkg-config library directory missing: {module}")
+        raise BuildError(f"pkg-config library directory missing: {module}")
     library = LIBRARIES[module]
     location = Path(directory)
     candidates = [
@@ -108,7 +109,7 @@ def _library(ctx: Context, module: str) -> Path:
     for candidate in candidates:
         if candidate.is_file():
             return candidate.resolve(strict=True)
-    raise CommandError(f"missing library for {module}: {directory}")
+    raise BuildError(f"missing library for {module}: {directory}")
 
 
 def _overrides(ctx: Context, cache: Path) -> list[str]:
@@ -133,12 +134,12 @@ def _verify_resolution(ctx: Context, project: Project) -> None:
             and module in ("libinput", "xkbcommon")
             and not resolved
         ):
-            raise CommandError(f"Hyprland did not resolve {module}")
+            raise BuildError(f"Hyprland did not resolve {module}")
         if not resolved:
             continue
         expected = _library(ctx, module)
         for location in resolved:
             if Path(location).resolve(strict=True) != expected:
-                raise CommandError(
+                raise BuildError(
                     f"{project.name} mixed library resolution for {module}: {location}"
                 )

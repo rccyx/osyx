@@ -4,23 +4,20 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
-__all__ = ["CommandError", "Options", "query", "run"]
+__all__ = ["Options", "matches", "query", "run"]
 
 type Arg = str | Path
 
 
-class CommandError(RuntimeError):
-    pass
-
-
 @dataclass(frozen=True)
 class Options:
-    cwd: Path | None = None
-    env: dict[str, str] | None = None
-    stdin: str | None = None
+    cwd: Optional[Path] = None
+    env: Optional[dict[str, str]] = None
+    stdin: Optional[str] = None
     root: bool = False
     capture: bool = False
 
@@ -34,12 +31,18 @@ def run(argv: Sequence[Arg], options: Options = DEFAULT_OPTIONS) -> None:
     _execute(command, options).check_returncode()
 
 
-def query(argv: Sequence[Arg], options: Options = DEFAULT_OPTIONS) -> str | None:
-    command = _argv(argv, options)
-    completed = _execute(command, replace(options, capture=True))
-    if completed.returncode:
-        return None
+def query(argv: Sequence[Arg], options: Options = DEFAULT_OPTIONS) -> str:
+    completed = _execute(_argv(argv, options), replace(options, capture=True))
+    completed.check_returncode()
     return completed.stdout.strip()
+
+
+def matches(argv: Sequence[Arg], options: Options = DEFAULT_OPTIONS) -> bool:
+    completed = _execute(_argv(argv, options), replace(options, capture=True))
+    if completed.returncode == 1:
+        return False
+    completed.check_returncode()
+    return True
 
 
 def _argv(argv: Sequence[Arg], options: Options) -> list[str]:

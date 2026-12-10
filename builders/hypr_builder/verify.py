@@ -1,10 +1,12 @@
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Optional
 
 from tui import console
 
-from builders.command import CommandError, query, run
+from builders.command import query, run
+from builders.errors import BuildError
 from builders.hypr_builder.context import Context, probe
 from builders.hypr_builder.deps import validate_dependencies
 from builders.install import PREFIX, PRIVATE_PREFIX, SESSION, verify
@@ -38,7 +40,7 @@ def validate_stack(ctx: Context) -> None:
     for project in ctx.manifest.components:
         verify("hypr", project.name)
         if not probe(ctx, project):
-            raise CommandError(f"component probe failed: {project.name}")
+            raise BuildError(f"component probe failed: {project.name}")
     _libraries(ctx)
     _elf(ctx)
     _session()
@@ -48,15 +50,13 @@ def validate_stack(ctx: Context) -> None:
 
 def _libraries(ctx: Context) -> None:
     loader = query(["ldconfig", "-p"], ctx.options)
-    if loader is None:
-        raise CommandError("cannot inspect dynamic linker cache")
     for name, family in LIBRARIES.items():
         private = name.startswith("dep-")
         receipt = read_receipt(receipt_path("hypr", name))
         if receipt is None:
             if private:
                 continue
-            raise CommandError(f"missing library receipt: {name}")
+            raise BuildError(f"missing library receipt: {name}")
         root = (PRIVATE_PREFIX if private else PREFIX) / "lib"
         owned = {Path(path) for path in receipt.files}
         _library_family(root / family, owned)
@@ -75,15 +75,15 @@ def _verify_soname(path: Path, loader: str) -> None:
     root = path.parent
     soname = _soname(path)
     if soname is None or not (root / soname).exists():
-        raise CommandError(f"invalid SONAME: {path}")
+        raise BuildError(f"invalid SONAME: {path}")
     visible = any(
         location.is_relative_to(root) for location in _loader_paths(loader, soname)
     )
     private = root == PRIVATE_PREFIX / "lib"
     if private and visible:
-        raise CommandError(f"private library exposed globally: {soname}")
+        raise BuildError(f"private library exposed globally: {soname}")
     if not private and not visible:
-        raise CommandError(f"library absent from linker cache: {soname}")
+        raise BuildError(f"library absent from linker cache: {soname}")
 
 
 def _library_family(library: Path, owned: set[Path]) -> None:
@@ -91,17 +91,17 @@ def _library_family(library: Path, owned: set[Path]) -> None:
     found = False
     for path in root.glob(f"{family}*"):
         if path not in owned:
-            raise CommandError(f"unmanaged ABI file: {path}")
+            raise BuildError(f"unmanaged ABI file: {path}")
         if path.is_symlink() and not path.exists():
-            raise CommandError(f"broken library symlink: {path}")
+            raise BuildError(f"broken library symlink: {path}")
         if path.is_file() and not path.is_symlink():
             found = True
     if not found:
-        raise CommandError(f"shared library missing: {root / family}")
+        raise BuildError(f"shared library missing: {root / family}")
 
 
-def _soname(path: Path) -> str | None:
-    dynamic = query(["readelf", "-d", path]) or ""
+def _soname(path: Path) -> Optional[str]:
+    dynamic = query(["readelf", "-d", path])
     match = re.search(r"\(SONAME\).*\[([^]]+)\]", dynamic)
     return match[1] if match else None
 
@@ -119,7 +119,7 @@ def _elf(ctx: Context) -> None:
     for project in ctx.manifest.components:
         receipt = read_receipt(receipt_path("hypr", project.name))
         if receipt is None:
-            raise CommandError(f"missing receipt: {project.name}")
+            raise BuildError(f"missing receipt: {project.name}")
         for name in receipt.files:
             path = Path(name)
             if path.is_symlink() or not path.is_file():
@@ -132,8 +132,6 @@ def _elf(ctx: Context) -> None:
 
 def _needed(ctx: Context, path: Path) -> set[str]:
     dynamic = query(["readelf", "-d", path], ctx.options)
-    if dynamic is None:
-        raise CommandError(f"cannot inspect ELF: {path}")
     return {match[1] for match in re.finditer(r"\(NEEDED\).*\[([^]]+)\]", dynamic)}
 
 
@@ -143,7 +141,7 @@ def _elf_file(ctx: Context, path: Path) -> None:
         return
     for name in needed:
         if re.fullmatch(r"lib(?:hypr[^.]*|aquamarine)\.so", name):
-            raise CommandError(f"unversioned managed library: {path} -> {name}")
+            raise BuildError(f"unversioned managed library: {path} -> {name}")
     links = _links(ctx, path)
     required = needed | _managed_needs(ctx, links)
     for link in links:
@@ -152,8 +150,8 @@ def _elf_file(ctx: Context, path: Path) -> None:
 
 def _links(ctx: Context, path: Path) -> list[Link]:
     output = query(["ldd", path], ctx.options)
-    if output is None or "not found" in output:
-        raise CommandError(f"unresolved runtime dependency: {path}\n{output or ''}")
+    if "not found" in output:
+        raise BuildError(f"unresolved runtime dependency: {path}\n{output}")
     links: list[Link] = []
     for line in output.splitlines():
         fields = line.split()
@@ -178,9 +176,9 @@ def _managed_needs(ctx: Context, links: list[Link]) -> set[str]:
 def _resolution(ctx: Context, link: Link) -> None:
     resolved = link.path.resolve(strict=True)
     if link.name == "libstdc++.so.6" and resolved != ctx.compiler.libstdcxx:
-        raise CommandError(f"wrong C++ runtime: {link.binary} -> {resolved}")
+        raise BuildError(f"wrong C++ runtime: {link.binary} -> {resolved}")
     if link.name == "libgcc_s.so.1" and resolved != ctx.compiler.libgcc:
-        raise CommandError(f"wrong GCC runtime: {link.binary} -> {resolved}")
+        raise BuildError(f"wrong GCC runtime: {link.binary} -> {resolved}")
     for owner, family in LIBRARIES.items():
         if not link.name.startswith(family):
             continue
@@ -191,16 +189,16 @@ def _resolution(ctx: Context, link: Link) -> None:
             continue
         prefix = PRIVATE_PREFIX if private else PREFIX
         if not resolved.is_relative_to(prefix / "lib"):
-            raise CommandError(f"wrong library resolution: {link.binary} -> {resolved}")
+            raise BuildError(f"wrong library resolution: {link.binary} -> {resolved}")
 
 
 def _session() -> None:
     if not (PREFIX / "bin/start-hyprland").is_file() or not SESSION.is_file():
-        raise CommandError("Hyprland session missing")
+        raise BuildError("Hyprland session missing")
     entries = [
         line.partition("=")[2]
         for line in SESSION.read_text().splitlines()
         if line.startswith("Exec=")
     ]
     if not any("start-hyprland" in entry for entry in entries):
-        raise CommandError("Hyprland session does not launch start-hyprland")
+        raise BuildError("Hyprland session does not launch start-hyprland")

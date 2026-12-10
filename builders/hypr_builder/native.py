@@ -2,7 +2,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from builders.command import CommandError, Options, run
+from builders.command import Options, run
+from builders.errors import BuildError
 from builders.host import jobs
 from builders.hypr_builder.cmake import CMake, cmake_build
 from builders.hypr_builder.context import Context
@@ -41,7 +42,7 @@ def build(ctx: Context, spec: Build) -> None:
     elif project.driver == "lua-release":
         _lua(ctx, spec)
     else:
-        raise CommandError(f"unknown driver: {project.driver}")
+        raise BuildError(f"unknown driver: {project.driver}")
     if project.name == "Hyprland":
         _session(ctx.cache.stage(project.name))
     marker.write_text(spec.key + "\n")
@@ -148,7 +149,7 @@ def _lua_pkgconfig(root: Path, prefix: Path) -> None:
 def _session(stage: Path) -> None:
     source = stage / PREFIX.relative_to("/") / "share/wayland-sessions/hyprland.desktop"
     if not source.is_file():
-        raise CommandError("Hyprland session file missing from stage")
+        raise BuildError("Hyprland session file missing from stage")
     destination = stage / SESSION.relative_to("/")
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)

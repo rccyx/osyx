@@ -4,7 +4,8 @@ from pathlib import Path
 from tui import console
 
 from builders.cache import fingerprint
-from builders.command import CommandError, Options, query
+from builders.command import Options, matches, query
+from builders.errors import BuildError
 from builders.host import package_versions
 from builders.hypr_builder.context import Context, probe
 from builders.hypr_builder.native import Build, build
@@ -75,13 +76,13 @@ def validate_dependencies(ctx: Context) -> None:
             verify("hypr", name)
             _assert_private(ctx, project)
         elif not _host_usable(ctx, project):
-            raise CommandError(f"missing dependency: {project.name}")
+            raise BuildError(f"missing dependency: {project.name}")
         else:
             active = _resolve(ctx.options, project.module)
             if not _usable(ctx.options, project):
-                raise CommandError(f"active dependency invalid: {project.name}")
+                raise BuildError(f"active dependency invalid: {project.name}")
             if Path(active.prefix).is_relative_to("/usr/local"):
-                raise CommandError(f"unmanaged dependency shadows host: {project.name}")
+                raise BuildError(f"unmanaged dependency shadows host: {project.name}")
 
 
 def dependency_fingerprint(ctx: Context) -> str:
@@ -109,12 +110,14 @@ def _key(ctx: Context, project: Project) -> str:
 
 
 def _resolve(options: Options, module: str) -> Resolution:
-    version = query(["pkg-config", "--modversion", module], options) or ""
+    if not matches(["pkg-config", "--exists", module], options):
+        return Resolution("", "", "", "")
+    version = query(["pkg-config", "--modversion", module], options)
     return Resolution(
         version,
-        query(["pkg-config", "--variable=libdir", module], options) or "",
-        query(["pkg-config", "--variable=bindir", module], options) or "",
-        query(["pkg-config", "--variable=prefix", module], options) or "",
+        query(["pkg-config", "--variable=libdir", module], options),
+        query(["pkg-config", "--variable=bindir", module], options),
+        query(["pkg-config", "--variable=prefix", module], options),
     )
 
 
@@ -129,9 +132,8 @@ def _usable(options: Options, project: Project) -> bool:
     resolution = _resolve(options, project.module)
     if not resolution.version:
         return False
-    if (
-        query(["dpkg", "--compare-versions", resolution.version, "ge", project.minimum])
-        is None
+    if not matches(
+        ["dpkg", "--compare-versions", resolution.version, "ge", project.minimum]
     ):
         return False
     if project.name == "libinput":
@@ -156,7 +158,7 @@ def _libinput(directory: str) -> bool:
     path = Path(directory) / "libinput.so"
     if not path.is_file():
         return False
-    symbols = query(["readelf", "--wide", "--syms", path]) or ""
+    symbols = query(["readelf", "--wide", "--syms", path])
     exported = {
         line.split()[-1].split("@", 1)[0]
         for line in symbols.splitlines()
@@ -170,10 +172,10 @@ def _assert_private(ctx: Context, project: Project) -> None:
     if not resolution.prefix or not Path(resolution.prefix).is_relative_to(
         PRIVATE_PREFIX
     ):
-        raise CommandError(
+        raise BuildError(
             f"dependency does not resolve through private prefix: {project.name}"
         )
     if not _usable(ctx.options, project):
-        raise CommandError(f"private dependency failed validation: {project.name}")
+        raise BuildError(f"private dependency failed validation: {project.name}")
     if project.name == "lua55" and not probe(ctx, project):
-        raise CommandError("private Lua executables missing")
+        raise BuildError("private Lua executables missing")

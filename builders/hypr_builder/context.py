@@ -2,8 +2,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from builders.cache import Cache, workspace
-from builders.command import CommandError, Options, query
+from builders.command import Options, matches, query
 from builders.compiler import Compiler, compiler_probe, select_compiler
+from builders.errors import BuildError
 from builders.install import PREFIX, PRIVATE_PREFIX
 from builders.manifest import HyprManifest, Project, read_hypr
 
@@ -61,7 +62,7 @@ def context() -> Context:
     )
     architecture = query(["dpkg-architecture", "-qDEB_HOST_MULTIARCH"])
     if not architecture:
-        raise CommandError("cannot determine Debian multiarch directory")
+        raise BuildError("cannot determine Debian multiarch directory")
     environment = _environment(compiler, architecture)
     host_environment = _host_environment(environment, architecture)
     ctx = Context(
@@ -114,10 +115,7 @@ def _host_environment(env: dict[str, str], architecture: str) -> dict[str, str]:
 
 def probe(ctx: Context, project: Project) -> bool:
     if project.probe.startswith("pc:"):
-        return (
-            query(["pkg-config", "--exists", project.probe[3:]], ctx.options)
-            is not None
-        )
+        return matches(["pkg-config", "--exists", project.probe[3:]], ctx.options)
     if project.probe.startswith("path:"):
         return Path(project.probe[5:]).exists()
     if project.probe == "lua55":
@@ -130,4 +128,4 @@ def probe(ctx: Context, project: Project) -> bool:
                 "lib/liblua5.5.a",
             )
         )
-    raise ValueError(f"unknown probe: {project.probe}")
+    raise BuildError(f"unknown probe: {project.probe}")

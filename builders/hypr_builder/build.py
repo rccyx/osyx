@@ -1,7 +1,7 @@
 from tui import Row, State, console
 
 from builders.cache import fingerprint, workspace
-from builders.command import CommandError
+from builders.errors import BuildError
 from builders.host import (
     configure_seatd,
     install_packages,
@@ -70,7 +70,7 @@ def apply() -> None:
                 build(ctx, Build(project, PREFIX, stage.key))
             install(stage)
         if not probe(ctx, project):
-            raise CommandError(f"component probe failed: {project.name}")
+            raise BuildError(f"component probe failed: {project.name}")
     validate_stack(ctx)
     configure_seatd()
 
@@ -80,7 +80,7 @@ def doctor() -> None:
     validate_stack(ctx)
     for stage in _stages(ctx):
         if not installed(stage):
-            raise CommandError(
+            raise BuildError(
                 f"installation differs from current build inputs: {stage.name}"
             )
 
