@@ -137,6 +137,13 @@ Which if you think about it, most things.
 
 Apps behave like native apps. For example, `app sc` launches SoundCloud, `app yt` for YouTube, with Hyprland: `Super + F` for fullscreen, and `Super + Q` to quit. It's significantly faster than fumbling with browser tabs and saves seconds of friction every time.
 
+`app` opens the web app picker and `browser` opens the installed browser picker. Both read `~/.config/osyx/launch.toml` or `$XDG_CONFIG_HOME/osyx/launch.toml` when set.
+
+- `[browsers]` defines browser names and their executable candidates in preference order. The picker lists each installed candidate.
+- `[app]` sets the default browser order and Chromium profile.
+- `[sites."https://example.com"]` overrides `browsers` or `profile` for URLs on that origin. It applies to both named apps and pasted URLs.
+- `[apps.<name>]` sets the URL and aliases for a named app. Its `browsers` and `profile` settings take precedence over site rules.
+
 ## Custom Tooling
 
 These are my custom programs (same design system, philosophy, everything):
