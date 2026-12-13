@@ -99,12 +99,9 @@ class _Coordinator:
         self._apt(request, apt_names)
 
     def _provision(self, request: Request, names: tuple[str, ...]) -> None:
-        # home precedes package installation and apt prerequisites precede consumers.
-        if "home" in names:
-            self._resource(request, "home")
         self._apt(request, [name for name in names if self._is_apt(name)])
         for name in names:
-            if name != "home" and not self._is_apt(name):
+            if not self._is_apt(name):
                 self._resource(request, name)
 
     def _is_apt(self, name: str) -> bool:

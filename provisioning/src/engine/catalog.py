@@ -147,7 +147,7 @@ def _validate_package_locks(inventory: Catalog, locks: Path) -> None:
 def _add_resources(inventory: Catalog) -> None:
     inventory.resources.update(
         {
-            "home": Resource("home"),
+            "home": Resource("home", ("python3-jinja2",)),
             "host-settings": Resource("system", ("apt-system", "apt-bootstrap")),
             "network-services": Resource("network", ("apt-networking",)),
             "login-shell": Resource("login-shell", ("zsh",)),

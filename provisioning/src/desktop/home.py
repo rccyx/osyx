@@ -65,7 +65,7 @@ class Home:
         if not isinstance(flavor, str):
             raise VerificationError(f"{names} has no flavor")
         console.info(f"generate {flavor} flavor")
-        run(["python3", flavors / "generate.py", flavor])
+        run(["/usr/bin/python3", flavors / "generate.py", flavor])
 
     def _selected(self, name: str, current: Optional[Image]) -> bool:
         return current is None or name in self.files.changes()
