@@ -59,9 +59,6 @@ color13 = "1e3040"
 color14 = "172535"
 color15 = "fcd8e4"
 
-[theme_names]
-nvim =  "rose-pine"
-
 [dircolors]
 dir = "fcd8e4"
 link = "f0a8bc"

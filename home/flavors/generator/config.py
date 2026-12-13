@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1]
@@ -9,6 +10,10 @@ TEMPLATES_DIR = FLAVORS_DIR / "templates"
 BACKGROUNDS_DIR = FLAVORS_DIR / "backgrounds"
 PALETTES_DIR = FLAVORS_DIR / "palettes"
 THEME_NAMES_FILE = FLAVORS_DIR / "theme-names.toml"
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or ROOT_DIR / ".config")
+OSYX_DIR = CONFIG_DIR / "osyx"
+USER_FLAVORS = OSYX_DIR / "flavors"
+NVIM_FLAVORS = CONFIG_DIR / "nvim/flavors.toml"
 
 OUTPUTS = {
     "mako.conf.j2": ".config/mako/config",
@@ -24,5 +29,4 @@ OUTPUTS = {
     "lookas.toml.j2": ".config/lookas.toml",
     "tui.toml.j2": ".config/osyx/tui/theme.toml",
     "bootyx.toml.j2": ".config/osyx/bootyx/theme.toml",
-    "gitconfig.j2": ".gitconfig.d/theme",
 }

@@ -59,9 +59,6 @@ color13 = "a28b94"
 color14 = "8ca3a0"
 color15 = "e4e3dc"
 
-[theme_names]
-nvim =  "vague"
-
 [dircolors]
 dir = "b8bab4"
 link = "8f9891"

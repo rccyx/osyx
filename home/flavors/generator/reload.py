@@ -8,13 +8,15 @@ from shutil import which
 from tempfile import NamedTemporaryFile
 from typing import Optional
 
+from .config import ROOT_DIR
+
 THYX = "/usr/share/sddm/themes/thyx"
 COMMAND_TIMEOUT = 5
 
 
-def reload_desktop(theme: str, home: Path) -> None:
+def reload_desktop(theme: str, wallpaper: Path) -> None:
     _apply_thyx(theme)
-    _sync_bootyx(home)
+    _sync_bootyx(ROOT_DIR)
     for pid in (
         _run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
     ).split():
@@ -22,10 +24,9 @@ def reload_desktop(theme: str, home: Path) -> None:
     _run(["hyprctl", "reload"])
     _run(["makoctl", "reload"])
     _run(["ya", "emit-to", "0", "app:theme"], quiet=True)
-    _apply_wallpaper(theme, home)
+    _apply_wallpaper(wallpaper)
     if _run(["tmux", "list-sessions"], quiet=True):
-        _run(["tmux", "source-file", str(home / ".tmux.conf")])
-    _reload_neovim()
+        _run(["tmux", "source-file", str(ROOT_DIR / ".tmux.conf")])
 
 
 def signal_shells() -> None:
@@ -86,25 +87,11 @@ def _run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
     return None
 
 
-def _apply_wallpaper(theme: str, home: Path) -> None:
-    for extension in ("jpg", "png", "jpeg", "webp"):
-        path = home / "flavors" / "backgrounds" / f"{theme}.{extension}"
-        if not path.is_file():
-            continue
-        if which("wallpaper"):
-            _run(["wallpaper", "set", str(path)])
-        elif which("waypaper"):
-            _run(["waypaper", "--wallpaper", str(path)])
-        return
-
-
-def _reload_neovim() -> None:
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
-    temporary = Path("/tmp") / f"nvim.{os.environ.get('USER', '')}"
-    sockets = set(runtime.glob("nvim.*.0")) | set(temporary.rglob("nvim.*.0"))
-    for path in sorted(sockets):
-        if path.is_socket():
-            _run(["nvim", "--server", str(path), "--remote-send", "<Cmd>OsyxFlip<CR>"])
+def _apply_wallpaper(path: Path) -> None:
+    if which("wallpaper"):
+        _run(["wallpaper", "set", str(path)])
+    elif which("waypaper"):
+        _run(["waypaper", "--wallpaper", str(path)])
 
 
 def _apply_thyx(theme: str) -> None:
@@ -114,6 +101,7 @@ def _apply_thyx(theme: str) -> None:
         return
     preset = theme if (directory / "presets" / f"{theme}.conf").is_file() else "cinder"
     try:
+        metadata = metadata.resolve(strict=True)
         lines = metadata.read_text(encoding="utf-8").splitlines(keepends=True)
         mode = stat.S_IMODE(metadata.stat().st_mode)
         content = "".join(
@@ -123,7 +111,7 @@ def _apply_thyx(theme: str) -> None:
             for line in lines
         )
         with NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=directory, delete_on_close=False
+            mode="w", encoding="utf-8", dir=metadata.parent, delete_on_close=False
         ) as staged:
             staged.write(content)
             staged.flush()
