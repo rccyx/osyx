@@ -26,8 +26,10 @@ Use `--yes` to install the entire workstation without prompts:
 ```
 
 Bootstrap installs sudo, Git, Python, curl and CA certificates first. It then
-copies the tracked contents of `home/`, including `flavors/`, installs the
-missing APT packages and provisions the remaining workstation resources.
+installs the selected APT packages, copies the tracked contents of `home/`,
+and provisions the remaining workstation resources. The home resource uses
+Debian's Python and `python3-jinja2` to render the initial Flavors configuration.
+The uv workspace also pins Jinja2 for development and tests.
 
 The workstation includes networking, audio, desktop utilities, terminal
 tools, appearance, development tools, login support, runtimes and every
