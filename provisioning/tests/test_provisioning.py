@@ -7,6 +7,8 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from pwd import getpwuid
+from unittest.mock import patch
 
 from core import (
     ArtifactError,
@@ -22,6 +24,8 @@ from core import (
 )
 from desktop import Enabler, Home, enablers
 from engine import catalog
+from engine.coordinator import _Coordinator
+from engine.request import Request
 from packages import Installer, extract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +71,37 @@ class ProvisioningTests(unittest.TestCase):
     def test_single_destroy_does_not_expand_shared_dependencies(self) -> None:
         inventory = catalog(ROOT)
         self.assertEqual(inventory.resolve(("battery",), requires=False), ("battery",))
+
+    def test_home_runs_after_its_renderer_dependency(self) -> None:
+        coordinator = _Coordinator(catalog(ROOT), getpwuid(os.getuid()))
+        planned: list[str] = []
+
+        def apt(_: Request, names: list[str]) -> None:
+            planned.extend(names)
+
+        def resource(_: Request, name: str) -> None:
+            planned.append(name)
+
+        request = Request(
+            action="plan",
+            target="home",
+            user="",
+            locale="",
+            timezone="",
+            yes=False,
+            replace_home=False,
+            firmware_intel=False,
+            destroying=False,
+            worker=False,
+        )
+        with (
+            patch.object(coordinator, "_apt", new=apt),
+            patch.object(coordinator, "_resource", new=resource),
+        ):
+            coordinator.run(request)
+
+        expected: list[str] = ["python3-jinja2", "home"]
+        self.assertEqual(planned, expected)
 
     def test_owned_file_apply_is_idempotent(self) -> None:
         receipt = Receipt(self.root / "receipt.json")
