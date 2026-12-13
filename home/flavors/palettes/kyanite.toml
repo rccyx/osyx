@@ -59,9 +59,6 @@ color13 = "0a6d9a"
 color14 = "0b3f59"
 color15 = "d6eef4"
 
-[theme_names]
-nvim = "tokyonight"
-
 
 [dircolors]
 dir = "72b4c9"

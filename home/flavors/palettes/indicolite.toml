@@ -59,9 +59,6 @@ color13 = "a18da8"
 color14 = "79bbc0"
 color15 = "e5eef0"
 
-[theme_names]
-nvim = "nightfox"
-
 [dircolors]
 dir = "8eafb7"
 link = "79bbc0"

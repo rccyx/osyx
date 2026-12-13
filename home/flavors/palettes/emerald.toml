@@ -59,9 +59,6 @@ color13 = "d4b0d9"
 color14 = "a4d4ca"
 color15 = "f2fff3"
 
-[theme_names]
-nvim = "everforest"
-
 [dircolors]
 dir = "75c986"
 link = "b894bf"

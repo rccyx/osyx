@@ -59,9 +59,6 @@ color13 = "dcb0bd"
 color14 = "a9cbbb"
 color15 = "fff1dd"
 
-[theme_names]
-nvim = "melange"
-
 [dircolors]
 dir = "f0c58c"
 link = "8cafa0"

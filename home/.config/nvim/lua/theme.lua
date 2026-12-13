@@ -5,7 +5,6 @@ local uv = vim.uv or vim.loop
 local registry_file = vim.fn.expand("~/flavors/theme-names.toml")
 local registry_dir = vim.fn.fnamemodify(registry_file, ":h")
 local registry_name = vim.fn.fnamemodify(registry_file, ":t")
-local fallback = "vague"
 
 local watcher = nil
 local reload_timer = nil
@@ -22,7 +21,7 @@ local function _read_app_theme(app)
   local ok, lines = pcall(vim.fn.readfile, registry_file)
 
   if not ok or #lines == 0 then
-    return fallback
+    return nil
   end
 
   local key = _escape_pattern(app)
@@ -48,7 +47,7 @@ local function _read_app_theme(app)
     end
   end
 
-  return fallback
+  return nil
 end
 
 _G.ForceTransparent = function()
@@ -233,17 +232,16 @@ end
 
 function M.apply()
   local scheme = _read_app_theme("nvim")
+  if not scheme then
+    return
+  end
 
   _setup_scheme(scheme)
 
   local ok = pcall(vim.cmd.colorscheme, scheme)
-
-  if not ok and scheme ~= fallback then
-    _setup_scheme(fallback)
-    pcall(vim.cmd.colorscheme, fallback)
+  if ok then
+    ForceTransparent()
   end
-
-  ForceTransparent()
 end
 
 function M.reload()

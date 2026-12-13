@@ -59,9 +59,6 @@ color13 = "ca8732"
 color14 = "b86a22"
 color15 = "fff1cf"
 
-[theme_names]
-nvim = "gruvbox"
-
 [dircolors]
 dir = "d19a45"
 link = "f0bf6b"

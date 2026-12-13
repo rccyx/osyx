@@ -59,9 +59,6 @@ color13 = "8d6e63"
 color14 = "6d4c41"
 color15 = "d7ccc8"
 
-[theme_names]
-nvim =  "kanagawa-dragon"
-
 [dircolors]
 dir = "d7ccc8"
 link = "bcaaa4"

@@ -59,9 +59,6 @@ color13 = "002a24"
 color14 = "001e16"
 color15 = "8ed7cf"
 
-[theme_names]
-nvim =  "terafox"
-
 [dircolors]
 dir = "00aaa4"
 link = "7fbcb3"
