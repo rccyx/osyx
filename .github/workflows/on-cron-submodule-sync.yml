@@ -11,13 +11,15 @@ permissions:
 jobs:
   submodule-sync:
     name: Submodule update
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
 
     steps:
+      # keeps its credentials, this job pushes the updated references back
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.GH_PAT }}
           submodules: true
@@ -37,16 +39,23 @@ jobs:
       - name: Pull latest commits
         run: |
           set -euo pipefail
+          # single quotes on purpose, git submodule foreach expands $name itself
+          # shellcheck disable=SC2016
           git submodule foreach '
             set -e
             echo "Updating $name..."
-            git fetch --depth=1 origin || true
+            git fetch --depth=1 origin
             git checkout main || git checkout master
             git pull --ff-only origin HEAD
           '
 
       - name: Commit & push updates
         run: |
+          set -euo pipefail
           git add .
-          git commit -m "update submodule references [skip actions]" || echo "No changes"
-          git push || echo "No push needed"
+          if git diff --cached --quiet; then
+            echo "No submodule changes"
+            exit 0
+          fi
+          git commit -m "update submodule references [skip actions]"
+          git push

@@ -9,40 +9,68 @@ on:
     types:
       - opened
       - synchronize
+      - reopened
+
+  workflow_dispatch:
 
 concurrency:
-  group: Release
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
   pull-requests: read
 
 jobs:
+  # the GitGuardian key only exists for my runs, so nothing else may depend on this
   secrets:
+    name: osyx / secrets
     if: github.actor == 'rccyx'
     uses: ./.github/workflows/on-workflow-call-check-secrets.yml
-    secrets: inherit
+    secrets:
+      GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
 
   changes:
+    name: osyx / changes
     uses: ./.github/workflows/on-workflow-call-changes.yml
-    needs: secrets
     with:
       directory: .
       ignore_docs: true
 
-  powyx-changes:
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      directory: packages/powyx
-      ignore_docs: true
+  forbidden:
+    name: osyx / blobs
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-forbidden-blobs.yml
 
-  powyx:
-    needs: powyx-changes
-    if: needs.powyx-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-powyx.yml
+  duplicates:
+    name: osyx / duplicates
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-duplicate-configs.yml
+
+  submodules:
+    name: osyx / submodules
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-submodule-integrity.yml
+    secrets:
+      GH_PAT: ${{ secrets.GH_PAT }}
+
+  shell:
+    name: osyx / shell
+    uses: ./.github/workflows/on-workflow-call-shell.yml
+
+  lua:
+    name: osyx / lua
+    uses: ./.github/workflows/on-workflow-call-lua.yml
+
+  python:
+    name: py
+    uses: ./.github/workflows/on-workflow-call-python.yml
 
   syncer-changes:
+    name: packages / syncer / changes
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
@@ -55,6 +83,7 @@ jobs:
       ignore_docs: true
 
   syncer:
+    name: packages / syncer
     needs: [syncer-changes, python]
     if: |
       !cancelled() &&
@@ -62,59 +91,25 @@ jobs:
       needs.syncer-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-syncer.yml
 
-  bin-changes:
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      directory: bin/
-      ignore_docs: true
-    
-  bin:
-    needs: bin-changes
-    if: needs.bin-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-bin.yml
-
-  shell:
-    uses: ./.github/workflows/on-workflow-call-shell.yml
-
-  hypr-builder-changes:
+  builders-changes:
+    name: builders / changes
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         builders
         internals/tui
-        .github/workflows/on-workflow-call-hypr-builder.yml
+        .github/workflows/on-workflow-call-builders.yml
+        .github/scripts/builders-manifest
       ignore_docs: true
 
-  hypr-builder:
-    needs: hypr-builder-changes
-    if: needs.hypr-builder-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-hypr-builder.yml
-
-  lua:
-    uses: ./.github/workflows/on-workflow-call-lua.yml
-
-  submodules:
-    needs: [secrets, changes]
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-submodule-integrity.yml
-    secrets: inherit
-
-  nix:
-    needs: [secrets, changes]
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-nix.yml
-
-  duplicates:
-    needs: [secrets, changes]
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-duplicate-configs.yml
-
-  forbidden:
-    needs: [secrets, changes]
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-forbidden-blobs.yml
+  builders:
+    name: builders
+    needs: builders-changes
+    if: needs.builders-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-builders.yml
 
   bootstrap-changes:
+    name: provisioning / bootstrap / changes
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
@@ -122,16 +117,43 @@ jobs:
         internals/tui
         .github/images/trixie/bootstrap.Dockerfile
         .github/workflows/on-workflow-call-bootstrap.yml
-        .github/workflows/scripts/bootstrap-test.sh
+        .github/scripts/bootstrap-test.sh
       ignore_docs: false
 
-  python:
-    uses: ./.github/workflows/on-workflow-call-python.yml
-
   bootstrap:
+    name: provisioning / bootstrap
     needs: [bootstrap-changes, python]
     if: |
       !cancelled() &&
       !failure() &&
       needs.bootstrap-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-bootstrap.yml
+
+  # branch protection only has to require this one check. the listed jobs skip
+  # when nothing they cover changed, which counts as passing
+  mergeable:
+    if: always()
+    needs:
+      - secrets
+      - changes
+      - forbidden
+      - duplicates
+      - submodules
+      - shell
+      - lua
+      - python
+      - syncer-changes
+      - syncer
+      - builders-changes
+      - builders
+      - bootstrap-changes
+      - bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
+          allowed-skips: >-
+            secrets, forbidden, duplicates, submodules, syncer, builders,
+            bootstrap

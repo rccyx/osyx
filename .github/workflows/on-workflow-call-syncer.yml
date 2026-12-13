@@ -6,18 +6,20 @@ on:
 permissions:
   contents: read
 
-
 jobs:
   checks:
-    name: build and smoke
-    runs-on: ubuntu-latest
+    name: (build / smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
       - name: checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: set up uv and Python
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
           python-version: "3.12"
@@ -25,7 +27,7 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: set up just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
         with:
           just-version: "1.59.0"
 

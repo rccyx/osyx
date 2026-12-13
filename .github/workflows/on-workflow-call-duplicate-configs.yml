@@ -1,40 +1,42 @@
 name: duplicate-configs
 
 on:
-    workflow_dispatch:
-    workflow_call:
+  workflow_call:
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
-    check:
-        runs-on: ubuntu-latest
+  check:
+    name: (path case / config content)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
-        steps:
-            - name: Checkout
-              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-              with:
-                  fetch-depth: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-            - name: Set up uv
-              uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
-              with:
-                  version: "0.13.10"
-                  python-version: "3.12"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          python-version: "3.12"
 
-            - name: Detect duplicates
-              shell: bash
-              run: |
-                  set -euo pipefail
+      - name: Detect duplicates
+        shell: bash
+        run: |
+          set -euo pipefail
 
-                  echo "Checking case-insensitive path collisions..."
-                  dup_paths="$(git ls-files | awk '{print tolower($0)}' | sort | uniq -d || true)"
-                  if [[ -n "${dup_paths}" ]]; then
-                    echo "Case-insensitive collisions found (will break on macOS/Windows):"
-                    echo "${dup_paths}"
-                    exit 1
-                  fi
+          echo "Checking case-insensitive path collisions..."
+          dup_paths="$(git ls-files | awk '{print tolower($0)}' | sort | uniq -d || true)"
+          if [[ -n "${dup_paths}" ]]; then
+            echo "Case-insensitive collisions found (will break on macOS/Windows):"
+            echo "${dup_paths}"
+            exit 1
+          fi
 
-                  echo "Checking duplicate file content (config-like files)..."
-                  uv run --locked --no-dev --package duplicate-conflicts python internals/duplicate-conflicts/duplicate-conflicts.py
+          echo "Checking duplicate file content (config-like files)..."
+          uv run --locked --no-dev --package duplicate-conflicts python internals/duplicate-conflicts/duplicate-conflicts.py

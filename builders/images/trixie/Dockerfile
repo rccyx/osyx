@@ -17,4 +17,6 @@ COPY builders /workspace/builders
 WORKDIR /workspace
 USER builder
 ENV BUILDER_JOBS=2 PYTHONDONTWRITEBYTECODE=1
-CMD ["python3", "-u", "-m", "builders.images.trixie.integration"]
+# CI keeps one container alive per job and runs each integration stage in it
+# with docker exec, see builders/images/trixie/integration.py
+CMD ["sleep", "infinity"]

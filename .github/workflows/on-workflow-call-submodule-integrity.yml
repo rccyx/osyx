@@ -11,28 +11,36 @@ permissions:
 
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    name: (detect)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - id: detect
-        uses: actions/github-script@v7
+      - name: Detect .gitmodules changes
+        id: detect
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const fn = require('./.github/workflows/scripts/submodule-integrity.js')
+            const fn = require('./.github/scripts/submodule-integrity.js')
             await fn({ github, context, core })
 
   integrity:
+    name: (integrity)
     needs: detect
     if: needs.detect.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
 
     steps:
+      # keeps its credentials, the git submodule update below needs them
       - name: Checkout (top-level submodules only)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           submodules: true

@@ -1,7 +1,6 @@
 name: forbidden-blobs
 
 on:
-  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -9,12 +8,16 @@ permissions:
 
 jobs:
   blobs:
-    runs-on: ubuntu-latest
+    name: (forbidden / size / binary)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       MAX_BYTES: "2097152" # 2 MiB
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Block forbidden blobs
         shell: bash
@@ -31,7 +34,9 @@ jobs:
 
           fail=0
 
-          git ls-files -z | while IFS= read -r -d '' f; do
+          # the loop reads from process substitution, a pipe would run it in a
+          # subshell and every fail=1 would vanish when the loop ends
+          while IFS= read -r -d '' f; do
             # 0. skip directories
             if [[ -d "$f" ]]; then
               continue
@@ -72,7 +77,7 @@ jobs:
                 fail=1
               fi
             fi
-          done
+          done < <(git ls-files -z)
 
           if [[ "$fail" -ne 0 ]]; then
             echo "Forbidden blob check failed."

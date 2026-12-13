@@ -28,16 +28,19 @@ permissions:
 
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    name: (detect)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
 
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
 
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: detect changes
         id: detect
@@ -66,6 +69,12 @@ jobs:
           head="$CURRENT_SHA"
 
           case "$EVENT_NAME" in
+            # a manual run means run everything
+            workflow_dispatch)
+              echo 'changed=true' >>"$GITHUB_OUTPUT"
+              exit 0
+              ;;
+
             pull_request)
               head="$PR_HEAD_SHA"
 
