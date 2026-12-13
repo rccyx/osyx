@@ -1,8 +1,5 @@
 [include]
     # modularized core config
     path = .gitconfig.d/config
-    # global aliases
-    path = .gitconfig.d/aliases
-    # dynamic flavor-driven theme
-    path = .gitconfig.d/theme
-    path = .config/osyx/git.conf
+    path = .config/osyx/git/user.conf
+    path = .config/osyx/git/aliases.conf
