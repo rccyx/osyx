@@ -60,6 +60,6 @@ home/.config/osyx/ctrlyx/theme.toml
 home/.config/lookas.toml
 home/.config/osyx/tui/theme.toml
 home/.config/osyx/bootyx/theme.toml
-home/.gitconfig.d/theme
+home/.config/osyx/git/theme
 home/flavors/theme-names.toml
 home/.cache/
