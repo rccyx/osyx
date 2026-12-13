@@ -8,7 +8,5 @@ require("input")
 require("appearance")
 require("window_rules")
 require("workspaces")
-
--- Personal config loads last so its settings take priority.
-require("_startup")
-require("_keybinds")
+require("startup")
+require("keybinds")

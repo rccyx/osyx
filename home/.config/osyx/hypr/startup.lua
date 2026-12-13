@@ -1,5 +1,5 @@
 -- Apps to open when the session starts.
-local variables = __require("_variables")
+local variables = __require("variables")
 
 -- silent keeps the current workspace on screen.
 local function start_on(workspace, command)
@@ -49,8 +49,6 @@ hl.on("window.open", disable_consumed_startup_rule)
 
 -- Run at session start. Reloading does not run this block.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("mkdir -p " .. variables.screenshot_dir)
-
     -- Apps with a target workspace
     start_on(1, "obsidian")
 
@@ -66,11 +64,6 @@ hl.on("hyprland.start", function()
 
     hl.exec_cmd('brave-browser --profile-directory="Default" --app="https://youtube.com"')
 
-    -- Background programs. These launches do not wait for each other.
-    hl.exec_cmd("clipyx daemon") -- clipyx needs a daemon running so it registers, always
-    hl.exec_cmd("swww-daemon") -- restores the previous wallpaper from its cache
-    hl.exec_cmd("hyprsunset") -- nigh mode
-    hl.exec_cmd("mako") -- notficiations
-    hl.exec_cmd("pavucontrol --hide-window --start-hidden") --audio 
-    hl.exec_cmd("blueman-applet") -- blutooth
+    hl.exec_cmd("pavucontrol --hide-window --start-hidden")
+    hl.exec_cmd("blueman-applet")
 end)

@@ -1,11 +1,12 @@
 -- Shared values
 local home = os.getenv("HOME")
-local config_home = os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")
+local config_home = os.getenv("XDG_CONFIG_HOME")
+if not config_home or config_home == "" then
+    config_home = home .. "/.config"
+end
 
 return {
-    home = home,
     config_home = config_home,
     mod = "SUPER",
     term = "kitty",
-    screenshot_dir = home .. "/Pictures/Screenshots",
 }

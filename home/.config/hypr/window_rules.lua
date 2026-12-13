@@ -1,4 +1,5 @@
--- QML animates these overlays. no_anim stops Hyprland from sliding them too.
+-- These overlays cover the display without joining the tiling layout.
+-- QML handles their animations.
 hl.window_rule({
     name = "powyx-overlay",
     match = { initial_title = "^powyx$" },

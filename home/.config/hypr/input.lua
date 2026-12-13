@@ -1,7 +1,8 @@
--- French keyboard layout. This works wiht ./workspace binds also include AZERTY symbols.
 hl.config({
     input = {
-        kb_layout = "fr",
+        kb_layout = "us,fr",
+        kb_options = "grp:win_space_toggle",
+        resolve_binds_by_sym = true,
         numlock_by_default = true,
         repeat_rate = 40,
         repeat_delay = 250,
@@ -14,3 +15,6 @@ hl.config({
         },
     },
 })
+
+local load_user_config = __require("user_config")
+load_user_config("input")
