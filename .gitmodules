@@ -1,3 +1,7 @@
+[submodule "secrets-sync"]
+    path = packages/secrets-sync
+  	url = https://github.com/rccyx/secrets-sync.git
+
 [submodule "cmd"]
     path = packages/cmd
   	url = https://github.com/rccyx/cmd.git
