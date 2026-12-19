@@ -1,0 +1,5 @@
+[tools]
+node = "20.19.4" # JavaScript runtime with npm and npx
+rust = "1.95.0" # rustc and Cargo for CMD and native tools
+go = "1.24.4" # Go compiler and gofmt
+gh = "2.46.0" # GitHub repository and pull request operations
