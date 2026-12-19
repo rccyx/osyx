@@ -1,9 +1,9 @@
 hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
 hl.bind("ALT + C", hl.dsp.exec_cmd("Cap"))
-hl.bind("ALT + V", hl.dsp.exec_cmd([["$HOME/.local/bin/vocaster"]]))
+hl.bind("ALT + V", hl.dsp.exec_cmd([["${XDG_CONFIG_HOME:-$HOME/.config}/osyx/bin/vocaster"]]))
 
 -- My keyboard sends these keys with Fn Lock enabled.
-hl.bind("XF86Launch2", hl.dsp.exec_cmd([["$HOME/.local/bin/shot-full"]]), {
+hl.bind("XF86Launch2", hl.dsp.exec_cmd([["$HOME/.local/bin/shot" full]]), {
     dont_inhibit = true,
     transparent = true,
 })

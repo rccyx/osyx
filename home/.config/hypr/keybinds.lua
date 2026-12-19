@@ -5,25 +5,19 @@ local mod = variables.mod
 -- Theme rotation
 hl.bind("ALT + R", hl.dsp.exec_cmd([[python3 "$HOME/flavors/generate.py" apply rotate]]))
 
--- run ./provisioning/main apply screenshots to install the capture tools
-local shot_full = [["$HOME/.local/bin/shot-full"]]
-local shot_mac = [["$HOME/.local/bin/shot-mac"]]
+local shot_full = [["$HOME/.local/bin/shot" full]]
+local shot_region = [["$HOME/.local/bin/shot" region]]
 local capture_options = { dont_inhibit = true, transparent = true }
 
 hl.bind("F9", hl.dsp.exec_cmd(shot_full), capture_options)
-hl.bind("F10", hl.dsp.exec_cmd(shot_mac), capture_options)
-hl.bind("Print", hl.dsp.exec_cmd(shot_mac), capture_options)
-hl.bind("Sys_Req", hl.dsp.exec_cmd(shot_mac), capture_options)
+hl.bind("F10", hl.dsp.exec_cmd(shot_region), capture_options)
+hl.bind("Print", hl.dsp.exec_cmd(shot_region), capture_options)
+hl.bind("Sys_Req", hl.dsp.exec_cmd(shot_region), capture_options)
 
--- Region capture with annotation
-hl.bind(
-    mod .. " + SHIFT + S",
-    hl.dsp.exec_cmd([[grim -g "$(slurp)" - | swappy -f -]]),
-    capture_options
-)
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(shot_region), capture_options)
 
 -- Apps
-hl.bind("SUPER + X", hl.dsp.exec_cmd("clipyx")) -- clipboard
+hl.bind("SUPER + X", hl.dsp.exec_cmd("clipb-hud")) -- clipboard
 hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control center
 hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
 hl.bind("ALT + O", hl.dsp.exec_cmd("obsidian")) -- notes
