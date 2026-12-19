@@ -1,0 +1,18 @@
+[bootstrap.packages]
+"apt:docker-ce" = "latest" # Docker Engine for CMD dgo
+"apt:docker-ce-cli" = "latest" # Docker command line client
+"apt:containerd.io" = "latest" # runtime for Docker containers
+"apt:docker-buildx-plugin" = "latest" # BuildKit image builds
+"apt:docker-compose-plugin" = "latest" # Compose updates in CMD dgo
+"apt:docker-ce-rootless-extras" = "latest" # run Docker without a root daemon
+
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/debian"
+suites = "trixie"
+components = "stable"
+architectures = "amd64"
+key = "https://download.docker.com/linux/debian/gpg"
+fingerprint = "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+
+[bootstrap.services]
+docker = { enabled = true, state = "running" }
