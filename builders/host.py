@@ -1,6 +1,5 @@
 import grp
 import os
-import platform
 import pwd
 import shutil
 import subprocess
@@ -24,8 +23,8 @@ __all__ = [
 
 
 def check_host() -> None:
-    release = platform.freedesktop_os_release()
-    if (release.get("ID"), release.get("VERSION_CODENAME")) != ("debian", "trixie"):
+    # os-release names OSYX once branded, debian_version always names the base.
+    if not Path("/etc/debian_version").read_text().startswith("13."):
         raise BuildError("Debian Trixie is required")
     if os.geteuid() == 0:
         raise BuildError("run the builder as an ordinary user with sudo")
