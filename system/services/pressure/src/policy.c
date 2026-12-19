@@ -7,7 +7,7 @@ struct reading utilization(struct counters previous, struct counters current)
     return (struct reading){.status = UNAVAILABLE};
   const double busy = (double)(current.busy - previous.busy);
   const double total = busy + (double)(current.idle - previous.idle);
-  if (!total)
+  if (total == 0.0)
     return (struct reading){.status = UNAVAILABLE};
   return (struct reading){MEASURED, 100 * busy / total};
 }
