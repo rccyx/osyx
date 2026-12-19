@@ -98,9 +98,11 @@ struct machine_status watch_run(virConnectPtr connection,
   if (signals < 0)
     return (struct machine_status){.code = MACHINE_SIGNALS,
                                    .cause.errnum = errno};
+  // libvirt takes every event callback as one generic type and calls it back
+  // with the real one. going through void (*)(void) is the C way to say so.
   const int lifecycle = virConnectDomainEventRegisterAny(
       connection, NULL, VIR_DOMAIN_EVENT_ID_LIFECYCLE,
-      VIR_DOMAIN_EVENT_CALLBACK(stopped_), &waiting, NULL);
+      VIR_DOMAIN_EVENT_CALLBACK((void (*)(void))stopped_), &waiting, NULL);
   const int handle = lifecycle < 0
                          ? -1
                          : virEventAddHandle(signals, VIR_EVENT_HANDLE_READABLE,
