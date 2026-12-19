@@ -1,10 +1,9 @@
 [project]
 name = "syncer"
 version = "0.0.1"
-description = "Package syncer"
+description = "Write a local inventory of installed packages"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["tui"]
 
 [project.scripts]
 syncer = "syncer.cli:main"
