@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  workflow_dispatch:
+
   push:
     branches:
       - main
@@ -11,8 +13,6 @@ on:
       - synchronize
       - reopened
 
-  workflow_dispatch:
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -22,7 +22,6 @@ permissions:
   pull-requests: read
 
 jobs:
-  # the GitGuardian key only exists for my runs, so nothing else may depend on this
   secrets:
     name: osyx / secrets
     if: github.actor == 'rccyx'
@@ -59,47 +58,67 @@ jobs:
 
   shell:
     name: osyx / shell
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-shell.yml
 
   lua:
     name: osyx / lua
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-lua.yml
 
   python:
     name: py
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-python.yml
+
+  system-changes:
+    name: system / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        system
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-system.yml
+      ignore_docs: true
+
+  system:
+    name: system
+    needs: system-changes
+    if: needs.system-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-system.yml
 
   syncer-changes:
     name: packages / syncer / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         packages/syncer
-        internals/tui
-        pyproject.toml
-        uv.lock
-        justfile
-        .github/workflows/on-workflow-call-syncer.yml
+        internals
       ignore_docs: true
 
   syncer:
     name: packages / syncer
     needs: [syncer-changes, python]
-    if: |
-      !cancelled() &&
-      !failure() &&
-      needs.syncer-changes.outputs.changed == 'true'
+    if: needs.syncer-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-syncer.yml
 
   builders-changes:
     name: builders / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         builders
-        internals/tui
-        .github/workflows/on-workflow-call-builders.yml
-        .github/scripts/builders-manifest
+        internals
       ignore_docs: true
 
   builders:
@@ -108,29 +127,32 @@ jobs:
     if: needs.builders-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-builders.yml
 
-  bootstrap-changes:
-    name: provisioning / bootstrap / changes
+  provisioner-changes:
+    name: provisioning / provisioner / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         provisioning
-        internals/tui
-        .github/images/trixie/bootstrap.Dockerfile
-        .github/workflows/on-workflow-call-bootstrap.yml
-        .github/scripts/bootstrap-test.sh
-      ignore_docs: false
+        home
+        brand
+        internals
+        pyproject.toml
+        uv.lock
+        .github/images/trixie/Dockerfile
+        .github/scripts/provisioning-test.sh
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-provisioner.yml
+      ignore_docs: true
 
-  bootstrap:
-    name: provisioning / bootstrap
-    needs: [bootstrap-changes, python]
-    if: |
-      !cancelled() &&
-      !failure() &&
-      needs.bootstrap-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-bootstrap.yml
+  provisioner:
+    name: provisioning / provisioner
+    needs: provisioner-changes
+    if: needs.provisioner-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-provisioner.yml
 
-  # branch protection only has to require this one check. the listed jobs skip
-  # when nothing they cover changed, which counts as passing
   mergeable:
     if: always()
     needs:
@@ -142,12 +164,14 @@ jobs:
       - shell
       - lua
       - python
+      - system-changes
+      - system
       - syncer-changes
       - syncer
       - builders-changes
       - builders
-      - bootstrap-changes
-      - bootstrap
+      - provisioner-changes
+      - provisioner
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -155,5 +179,9 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
           allowed-skips: >-
-            secrets, forbidden, duplicates, submodules, syncer, builders,
-            bootstrap
+            ${{ needs.changes.outputs.changed == 'false' && 'system-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'provisioner,' || '' }}
+            secrets, forbidden, duplicates, submodules, shell, lua, python,
+            syncer-changes, syncer, builders-changes, builders

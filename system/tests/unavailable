@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# a missing backend must never be reported as an inactive switch.
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null/missing
+export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+export XDG_RUNTIME_DIR
+XDG_RUNTIME_DIR="$(mktemp -d)"
+trap 'rm -rf -- "$XDG_RUNTIME_DIR"' EXIT
+
+for action in status on off toggle; do
+    status=0
+    "$1" "$action" >"$XDG_RUNTIME_DIR/output" 2>"$XDG_RUNTIME_DIR/error" || status=$?
+    [[ $status == 1 && ! -s "$XDG_RUNTIME_DIR/output" ]]
+    grep -q "^${1##*/}: connect to the .* bus: ." "$XDG_RUNTIME_DIR/error"
+done

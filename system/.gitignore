@@ -1,0 +1,9 @@
+# build trees and the editor's compilation database
+/build/
+/compile_commands.json
+
+# local tool caches
+/.cache/
+/.mypy_cache/
+/.ruff_cache/
+__pycache__/

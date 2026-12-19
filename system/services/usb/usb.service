@@ -1,0 +1,13 @@
+[Unit]
+Description=OSYX usb notifications
+
+[Service]
+Type=simple
+ExecStart=%h/.local/libexec/osyx/usb
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+LimitCORE=0
+
+[Install]
+WantedBy=default.target
