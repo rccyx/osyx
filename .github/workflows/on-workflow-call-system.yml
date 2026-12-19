@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.component }} / ${{ matrix.check }} (Debian trixie, C17, ${{ matrix.compiler }})
+    name: ${{ matrix.component.name }} / ${{ matrix.check }} (C17, ${{ matrix.compiler }})
     runs-on: ubuntu-24.04
     container: debian:trixie
     timeout-minutes: 20
@@ -16,26 +16,26 @@ jobs:
       fail-fast: false
       matrix:
         component:
-          - controls/efficiency
-          - controls/focus
-          - services/audio
-          - services/battery
-          - services/heat
-          - services/network
-          - services/pressure
-          - services/secrets-sync
-          - services/usb
-          - vm
+          - { path: controls/efficiency, name: controls / efficiency }
+          - { path: controls/focus, name: controls / focus }
+          - { path: services/audio, name: services / audio }
+          - { path: services/battery, name: services / battery }
+          - { path: services/heat, name: services / heat }
+          - { path: services/network, name: services / network }
+          - { path: services/pressure, name: services / pressure }
+          - { path: services/secrets-sync, name: services / secrets-sync }
+          - { path: services/usb, name: services / usb }
+          - { path: vm, name: vm }
         compiler: [gcc, clang-21]
         include:
           - compiler: gcc
-            check: Release / staged install / static analysis / CTest / ASan / UBSan
+            check: install / analysis / tests
           - compiler: clang-21
-            check: Release
+            check: build
     defaults:
       run:
         shell: bash
-        working-directory: system/${{ matrix.component }}
+        working-directory: system/${{ matrix.component.path }}
     env:
       CC: ${{ matrix.compiler }}
       DEBIAN_FRONTEND: noninteractive
