@@ -1,0 +1,5 @@
+#!/usr/bin/zsh -f
+set -e
+setopt pipefail
+
+exec gh pr list --web
