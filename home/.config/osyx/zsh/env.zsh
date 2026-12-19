@@ -7,10 +7,6 @@ if [[ -d "$HOME/.tfenv/bin" ]]; then
   path+=("$HOME/.tfenv/bin")
 fi
 
-if [[ -d "$HOME/.bun/bin" ]]; then
-  export BUN_INSTALL="$HOME/.bun"
-  path+=("$BUN_INSTALL/bin")
-fi
 
 if [[ -d "$HOME/mathlab/MATLAB/R2024b/bin" ]]; then
   path+=("$HOME/mathlab/MATLAB/R2024b/bin")
@@ -20,7 +16,7 @@ if [[ -d "$HOME/.console-ninja/.bin" ]]; then
   path+=("$HOME/.console-ninja/.bin")
 fi
 
-# Conda and NVM load only when their local files exist.
+# Load Conda when installed.
 if [[ -d "$HOME/miniconda3/bin" ]]; then
   path+=("$HOME/miniconda3/bin")
 fi
@@ -28,20 +24,12 @@ if [[ -r "$HOME/miniconda3/etc/profile.d/conda.sh" ]]; then
   source "$HOME/miniconda3/etc/profile.d/conda.sh"
 fi
 
-if [[ -s "$HOME/.nvm/nvm.sh" ]]; then
-  export NVM_DIR="$HOME/.nvm"
-  source "$NVM_DIR/nvm.sh"
-fi
 
 # Personal tool installations and user-installed global commands.
-export PNPM_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/pnpm"
 export GOPATH="${GOPATH:-$HOME/go}"
 path+=(
-  "$PNPM_HOME/bin"
-  "$PNPM_HOME"
   "$GOPATH/bin"
   "$HOME/.cargo/bin"
-  /usr/local/go/bin
 )
 
 path+=("$HOME/.nix-profile/bin")

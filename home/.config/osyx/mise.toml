@@ -1,0 +1,3 @@
+[tools]
+pnpm = "11.18.0" # JavaScript package manager
+bun = "1.3.3" # alternate JavaScript runtime
