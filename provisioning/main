@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-[[ -x /usr/bin/python3 ]] || { echo 'run provisioning/bootstrap first' >&2; exit 1; }
-exec /usr/bin/python3 -Bu "$root/src/main.py" "$@"

@@ -1,0 +1,14 @@
+[Unit]
+Description=OSYX audio notifications
+After=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/libexec/osyx/audio
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

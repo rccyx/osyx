@@ -1,0 +1,6 @@
+#!/usr/bin/zsh -f
+set -e
+setopt pipefail
+
+file=$(fzf)
+exec nvim -- "$file"

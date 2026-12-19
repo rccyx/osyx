@@ -1,0 +1,79 @@
+name: system
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.component }} / ${{ matrix.check }} (Debian trixie, C17, ${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        component:
+          - controls/efficiency
+          - controls/focus
+          - services/audio
+          - services/battery
+          - services/heat
+          - services/network
+          - services/pressure
+          - services/secrets-sync
+          - services/usb
+          - vm
+        compiler: [gcc, clang-21]
+        include:
+          - compiler: gcc
+            check: Release / staged install / static analysis / CTest / ASan / UBSan
+          - compiler: clang-21
+            check: Release
+    defaults:
+      run:
+        shell: bash
+        working-directory: system/${{ matrix.component }}
+    env:
+      CC: ${{ matrix.compiler }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      # the container only gets what `just setup` can't install for itself.
+      # everything else comes from system/package/setup.py, the same list a
+      # workstation installs from, run by a sudo user like on a workstation.
+      - name: prepare container
+        working-directory: .
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git just python3 sudo
+          # clang 21 isn't in trixie itself
+          echo 'deb https://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          echo 'Defaults env_keep += "DEBIAN_FRONTEND"' >> /etc/sudoers.d/builder
+          echo /usr/lib/llvm-21/bin >> "$GITHUB_PATH"
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: hand the checkout to the build user
+        working-directory: .
+        run: chown -R builder "$GITHUB_WORKSPACE"
+      - name: just setup
+        run: runuser -u builder -- env "PATH=$PATH" "CC=$CC" "DEBIAN_FRONTEND=$DEBIAN_FRONTEND" just setup
+      - name: compile and link Release
+        if: matrix.compiler == 'clang-21'
+        run: runuser -u builder -- env "PATH=$PATH" "CC=$CC" just b
+      - name: verify staged installation
+        if: matrix.compiler == 'gcc'
+        run: runuser -u builder -- env "PATH=$PATH" "CC=$CC" just ti
+      - name: clang-format / clang-tidy / GCC analyzer / Cppcheck
+        if: matrix.compiler == 'gcc'
+        run: runuser -u builder -- env "PATH=$PATH" "CC=$CC" just fc l
+      - name: CTest / ASan / UBSan
+        if: matrix.compiler == 'gcc'
+        run: runuser -u builder -- env "PATH=$PATH" "CC=$CC" just t s

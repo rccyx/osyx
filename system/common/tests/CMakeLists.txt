@@ -1,0 +1,7 @@
+foreach(suite changes settings delivery)
+  add_executable(common-${suite} ${suite}.c)
+  target_link_libraries(common-${suite} PRIVATE notifications)
+  target_include_directories(common-${suite} PRIVATE "${PROJECT_SOURCE_DIR}/tests")
+  configure_target(common-${suite})
+  add_test(NAME common.${suite} COMMAND common-${suite})
+endforeach()

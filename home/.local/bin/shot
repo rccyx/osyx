@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# != 1 )); then
+    echo 'usage: shot full|region' >&2
+    exit 2
+fi
+
+args=()
+case $1 in
+    full) ;;
+    region)
+        geometry=$(slurp) || exit 1
+        [[ -n $geometry ]] || exit 1
+        args=(-g "$geometry")
+        ;;
+    *) echo 'usage: shot full|region' >&2; exit 2 ;;
+esac
+
+dir="$HOME/Pictures/Screenshots"
+mkdir -p -- "$dir"
+# publish only completed captures, even when two shortcuts fire together
+tmp=$(mktemp "$dir/.shot-XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+grim "${args[@]}" - >"$tmp"
+[[ -s $tmp ]] || exit 1
+out="$dir/$(date +%Y-%m-%d_%H-%M-%S)-${tmp##*-}.png"
+ln -- "$tmp" "$out"
+
+if wl-copy --type image/png <"$out"; then
+    message='saved and copied'
+else
+    message='saved, clipboard unavailable'
+fi
+notify-send -a screenshot -c osyx.transient -t 3000 screenshot "$message" || :

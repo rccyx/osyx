@@ -10,8 +10,16 @@ and startup modules. Git includes `git/user.conf` for identity and
 signing, and `git/aliases.conf` for aliases.
 
 Use `~/.config/osyx/zsh/env.zsh` for your own tool paths and initialization.
-My file shows how to load Conda, NVM, and Nix from local installations.
+My file loads Conda and Nix from local installations.
 Adjust those paths for your machine and keep the blocks you use.
+
+## Personal commands
+
+I keep hardware-specific scripts in `~/.config/osyx/bin/`, which Zsh adds to PATH.
+My Alt+V binding in `hypr/keybinds.lua` runs `bin/vocaster` to toggle the
+Focusrite Vocaster One input through ALSA. It also accepts `mute`, `unmute`
+and `state`. Remove that binding or point it at your own device script
+if you use different hardware.
 
 ## Flavors
 

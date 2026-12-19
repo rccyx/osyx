@@ -1,39 +1,38 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -euo pipefail
 
-root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-[[ $EUID -eq 0 ]] || { echo 'run bootstrap as root' >&2; exit 1; }
-if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
-    echo 'usage: provisioning/bootstrap --user USER [--locale LOCALE] [--timezone ZONE] [--yes] [--firmware-intel]'
-    exit 0
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+if (( EUID == 0 )); then
+    echo 'Run as the workstation user with sudo access.' >&2
+    exit 1
 fi
-user="${SUDO_USER:-}"
-yes=false
-args=("$@")
-for ((i=0; i<${#args[@]}; i++)); do
-    case "${args[i]}" in
-        --user)
-            ((i+=1))
-            user="${args[i]:-}"
-            ;;
-        --user=*) user="${args[i]#--user=}" ;;
-        --yes) yes=true ;;
-        --locale|--timezone)
-            ((i+1 < ${#args[@]})) || { echo "missing value for ${args[i]}" >&2; exit 2; }
-            ((i+=1))
-            ;;
-        --locale=*|--timezone=*|--replace-home|--firmware-intel) ;;
-        *) printf 'unknown bootstrap option: %s\n' "${args[i]}" >&2; exit 2 ;;
-    esac
-done
-[[ -n "$user" && "$user" != root && "$(id -u "$user" 2>/dev/null)" != 0 ]] && getent passwd "$user" >/dev/null || {
-    echo 'create a non-root account and specify --user USER' >&2
-    exit 2
-}
-[[ -t 0 || "$yes" == true ]] || { echo 'noninteractive bootstrap requires --yes' >&2; exit 2; }
-[[ -f /etc/os-release ]] && grep -qx 'VERSION_CODENAME=trixie' /etc/os-release || { echo 'Debian 13 (Trixie) required' >&2; exit 2; }
-[[ "$(dpkg --print-architecture)" == amd64 ]] || { echo 'amd64 required' >&2; exit 2; }
-mapfile -t packages < <(awk -F '#' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 != "") print $1}' "$root/deps/apt/bootstrap.deps")
-apt-get update
-apt-get install -y --no-install-recommends --no-remove "${packages[@]}"
-exec "$root/main" apply workstation "$@"
+if [[ $(dpkg --print-architecture) != amd64 ]] || ! grep -qx VERSION_CODENAME=trixie /etc/os-release; then
+    echo 'Debian 13 amd64 required' >&2
+    exit 1
+fi
+case "$*" in
+    '') export OSYX_PERSONAL=no ;;
+    --personal) export OSYX_PERSONAL=yes ;;
+    *) echo 'usage: provisioning/bootstrap [--personal]' >&2; exit 2 ;;
+esac
+
+version=2026.12.11
+sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f
+export PATH="$HOME/.local/bin:$PATH"
+if [[ ! -x "$HOME/.local/bin/mise" || $(mise --version) != "$version "* ]]; then
+    if ! command -v curl >/dev/null || [[ ! -s /etc/ssl/certs/ca-certificates.crt ]]; then
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends ca-certificates curl
+    fi
+    (
+        stage=$(mktemp -d)
+        trap 'rm -rf -- "$stage"' EXIT
+        cd "$stage"
+        curl -fsSL "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-x64.tar.gz" -o mise.tar.gz
+        echo "$sha256  mise.tar.gz" | sha256sum --check
+        tar -xzf mise.tar.gz mise/bin/mise
+        install -Dm755 mise/bin/mise "$HOME/.local/bin/mise"
+    )
+fi
+mise trust "$PWD/mise.toml"
+exec mise bootstrap --update

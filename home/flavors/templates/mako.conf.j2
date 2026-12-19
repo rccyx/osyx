@@ -37,7 +37,7 @@ background-color=#{{ kitty_selection_bg }}cc
 text-color=#{{ mako_text }}
 border-color=#{{ tmux_pane_active_border }}aa
 progress-color=#{{ tmux_pane_active_border }}aa
-default-timeout=4000
+default-timeout=3000
 ignore-timeout=1
 
 [urgency=normal]
@@ -56,10 +56,6 @@ progress-color=#{{ starship_error }}aa
 default-timeout=5000
 ignore-timeout=1
 
-[app-name=notify]
-default-timeout=0
-ignore-timeout=0
-
 [mode=control-center]
 invisible=1
 
@@ -67,3 +63,16 @@ invisible=1
 default-timeout=5000
 ignore-timeout=1
 history=0
+
+[category=osyx.event]
+ignore-timeout=0
+
+[category=osyx.transient]
+ignore-timeout=0
+history=0
+
+# expire even persistent reminders while hidden so they never queue for later
+[mode=focus]
+invisible=1
+ignore-timeout=1
+default-timeout=1

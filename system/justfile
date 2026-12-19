@@ -1,0 +1,38 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+scope := quote(invocation_directory())
+
+default:
+    @just --list
+
+f:
+    @python3 -m package.workspace f {{scope}}
+
+fc:
+    @python3 -m package.workspace fc {{scope}}
+
+b:
+    @python3 -m package.workspace b {{scope}}
+
+t:
+    @python3 -m package.workspace t {{scope}}
+
+s:
+    @python3 -m package.workspace s {{scope}}
+
+l:
+    @python3 -m package.lint {{scope}}
+
+setup:
+    @python3 -m package.setup {{scope}}
+
+ck: fc l t b
+
+i:
+    @python3 -m package.install {{scope}}
+
+u:
+    @python3 -m package.uninstall {{scope}}
+
+ti:
+    @python3 -m package.verify {{scope}}

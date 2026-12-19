@@ -1,63 +1,55 @@
-from __future__ import annotations
-
 import argparse
-import os
+import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
-from typing import Literal, assert_never
 
-from syncer.commands import backup, diff, restore, status
-from syncer.execution import describe_failure
-from syncer.managers import RestoreOptions
-
-__all__ = ["DEFAULT_PKG_DIR", "main"]
-DEFAULT_PKG_DIR = Path(os.environ.get("PACKAGES_DIR", str(Path.home() / "packages")))
-
-
-class Arguments(argparse.Namespace):
-    cmd: Literal["backup", "restore", "diff", "status"]
-    pkg_dir: Path
-    dry_run: bool
-    strict: bool
-    no_apt_update: bool
-
-
-def main() -> None:
-    p = argparse.ArgumentParser(prog="syncer")
-    p.add_argument("--pkg-dir", type=Path, default=DEFAULT_PKG_DIR)
-    sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("backup")
-    r = sub.add_parser("restore")
-    r.add_argument("--dry-run", action="store_true")
-    r.add_argument("--strict", action="store_true")
-    r.add_argument("--no-apt-update", action="store_true")
-    sub.add_parser("diff")
-    sub.add_parser("status")
-    args = p.parse_args(namespace=Arguments())
-    try:
-        _execute(args)
-    except subprocess.CalledProcessError as exc:
-        raise SystemExit(describe_failure(exc)) from exc
-    except (OSError, ValueError) as exc:
-        raise SystemExit(str(exc)) from exc
+# keep each manager's own listing so scoped names and version strings survive intact.
+LISTINGS = {
+    "apt": ("apt-mark", "showmanual"),
+    "cargo": ("cargo", "install", "--list"),
+    "rustup": ("rustup", "toolchain", "list", "--verbose"),
+    "npm": ("npm", "ls", "--global", "--depth=0"),
+    "pnpm": ("pnpm", "list", "--global", "--depth=0"),
+    "bun": ("bun", "pm", "ls", "-g"),
+    "nix": ("nix", "profile", "list"),
+    # an activated virtualenv mustn't change the system inventory.
+    "pip": ("/usr/bin/pip3", "list", "--format=freeze", "--disable-pip-version-check"),
+    "pipx": ("pipx", "list", "--short"),
+    "uv": ("uv", "tool", "list"),
+}
 
 
-def _execute(args: Arguments) -> None:
-    match args.cmd:
-        case "backup":
-            backup(args.pkg_dir)
-        case "restore":
-            restore(
-                args.pkg_dir,
-                RestoreOptions(
-                    dry=args.dry_run,
-                    strict=args.strict,
-                    no_apt_update=args.no_apt_update,
-                ),
-            )
-        case "diff":
-            diff(args.pkg_dir)
-        case "status":
-            status(args.pkg_dir)
-        case _:
-            assert_never(args.cmd)
+def inventory(command: tuple[str, ...]) -> str:
+    output = subprocess.check_output(command, text=True)
+    if command[0] != "apt-mark" or not output.strip():
+        return output
+
+    # dpkg-query without names would list every dependency on the machine.
+    return subprocess.check_output(
+        ["dpkg-query", "-W", *output.splitlines()], text=True
+    )
+
+
+def main() -> int:
+    argparse.ArgumentParser(
+        description="Write package lists to ~/synced-packages/."
+    ).parse_args()
+    directory = Path.home() / "synced-packages"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    failed = False
+    with tempfile.TemporaryDirectory(dir=directory) as scratch:
+        for name, command in LISTINGS.items():
+            destination = directory / f"{name}.txt"
+            try:
+                if not shutil.which(command[0]):
+                    destination.unlink(missing_ok=True)
+                    continue
+                temporary = Path(scratch) / destination.name
+                temporary.write_text(inventory(command))
+                temporary.replace(destination)
+            except (OSError, subprocess.CalledProcessError) as error:
+                print(f"syncer: {name}: {error}", file=sys.stderr)
+                failed = True
+    return int(failed)

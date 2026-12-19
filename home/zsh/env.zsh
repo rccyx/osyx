@@ -5,10 +5,13 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-# The provisioner publishes runtime and tool commands here.
+# Shell commands take precedence over the system path.
 typeset -U PATH path
-path=("$HOME/.local/bin" $path)
+path=("$HOME/.local/bin" "${XDG_CONFIG_HOME:-$HOME/.config}/osyx/bin" $path)
 export PATH
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
+fi
 
 export EDITOR=nvim
 

@@ -23,7 +23,6 @@ members = [
     "home/flavors",
     "internals/*",
     "packages/syncer",
-    "provisioning",
 ]
 
 [tool.mypy]

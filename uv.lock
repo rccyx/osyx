@@ -12,7 +12,6 @@ members = [
     "duplicate-conflicts",
     "flavors",
     "osyx",
-    "provisioning",
     "python-quality",
     "syncer",
     "tui",
@@ -543,17 +542,6 @@ wheels = [
 ]
 
 [[package]]
-name = "provisioning"
-version = "0"
-source = { virtual = "provisioning" }
-dependencies = [
-    { name = "tui" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tui", editable = "internals/tui" }]
-
-[[package]]
 name = "pygments"
 version = "2.21.0"
 source = { registry = "https://pypi.org/simple" }
@@ -633,12 +621,6 @@ wheels = [
 name = "syncer"
 version = "0.0.1"
 source = { editable = "packages/syncer" }
-dependencies = [
-    { name = "tui" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tui", editable = "internals/tui" }]
 
 [[package]]
 name = "tomlkit"

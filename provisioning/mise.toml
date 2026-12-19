@@ -1,0 +1,186 @@
+[tools]
+node = "20.19.4" # JavaScript runtime with npm and npx
+uv = "0.8.11" # Python projects and isolated commands via uvx
+rust = "1.95.0" # rustc and Cargo for CMD and native tools
+go = "1.24.4" # Go compiler and gofmt
+just = "1.42.4" # workspace build and install recipes
+gh = "2.46.0" # GitHub repository and pull request operations
+yazi = "26.5.6" # terminal file manager used by files
+starship = "1.23.0" # Zsh prompt
+lsd = "1.1.5" # directory listings
+dua = "2.31.0" # disk usage analysis
+swww = { version = "rev:1bd76d79791d36134991d9d5b8d6cc65ba170fcf", crate = "swww" } # wallpaper client
+swww-daemon = { version = "rev:1bd76d79791d36134991d9d5b8d6cc65ba170fcf", crate = "swww-daemon" } # Hyprland wallpaper process
+
+[tool_alias]
+swww.backend = "cargo:LGFae/swww"
+swww-daemon.backend = "cargo:LGFae/swww"
+
+[bootstrap.packages]
+
+# bootstrap
+"apt:sudo" = "latest" # authenticated privilege escalation for the workstation account
+"apt:git" = "latest" # fetch and inspect the OSYX checkout
+"apt:python3" = "latest" # Debian interpreter for Flavors and builders
+"apt:curl" = "latest" # HTTPS artifact downloads
+"apt:ca-certificates" = "latest" # system TLS trust store
+
+# system
+"apt:gnupg" = "latest" # verify signatures and sign Git commits
+"apt:locales" = "latest" # generate the configured UTF-8 locale
+"apt:tzdata" = "latest" # timezone database
+"apt:dbus-user-session" = "latest" # desktop user message bus
+"apt:systemd-timesyncd" = "latest" # synchronize the system clock
+"apt:xdg-user-dirs" = "latest" # standard home directories
+"apt:xdg-utils" = "latest" # open files and URLs in preferred applications
+"apt:file" = "latest" # identify file formats
+"apt:wget" = "latest" # download files from shell workflows
+"apt:rsync" = "latest" # synchronize file trees
+"apt:unzip" = "latest" # extract ZIP archives
+"apt:xz-utils" = "latest" # extract XZ archives
+"apt:zstd" = "latest" # extract Zstandard archives
+"apt:bzip2" = "latest" # extract bzip2 archives
+"apt:pciutils" = "latest" # inspect PCI devices
+"apt:usbutils" = "latest" # inspect USB devices
+
+# networking
+"apt:iwd" = "latest" # Wi-Fi authentication and association
+"apt:iw" = "latest" # inspect wireless interfaces
+"apt:iproute2" = "latest" # configure kernel network interfaces and routes
+"apt:rfkill" = "latest" # inspect and toggle wireless radios
+"apt:wireless-regdb" = "latest" # transmit only on permitted wireless frequencies
+"apt:systemd-resolved" = "latest" # local DNS resolver and per-link DNS
+"apt:openssh-client" = "latest" # remote shells and Git over SSH
+"apt:iputils-ping" = "latest" # connectivity checks
+"apt:bind9-dnsutils" = "latest" # DNS queries and diagnostics
+"apt:traceroute" = "latest" # network path diagnostics
+"apt:wireguard-tools" = "latest" # WireGuard VPN configuration
+"apt:nftables" = "latest" # configure kernel packet filtering
+"apt:bluez" = "latest" # system Bluetooth daemon and protocol stack
+"apt:udisks2" = "latest" # mount and manage storage through CMD usb
+
+# audio
+"apt:pipewire" = "latest" # desktop audio and video graph
+"apt:pipewire-alsa" = "latest" # route ALSA applications through PipeWire
+"apt:pipewire-pulse" = "latest" # PulseAudio compatibility for applications and pactl
+"apt:wireplumber" = "latest" # PipeWire session and device routing policy
+"apt:libspa-0.2-bluetooth" = "latest" # Bluetooth audio integration
+"apt:alsa-utils" = "latest" # ALSA hardware controls, including Vocaster
+"apt:pulseaudio-utils" = "latest" # pactl audio status and control
+"apt:playerctl" = "latest" # MPRIS media key controls
+
+# desktop
+"apt:xwayland" = "latest" # run legacy X11 clients in Hyprland
+"apt:polkitd" = "latest" # privileged desktop authorization
+"apt:pkexec" = "latest" # request authenticated privileged operations
+"apt:xdg-desktop-portal" = "latest" # desktop portal frontend
+"apt:xdg-desktop-portal-gtk" = "latest" # file chooser and GTK fallback portal
+"apt:desktop-file-utils" = "latest" # desktop application entry helpers
+"apt:libgl1-mesa-dri" = "latest" # Mesa OpenGL rendering drivers
+"apt:mesa-vulkan-drivers" = "latest" # Mesa Vulkan drivers
+"apt:mako-notifier" = "latest" # Wayland notification daemon
+"apt:power-profiles-daemon" = "latest" # native power profiles for efficiency mode
+"apt:upower" = "latest" # battery charge events for power management
+"apt:libnotify-bin" = "latest" # notify-send for desktop actions
+"apt:grim" = "latest" # Wayland screenshot capture
+"apt:slurp" = "latest" # interactive region selection
+"apt:brightnessctl" = "latest" # keyboard and display brightness controls
+"apt:ffmpeg" = "latest" # multimedia processing and recording previews
+"apt:mpv" = "latest" # media playback and recording review
+"apt:nautilus" = "latest" # graphical file manager
+"apt:wl-clipboard" = "latest" # wl-copy and wl-paste for screenshots and shell commands
+
+# terminal
+"apt:zsh" = "latest" # interactive OSYX shell
+"apt:tmux" = "latest" # terminal multiplexer
+"apt:kitty" = "latest" # GPU-accelerated terminal
+"apt:neovim" = "latest" # primary text editor
+"apt:fzf" = "latest" # fuzzy selection in shell workflows
+"apt:ripgrep" = "latest" # fast source search
+"apt:fd-find" = "latest" # file discovery
+"apt:bat" = "latest" # syntax-highlighted file viewing
+"apt:jq" = "latest" # JSON manipulation for desktop scripts
+"apt:tree" = "latest" # inspect directory hierarchy
+"apt:btop" = "latest" # resource monitor
+"apt:less" = "latest" # terminal pager
+"apt:bc" = "latest" # shell arithmetic
+"apt:man-db" = "latest" # manual page viewer
+"apt:manpages" = "latest" # system manual pages
+"apt:util-linux" = "latest" # findmnt and lsblk for CMD disk
+
+# appearance
+"apt:nwg-look" = "latest" # select GTK appearance in a Wayland session
+"apt:fontconfig" = "latest" # discover fonts and refresh font caches
+"apt:adwaita-icon-theme" = "latest" # GTK icon and cursor assets
+"apt:hicolor-icon-theme" = "latest" # application icon fallback
+"apt:librsvg2-common" = "latest" # render SVG icons in GTK
+"apt:fonts-noto-color-emoji" = "latest" # emoji fallback
+"apt:fonts-noto-core" = "latest" # broad text glyph fallback
+"apt:pango1.0-tools" = "latest" # render font previews
+"apt:libglib2.0-bin" = "latest" # edit desktop font settings with gsettings
+"apt:gsettings-desktop-schemas" = "latest" # define GTK font preferences
+
+# development
+"apt:build-essential" = "latest" # compiler, linker and make for native packages
+"apt:pkgconf" = "latest" # locate system build libraries
+"apt:cmake" = "latest" # configure native build projects
+"apt:ninja-build" = "latest" # fast native build executor
+"apt:meson" = "latest" # configure Meson-based projects
+"apt:clang" = "latest" # C frontend for native builds and bindgen
+"apt:libclang-dev" = "latest" # libclang for bindgen in native Rust builds
+"apt:shellcheck" = "latest" # shell static analysis
+"apt:bats" = "latest" # shell integration tests
+"apt:direnv" = "latest" # per-project environment loading
+"apt:strace" = "latest" # system-call tracing
+"apt:lsof" = "latest" # inspect open files and sockets
+"apt:wev" = "latest" # inspect Wayland keyboard and pointer events
+"apt:pipx" = "latest" # isolate Python command-line applications
+"apt:python3-jinja2" = "latest" # render OSYX flavor templates using Debian Python
+"apt:libatomic1" = "latest" # atomic operations required by upstream Node builds
+
+# login
+"apt:sddm" = "latest" # graphical login manager used by the OSYX login theme
+"apt:fprintd" = "latest" # fingerprint enrollment and identification daemon
+
+# wallpaper
+"apt:liblz4-dev" = "latest" # compression library for animated wallpapers
+"apt:libwayland-dev" = "latest" # native Wayland development interfaces
+"apt:wayland-protocols" = "latest" # Wayland protocol descriptions used by builds
+
+# docker
+"apt:docker-ce" = "latest" # Docker Engine for CMD dgo
+"apt:docker-ce-cli" = "latest" # Docker command line client
+"apt:containerd.io" = "latest" # runtime for Docker containers
+"apt:docker-buildx-plugin" = "latest" # BuildKit image builds
+"apt:docker-compose-plugin" = "latest" # Compose updates in CMD dgo
+"apt:docker-ce-rootless-extras" = "latest" # run Docker without a root daemon
+
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/debian"
+suites = "trixie"
+components = "stable"
+architectures = "amd64"
+key = "https://download.docker.com/linux/debian/gpg"
+fingerprint = "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+
+[bootstrap.services]
+docker = { enabled = true, state = "running" }
+
+[bootstrap.user]
+login_shell = "/usr/bin/zsh"
+
+[bootstrap.repos."~/.oh-my-zsh"]
+url = "https://github.com/ohmyzsh/ohmyzsh"
+ref = "c0140703a53eb0d22be44f7bac318d0baacc927c"
+
+[bootstrap.repos."~/.oh-my-zsh/custom/plugins/zsh-autosuggestions"]
+url = "https://github.com/zsh-users/zsh-autosuggestions"
+ref = "e52ee8ca55bcc56a17c828767a3f98f22a68d4eb"
+
+[bootstrap.repos."~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
+url = "https://github.com/zsh-users/zsh-syntax-highlighting"
+ref = "db085e4661f6aafd24e5acb5b2e17e4dd5dddf3e"
+
+[tasks.bootstrap]
+description = "Install OSYX fonts and GTK theme, then configure the workstation home"
+run = "./desktop"

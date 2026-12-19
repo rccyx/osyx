@@ -1,0 +1,7 @@
+#!/usr/bin/zsh -f
+set -e
+setopt pipefail
+
+branch=$(git for-each-ref --sort=-committerdate --format='%(refname:strip=2)' refs/heads |
+  fzf --prompt='checkout branch > ' --preview='git log -n 10 --color=always {}' --height=50%)
+exec git checkout "$branch"

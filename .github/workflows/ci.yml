@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  workflow_dispatch:
+
   push:
     branches:
       - main
@@ -72,6 +74,25 @@ jobs:
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-python.yml
 
+  system-changes:
+    name: system / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        system
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-system.yml
+      ignore_docs: true
+
+  system:
+    name: system
+    needs: system-changes
+    if: needs.system-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-system.yml
+
   syncer-changes:
     name: packages / syncer / changes
     needs: changes
@@ -106,22 +127,27 @@ jobs:
     if: needs.builders-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-builders.yml
 
-  bootstrap-changes:
-    name: provisioning / bootstrap / changes
+  provisioner-changes:
+    name: provisioning / provisioner / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         provisioning
-        internals
+        home
+        .github/images/trixie/Dockerfile
+        .github/scripts/provisioning-test.sh
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-provisioner.yml
       ignore_docs: true
 
-  bootstrap:
-    name: provisioning / bootstrap
-    needs: [bootstrap-changes, python]
-    if: needs.bootstrap-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-bootstrap.yml
+  provisioner:
+    name: provisioning / provisioner
+    needs: provisioner-changes
+    if: needs.provisioner-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-provisioner.yml
 
   mergeable:
     if: always()
@@ -134,12 +160,14 @@ jobs:
       - shell
       - lua
       - python
+      - system-changes
+      - system
       - syncer-changes
       - syncer
       - builders-changes
       - builders
-      - bootstrap-changes
-      - bootstrap
+      - provisioner-changes
+      - provisioner
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -147,6 +175,9 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
           allowed-skips: >-
+            ${{ needs.changes.outputs.changed == 'false' && 'system-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'provisioner,' || '' }}
             secrets, forbidden, duplicates, submodules, shell, lua, python,
-            syncer-changes, syncer, builders-changes, builders,
-            bootstrap-changes, bootstrap
+            syncer-changes, syncer, builders-changes, builders

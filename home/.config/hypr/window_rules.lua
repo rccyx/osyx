@@ -18,8 +18,8 @@ hl.window_rule({
 
 
 hl.window_rule({
-    name = "clipyx-overlay",
-    match = { initial_title = "^clipyx$" },
+    name = "clipb-overlay",
+    match = { initial_title = "^clipb$" },
     float = true,
     fullscreen = true,
     no_anim = true,

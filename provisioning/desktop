@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+
+unpack_release() {
+    local url=$1 checksum=$2 destination=$3
+    curl -fsSL "$url" -o "$stage/archive"
+    echo "$checksum  $stage/archive" | sha256sum --check
+    mkdir "$destination"
+    case $url in
+        *.zip) /usr/bin/python3 -m zipfile -e "$stage/archive" "$destination" ;;
+        *) tar -xf "$stage/archive" -C "$destination" ;;
+    esac
+}
+
+# Every font on the system comes from the fonts release and lands here.
+fonts=/usr/share/fonts/osyx
+unpack_release \
+    https://github.com/rccyx/osyx/releases/download/fonts/fonts.zip \
+    1fcef181fca9caf7ce04673699c093ee359426e18e3e87f151a6b047aeae0c52 \
+    "$stage/fonts"
+sudo install -d -m755 "$fonts"
+sudo rsync -rc --delete --chmod=D755,F644 --perms \
+    --filter='P /thyx/***' \
+    --include='*/' --include='*.[tT][tT][fFcC]' --include='*.[oO][tT][fF]' \
+    --exclude='*' "$stage/fonts/" "$fonts/"
+sudo fc-cache -f "$fonts"
+
+themes="$HOME/.local/share/themes"
+theme=Catppuccin-Macchiato-Blue-Dark
+if [[ ! -f "$themes/$theme/gtk-3.0/gtk.css" ]]; then
+    unpack_release \
+        https://github.com/Fausto-Korpsvart/Catppuccin-GTK-Theme/releases/download/v1.0.1/Catppuccin-Macchiato.tar.xz \
+        1c924b33a95f7a27cb2cbdddbbd483977455719bb3a27889f9ed7b08bd3ec8e9 \
+        "$stage/gtk"
+    source_dir=$(find "$stage/gtk" -type d -name "$theme" -print -quit)
+    [[ -n $source_dir ]] || { echo "GTK release missing $theme" >&2; exit 1; }
+    mkdir -p "$themes"
+    cp -aT "$source_dir" "$themes/$theme"
+fi
+alias_path="$themes/Catppuccin-Dark-Macchiato-BL-LB"
+[[ -d $alias_path ]] || ln -s "$theme" "$alias_path"
+
+# Copy only tracked files and preserve existing workstation settings.
+git -C ../home ls-files -z -- . ':!.config/osyx/mise.toml' |
+    rsync -a --ignore-existing --from0 --files-from=- ../home/ "$HOME/"
+if [[ ! -f "$HOME/flavors/theme-names.toml" ]]; then
+    /usr/bin/python3 "$HOME/flavors/generate.py" cinnabar
+fi
+
+# Expose shared tools in every directory without installing bootstrap tasks globally.
+config="$HOME/.config/mise/conf.d"
+mkdir -p "$config"
+sed '/^\[bootstrap.packages\]/,$d' mise.toml > "$stage/osyx.toml"
+install -m644 "$stage/osyx.toml" "$config/osyx.toml"
+if [[ ${OSYX_PERSONAL:-no} == yes ]]; then
+    personal="$HOME/.config/osyx/mise.toml"
+    [[ -f $personal ]] || install -Dm644 ../home/.config/osyx/mise.toml "$personal"
+    [[ "$config/personal.toml" -ef $personal ]] || ln -s "$personal" "$config/personal.toml"
+    mise -C "$HOME" install
+fi

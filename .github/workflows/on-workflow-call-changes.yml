@@ -125,6 +125,8 @@ jobs:
           for path in "${changed_files[@]}"; do
             if [[ "${IGNORE_DOCS}" == "true" ]]; then
               case "${path}" in
+                CMakeLists.txt | */CMakeLists.txt)
+                  ;;
                 *.md | \
                 *.mdx | \
                 *.txt | \

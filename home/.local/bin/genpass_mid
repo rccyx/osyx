@@ -1,0 +1,6 @@
+#!/usr/bin/zsh -f
+set -e
+secret=$(openssl rand -base64 48)
+secret=${secret//[^a-zA-Z0-9]/}
+(( $#secret >= 32 )) || exit 1
+print -r -- "$secret[1,32]"
