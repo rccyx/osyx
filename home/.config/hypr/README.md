@@ -20,9 +20,17 @@ Volume and brightness repeat while held. The keyboard must emit the
 corresponding XF86 media keys and the machine must expose an audio or
 backlight device. Map hardware-specific keys in `hypr/keybinds.lua`.
 
-Run `./provisioning/main apply screenshots` from the repository root to
-install the screenshot commands and their dependencies. F9 captures the
-full screen. F10 or Print captures a region.
+F9 runs `shot full`. F10, Print, Sys_Req and Super+Shift+S run `shot region`.
+Drag to select or press Escape to cancel. The command saves a PNG under
+`~/Pictures/Screenshots/` and copies the image to the clipboard.
+It uses grim, slurp and wl-copy.
+
+## Desktop portals
+
+`~/.config/xdg-desktop-portal/hyprland-portals.conf` routes screen sharing
+requests to Hyprland and file pickers to GTK. Other requests try Hyprland
+first, then GTK. This file selects backends. Applications still request
+a session through the portal when you share a screen.
 
 After editing a user file, run:
 
