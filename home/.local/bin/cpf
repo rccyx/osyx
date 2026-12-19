@@ -1,0 +1,25 @@
+#!/usr/bin/zsh -f
+set -eo pipefail
+source "${0:A:h:h}/lib/osyx/clipboard.zsh"
+
+picks=("$@")
+if (( ! $#picks )); then
+  picks=("${(@0)$(find . -type d -name .git -prune -o -type f -print0 |
+    fzf --read0 --print0 --multi --height 60% --border --reverse \
+      --prompt='pick file > ' --preview='head -n 300 -- {}')}")
+  picks=("${(@)picks:#}")
+  (( $#picks )) || exit 1
+fi
+
+total=0
+for file in "${picks[@]}"; do
+  [[ -f $file ]] || { print -u2 -r -- "not a file: $file"; exit 1; }
+  size=$(stat -Lc %s -- "$file")
+  total=$((total + size))
+done
+if (( total > 10 * 1024 * 1024 )); then
+  read -q "REPLY?$total bytes exceed 10 MiB, copy anyway? [y/N] " || exit 1
+  print
+fi
+cat -- "${picks[@]}" | copy_clipboard
+print "copied $#picks file(s) ($total bytes)"
