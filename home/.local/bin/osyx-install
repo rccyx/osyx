@@ -1,0 +1,3 @@
+#!/bin/sh
+export PYTHONPATH="$HOME/.local/lib/osyx${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -P -m install.main "$@"
