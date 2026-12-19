@@ -1,0 +1,3 @@
+[tools]
+uv = "0.8.11" # Python projects and isolated commands via uvx
+just = "1.42.4" # workspace build and install recipes
