@@ -633,12 +633,6 @@ wheels = [
 name = "syncer"
 version = "0.0.1"
 source = { editable = "packages/syncer" }
-dependencies = [
-    { name = "tui" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "tui", editable = "internals/tui" }]
 
 [[package]]
 name = "tomlkit"
