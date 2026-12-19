@@ -39,10 +39,9 @@ struct machine_status ephemeral_run(virConnectPtr connection,
   free(definition.xml);
   // a lost connection can leave QEMU running, so its files stay put until
   // the next run finds them unlocked.
-  const bool lost = status.code == MACHINE_LOST;
-  const struct storage_status removed =
-      lost ? (struct storage_status){.code = STORAGE_OK}
-           : storage_remove(&hold.directory);
+  struct storage_status removed = {.code = STORAGE_OK};
+  if (status.code != MACHINE_LOST)
+    removed = storage_remove(&hold.directory);
   close(hold.fd);
   if (status.code == MACHINE_OK && removed.code != STORAGE_OK)
     return (struct machine_status){.code = MACHINE_FILES_KEPT,

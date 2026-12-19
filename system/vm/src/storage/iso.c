@@ -152,9 +152,9 @@ static struct storage_status publish_(const struct transfer* transfer)
                          copy_(transfer->fd, target) &&
                          !linkat(AT_FDCWD, handle, AT_FDCWD,
                                  transfer->copy->text, AT_SYMLINK_FOLLOW);
-  const struct storage_status status =
-      published ? (struct storage_status){.code = STORAGE_OK}
-                : storage_fail(copying);
+  struct storage_status status = {.code = STORAGE_OK};
+  if (!published)
+    status = storage_fail(copying);
   free(handle);
   close(target);
   return status;
