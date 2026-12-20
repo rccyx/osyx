@@ -16,7 +16,7 @@ COMMAND_TIMEOUT = 5
 
 def reload_desktop(theme: str, wallpaper: Path) -> None:
     _apply_thyx(theme)
-    _sync_bootyx(ROOT_DIR)
+    _sync_bootscreen(ROOT_DIR)
     for pid in (
         _run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
     ).split():
@@ -122,16 +122,16 @@ def _apply_thyx(theme: str) -> None:
         _warn(f"Thyx: {error}")
 
 
-def _sync_bootyx(home: Path) -> None:
-    if which("bootyx") is None:
+def _sync_bootscreen(home: Path) -> None:
+    if which("bootscreen") is None:
         return
-    log = home / ".cache/osyx/bootyx/sync.log"
+    log = home / ".cache/osyx/bootscreen/sync.log"
     try:
         log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("ab") as output:
             # a sync rebuilds the initramfs and outlives the theme switch.
             subprocess.Popen(
-                ["bootyx", "sync"],
+                ["bootscreen", "sync"],
                 stdin=subprocess.DEVNULL,
                 stdout=output,
                 stderr=output,
