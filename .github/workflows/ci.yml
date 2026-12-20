@@ -82,6 +82,9 @@ jobs:
     with:
       paths: |
         system
+        .github/actions/trixie
+        .github/images/trixie/Dockerfile
+        .github/scripts/trixie
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-system.yml
@@ -140,7 +143,9 @@ jobs:
         internals
         pyproject.toml
         uv.lock
+        .github/actions/trixie
         .github/images/trixie/Dockerfile
+        .github/scripts/trixie
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml

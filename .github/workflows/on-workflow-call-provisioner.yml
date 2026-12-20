@@ -18,25 +18,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: build Debian fixture
-        run: |
-          docker build --pull \
-            -t osyx-trixie \
-            .github/images/trixie
+      - name: boot trixie
+        uses: ./.github/actions/trixie
+        with:
+          paths: >-
+            provisioning home brand builders internals packages/syncer
+            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
 
       - name: test provisioning lifecycle
         shell: bash
-        run: |
-          set -euo pipefail
-
-          docker run -d --name provisioner --privileged --cgroupns=private \
-            --tmpfs /run --tmpfs /run/lock osyx-trixie
-          trap 'docker rm -f provisioner' EXIT
-          git archive HEAD provisioning home brand builders internals packages/syncer \
-            pyproject.toml uv.lock .github/scripts/provisioning-test.sh |
-            docker exec -i --user smoke provisioner tar -xf -
-          docker exec --user smoke --env HOME=/home/smoke provisioner \
-            bash .github/scripts/provisioning-test.sh 2>&1 | tee provisioner.log
+        run: .github/scripts/trixie . bash .github/scripts/provisioning-test.sh 2>&1 | tee provisioner.log
 
       - name: upload provisioner log
         if: always()
