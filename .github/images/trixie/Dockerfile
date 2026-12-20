@@ -3,7 +3,7 @@ FROM debian:trixie
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         dbus git sudo systemd-sysv \
-    && useradd --create-home --shell /bin/bash smoke \
+    && useradd --create-home --uid 1000 --shell /bin/bash smoke \
     && echo 'smoke ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/smoke \
     && chmod 0440 /etc/sudoers.d/smoke \
     && echo 'Defaults:smoke env_keep += "DEBIAN_FRONTEND"' >> /etc/sudoers.d/smoke \
