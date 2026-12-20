@@ -1,9 +1,9 @@
 from pathlib import Path
 
 from provisioning.command import query, root, write
-from provisioning.receipt import STATE, read, save
+from provisioning.receipt import STATE
 
-__all__ = ["install", "uninstall"]
+__all__ = ["install"]
 
 BRAND = Path(__file__).resolve().parents[2] / "brand"
 OS_RELEASE = Path("/usr/lib/os-release")
@@ -19,7 +19,6 @@ URL = "https://github.com/rccyx/osyx"
 def install() -> bool:
     version = (BRAND / "VERSION").read_text().strip()
     codename = (BRAND / "CODENAME").read_text().strip()
-    save("branding", {"diverted": [str(path) for path in DIVERTED]})
     diverted = [_divert(path) for path in DIVERTED]
     stock = _stock(OS_RELEASE).get("VERSION_CODENAME", "")
     written = [
@@ -31,25 +30,6 @@ def install() -> bool:
         MOTD.is_file() and _motd(),
     ]
     return any(diverted) or any(written)
-
-
-def uninstall() -> None:
-    receipt = read("branding")
-    for entry in receipt.get("diverted", []):
-        path = Path(entry)
-        if _diverted(path):
-            root("rm", "-f", "--", str(path))
-            root(
-                "dpkg-divert",
-                "--local",
-                "--rename",
-                "--divert",
-                f"{path}.distrib",
-                "--remove",
-                str(path),
-            )
-    for entry in receipt.get("backups", []):
-        root("cp", "-a", "--", str(BACKUP / Path(entry).name), entry)
 
 
 def _os_release(version: str, codename: str) -> str:
@@ -70,8 +50,8 @@ def _os_release(version: str, codename: str) -> str:
 
 def _motd() -> bool:
     backup = BACKUP / MOTD.name
+    # Debian's motd is kept once, so every run rewrites from the original.
     if not backup.is_file():
-        save("branding", {"backups": [str(MOTD)]})
         root("install", "-d", "-m755", str(BACKUP))
         root("cp", "-a", "--", str(MOTD), str(backup))
     return write(MOTD, backup.read_text().replace("Debian GNU/Linux", "OSyx"))

@@ -1,8 +1,8 @@
 # Provisioning
 
-Turns a stock Debian 13 install into OSyx, and turns it back.
+Turns a bare Debian 13 install into OSyx.
 
-No ISO, no custom installer, no fork of Debian. You install plain Debian Trixie, clone this repo, run one script, and the machine becomes OSyx. Run one command and it's plain Debian again.
+No ISO, no custom installer, no fork of Debian. You install plain Debian Trixie, clone this repo, run one script, and the machine becomes OSyx.
 
 ## Install
 
@@ -53,8 +53,7 @@ Everything runs from `provisioning/`.
 ```sh
 just install                 # every block
 just install fonts branding  # only these
-just uninstall audio         # take one block off
-just uninstall               # everything, in reverse order
+just uninstall audio docker  # take optional blocks off
 ```
 
 `just i` and `just u` are the short forms.
@@ -70,7 +69,7 @@ Each folder here is one block. The folders are just how the code is organised, y
 | Block | What it puts on the machine |
 | --- | --- |
 | essentials | sudo, git, python3, curl, ca-certificates, uv, just, and mise itself |
-| system | locales, time sync, D-Bus user session, archive tools, rsync, wget |
+| system | locales, time sync, D-Bus user session, archive tools, rsync, wget, fprintd |
 | networking | iwd, systemd-resolved, WireGuard, nftables, Bluetooth, SSH client |
 | audio | PipeWire, WirePlumber, Bluetooth audio, playerctl |
 | desktop | Xwayland, portals, Mesa, mako, grim and slurp, mpv, Nautilus, wl-clipboard |
@@ -78,7 +77,7 @@ Each folder here is one block. The folders are just how the code is organised, y
 | shell | Zsh as your login shell, Starship, Oh My Zsh and its plugins |
 | development | GCC, CMake, Ninja, Meson, Clang, shellcheck, strace, Node, Rust, Go, gh |
 | docker | Docker Engine, its signed apt source, and the running service |
-| login | SDDM and fprintd for fingerprint login |
+| login | SDDM |
 | wallpaper | swww, built from source with its build headers |
 | fonts | the OSyx fonts in `/usr/share/fonts/osyx` |
 | appearance | the Catppuccin GTK theme |
@@ -94,6 +93,8 @@ A block is a folder with up to three things in it:
 | `__init__.py` | what's neither of those: fonts, branding, the GTK theme, your home files | Python |
 
 Don't like a package? Delete its line from `packages` and run `just install` again. apt removes it.
+
+Most blocks are the OS itself and stay. Six are optional, for when you'd rather bring your own: audio, terminal, development, docker, login and wallpaper.
 
 ## Metapackages
 
@@ -125,23 +126,21 @@ dpkg -l 'osyx-*'
 
 ## Uninstall
 
-Debian packages come off through apt, as above. Everything else gets a receipt.
+Only the optional blocks come off. Ask for anything else and it refuses, the rest is OSyx.
 
-Every block writes a receipt to `/var/lib/osyx/<block>/receipt.json` before it touches anything. The receipt lists only what that block added:
+```sh
+just uninstall docker
+```
+
+Debian packages come off through apt, as above. For the rest, every block writes a receipt to `/var/lib/osyx/<block>/receipt.json` before it touches anything. It lists only what that block added:
 
 - Docker's packages, if they weren't installed before
 - tools, repositories, apt sources and services it set up
-- your previous login shell
-- every file it wrote, and every file it backed up
+- the folders a tool made in your home, like `~/.cargo` for Rust or `~/.config/go` for Go
 
-Uninstall reads the receipt and reverses exactly that. Nothing else.
+Uninstall reads the receipt and reverses exactly that. `just install docker` puts it all back.
 
-Say docker pulled in `containerd.io`. It's in the docker receipt, so `just uninstall docker` removes it.
-
-Home files you edited after they were copied stay. They're yours now.
-
-> [!NOTE]
-> mise is removed on a full uninstall only if bootstrap is the one that downloaded it. `osyx-essentials` goes last, so python3 and curl leave only if nothing else on the machine needs them.
+Your home files never come off. They're copied once, never overwritten, and yours to change.
 
 <details>
 <summary>Why mise, if it can't uninstall anything</summary>
@@ -165,7 +164,7 @@ Ansible's `state: absent` removes only what you list. It doesn't remember what i
 
 ## Branding
 
-`just install branding` gives the machine the OSyx name and logo. `just uninstall branding` gives Debian back.
+`just install branding` gives the machine the OSyx name and logo.
 
 | File | What changes |
 | --- | --- |
@@ -176,7 +175,7 @@ Ansible's `state: absent` removes only what you list. It doesn't remember what i
 
 The version and codename come from `brand/VERSION` and `brand/CODENAME`. Edit them by hand and run `just install branding` again.
 
-os-release and the issue files belong to Debian's `base-files` package. A Debian point release would quietly put Debian's back. So branding moves Debian's copies aside with `dpkg-divert` (they sit next to ours as `.distrib`), and dpkg writes any future update there instead. Uninstall moves them back.
+os-release and the issue files belong to Debian's `base-files` package. A Debian point release would quietly put Debian's back. So branding moves Debian's copies aside with `dpkg-divert` (they sit next to ours as `.distrib`), and dpkg writes any future update there instead.
 
 Anything that reads os-release picks up the new name. `macchina`, `fastfetch`, `hostnamectl`, your prompt. The distro line says `OSyx 0.1.0 (Melville)`.
 
@@ -189,14 +188,13 @@ Anything that reads os-release picks up the new name. `macchina`, `fastfetch`, `
 
 Every change runs the full lifecycle in a clean Debian Trixie container:
 
-1. Snapshots the clean host: packages, login shell, home files, apt sources, enabled services, branding files, fonts and icons.
-2. Runs bootstrap and checks everything got installed.
-3. Runs bootstrap again and fails if a single command ran or a single file got written.
-4. Runs `--personal` twice and checks your edits survive.
-5. Uninstalls branding alone, checks Debian is back, reinstalls it.
-6. Uninstalls everything and diffs the host against the first snapshot.
+1. Runs bootstrap and checks everything got installed.
+2. Runs bootstrap again and fails if a single command ran or a single file got written.
+3. Runs `--personal` twice and checks your edits survive.
+4. Checks that core blocks refuse to uninstall.
+5. Takes every optional block off and puts it back, and diffs the machine before and after: packages, login shell, home files, apt sources, enabled services, branding, fonts and icons.
 
-If uninstall leaves one file behind, CI fails. See [provisioning-test.sh](../.github/scripts/provisioning-test.sh).
+If an optional block leaves one file behind, or doesn't come back the same, CI fails. See [provisioning-test.sh](../.github/scripts/provisioning-test.sh).
 
 ## Optional installs
 

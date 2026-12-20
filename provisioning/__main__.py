@@ -18,16 +18,20 @@ class Arguments(argparse.Namespace):
 def main() -> None:
     parser = argparse.ArgumentParser(description="osyx provisioning blocks")
     parser.add_argument("action", choices=("install", "uninstall"))
-    parser.add_argument("blocks", nargs="*", help="block names, every block if none")
+    parser.add_argument(
+        "blocks", nargs="*", help="block names, every block on install if none"
+    )
     args = cast(Arguments, parser.parse_args())
     try:
         _check_host()
-        selected = blocks.select(args.blocks)
-        console.heading(f"Provisioning · {args.action}")
         if args.action == "install":
+            selected = blocks.select(args.blocks)
+            console.heading("Provisioning · install")
             for block in selected:
                 blocks.install(block)
         else:
+            selected = blocks.removable(args.blocks)
+            console.heading("Provisioning · uninstall")
             for block in reversed(selected):
                 blocks.uninstall(block)
     except (

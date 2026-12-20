@@ -3,9 +3,8 @@ import shutil
 from pathlib import Path
 
 from provisioning.command import probe, query, run
-from provisioning.receipt import save
 
-__all__ = ["install", "uninstall"]
+__all__ = ["install"]
 
 SOURCE = Path(__file__).resolve().parents[2] / "home"
 HOME = Path.home()
@@ -14,8 +13,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 LINK = CONFIG / "mise/conf.d/personal.toml"
 
 
-# home files are config, like /etc/skel. they're copied when missing, never
-# overwritten, and stay on uninstall for the user to keep or change.
+# home files are config. they're copied when missing and never overwritten,
+# so whatever the user changes stays theirs.
 def install() -> bool:
     changed = _copy(_tracked())
     if not (HOME / "flavors/theme-names.toml").is_file():
@@ -25,12 +24,6 @@ def install() -> bool:
     if os.environ.get("OSYX_PERSONAL") == "yes":
         changed = _personal() or changed
     return changed
-
-
-# only the link that feeds personal tools to mise goes, the files stay.
-def uninstall() -> None:
-    if LINK.is_symlink():
-        LINK.unlink()
 
 
 def _tracked() -> list[str]:
@@ -58,8 +51,6 @@ def _personal() -> bool:
         LINK.parent.mkdir(parents=True, exist_ok=True)
         LINK.unlink(missing_ok=True)
         LINK.symlink_to(personal)
-        # the receipt is what makes uninstall run for this block at all.
-        save("home", {"links": [str(LINK)]})
         changed = True
     # mise checks the tools itself, and prints nothing when they're all there.
     if probe("mise", "-C", str(HOME), "ls", "--missing", "--quiet").stdout.strip():

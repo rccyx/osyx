@@ -2,12 +2,11 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from provisioning.receipt import read, save
 from provisioning.release import Release, fetch
 
 # this will be removed when we don't need GTK, for example: replacing nautilus, or the gpg keyring app, etc
 # but for now, I don't have these apps, so I have to rely on the ugly GTK to do it
-__all__ = ["install", "uninstall"]
+__all__ = ["install"]
 
 THEMES = Path.home() / ".local/share/themes"
 THEME = "Catppuccin-Macchiato-Blue-Dark"
@@ -24,23 +23,12 @@ def install() -> bool:
     changed = False
     target = THEMES / THEME
     if not (target / "gtk-3.0/gtk.css").is_file():
-        save("appearance", {"gtk": [str(target)]})
         _unpack(target)
         changed = True
     if not ALIAS.exists() and not ALIAS.is_symlink():
-        save("appearance", {"gtk": [str(ALIAS)]})
         ALIAS.symlink_to(THEME)
         changed = True
     return changed
-
-
-def uninstall() -> None:
-    for entry in reversed(read("appearance").get("gtk", [])):
-        path = Path(entry)
-        if path.is_symlink():
-            path.unlink()
-        elif path.is_dir():
-            shutil.rmtree(path)
 
 
 def _unpack(target: Path) -> None:

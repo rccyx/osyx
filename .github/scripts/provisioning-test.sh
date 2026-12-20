@@ -22,7 +22,7 @@ osyx() {
     (cd provisioning && mise -C essentials exec -- just "$@")
 }
 
-# Everything provisioning can touch, so uninstall can be compared against a clean host.
+# Everything provisioning can touch, so an optional block's round trip can be compared.
 snapshot() {
     mkdir -p "$1"
     dpkg-query -W -f '${Package}\n' | sort > "$1/packages"
@@ -73,28 +73,14 @@ check_unchanged() {
     test "$(grep -c 'already installed' <<< "$output")" = "$blocks"
 }
 
-# Home files are config and stay on uninstall: every tracked file in home/,
-# what its .j2 files render to, and what the flavors generator writes.
-config() {
-    {
-        git -C home ls-files
-        git -C home ls-files | sed -n 's/\.j2$//p'
-        sed -n 's/^ *"[^"]*\.j2": "\(.*\)",$/\1/p' home/flavors/generator/config.py
-    } | sed 's#^#./#' | sort -u
-}
-
+# Prints every difference before failing, not just the first one.
 compare() {
-    local file
+    local file failed=0
     for file in "$1"/*; do
-        [[ ${file##*/} == home ]] || diff -u "$file" "$2/${file##*/}"
+        diff -u "$file" "$2/${file##*/}" || failed=1
     done
-    # nothing of the user's is gone, and nothing but config was left behind.
-    comm -23 "$1/home" "$2/home" | diff -u /dev/null -
-    comm -13 "$1/home" "$2/home" | awk '!/^\.\/flavors\//' |
-        comm -23 - <(config) | diff -u /dev/null -
+    return "$failed"
 }
-
-snapshot /tmp/clean
 
 ./provisioning/bootstrap
 check_workstation
@@ -116,17 +102,25 @@ saved=$(sha256sum "$personal" "$HOME/.zshrc")
 check_workstation
 printf '%s\n' "$saved" | sha256sum --check
 
-# One block comes off and goes back on by itself.
-snapshot /tmp/branded
-osyx uninstall branding
-grep -Fx 'ID=debian' /etc/os-release
-test ! -e /usr/share/icons/hicolor/scalable/apps/osyx.svg
-osyx install branding
-snapshot /tmp/rebranded
-compare /tmp/branded /tmp/rebranded
+# The core blocks are the OS, so they refuse to come off.
+osyx uninstall branding && exit 1
+osyx uninstall && exit 1
 
-# Everything comes off, and the host matches what it was before bootstrap.
-osyx uninstall
-snapshot /tmp/removed
-compare /tmp/clean /tmp/removed
-test ! -e /var/lib/osyx
+# Each optional block comes off cleanly and goes back on to the same machine.
+mapfile -t optional < <(sed -n 's/.*Block("\([a-z]*\)", optional=True).*/\1/p' provisioning/blocks.py)
+test "${#optional[@]}" -gt 0
+for block in "${optional[@]}"; do
+    snapshot /tmp/before
+    osyx uninstall "$block"
+    if [[ -f provisioning/$block/packages ]]; then
+        dpkg-query -W -f '${db:Status-Abbrev}' "osyx-$block" 2>/dev/null | grep -q '^ii' && exit 1
+    fi
+    if [[ -f provisioning/$block/mise.toml ]]; then
+        mise -C "provisioning/$block" bootstrap status --missing && exit 1
+    fi
+    osyx install "$block"
+    snapshot /tmp/after
+    compare /tmp/before /tmp/after
+    rm -rf /tmp/before /tmp/after
+done
+check_workstation

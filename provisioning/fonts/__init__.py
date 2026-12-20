@@ -1,4 +1,3 @@
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -6,7 +5,7 @@ from provisioning.command import root
 from provisioning.receipt import read, save
 from provisioning.release import Release, fetch
 
-__all__ = ["install", "uninstall"]
+__all__ = ["install"]
 
 # every font on the system comes from the fonts release and lands here.
 FONTS = Path("/usr/share/fonts/osyx")
@@ -44,17 +43,6 @@ def install() -> bool:
         )
     root("fc-cache", "-f", str(FONTS))
     return True
-
-
-def uninstall() -> None:
-    fonts = read("fonts").get("fonts", [])
-    if not fonts:
-        return
-    root("rm", "-f", "--", *fonts)
-    if FONTS.is_dir():
-        root("find", str(FONTS), "-depth", "-type", "d", "-empty", "-delete")
-    if shutil.which("fc-cache"):
-        root("fc-cache", "-f")
 
 
 def _fonts(unpacked: Path) -> list[str]:

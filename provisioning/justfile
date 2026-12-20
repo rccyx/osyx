@@ -12,6 +12,6 @@ default:
 install *blocks:
     @{{python}} install {{blocks}}
 
-# every block in reverse, or only the ones you name: just uninstall audio
+# only optional blocks come off, name them: just uninstall audio docker
 uninstall *blocks:
     @{{python}} uninstall {{blocks}}

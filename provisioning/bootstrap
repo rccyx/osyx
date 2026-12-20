@@ -20,8 +20,6 @@ esac
 version=2026.12.11
 sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f
 export PATH="$HOME/.local/bin:$PATH"
-# the essentials block removes mise on uninstall only when this script brought it.
-[[ -e "$HOME/.local/bin/mise" ]] || export OSYX_MISE=installed
 
 # osyx-essentials pulls in what the blocks need to run, built the same way as provisioning/meta.py.
 depends=$(sed 's/#.*//' essentials/packages | xargs | sed 's/ /, /g')

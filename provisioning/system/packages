@@ -14,3 +14,4 @@ zstd  # extract Zstandard archives
 bzip2  # extract bzip2 archives
 pciutils  # inspect PCI devices
 usbutils  # inspect USB devices
+fprintd  # fingerprint enrollment and identification daemon

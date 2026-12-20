@@ -1,9 +1,9 @@
 FROM debian:trixie
 
-# recommends come along like on a real Debian install, so the clean snapshot
-# already has what its own packages recommend and apt keeps on autoremove.
+# the bare machine the installer hands over: systemd to boot, a user with sudo,
+# and git for the checkout. provisioning installs everything else.
 RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         dbus git libpam-systemd sudo systemd-sysv \
     && useradd --create-home --uid 1000 --shell /bin/bash smoke \
     && echo 'smoke ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/smoke \

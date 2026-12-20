@@ -4,38 +4,38 @@ from typing import Optional, Protocol
 
 from tui import console
 
-from provisioning import appearance, branding, essentials, fonts, home, meta, mise
+from provisioning import appearance, branding, fonts, home, meta, mise
 from provisioning.receipt import exists, forget
 
-__all__ = ["BLOCKS", "Block", "install", "select", "uninstall"]
+__all__ = ["BLOCKS", "Block", "install", "removable", "select", "uninstall"]
 
 
 class Steps(Protocol):
     def install(self) -> bool: ...
-
-    def uninstall(self) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
 class Block:
     name: str
     steps: Optional[Steps] = None
+    # optional blocks can come off for your own setup. the rest is the OS.
+    optional: bool = False
 
 
 ROOT = Path(__file__).resolve().parent
 # install order. uninstall walks it backwards.
 BLOCKS = (
-    Block("essentials", essentials),
+    Block("essentials"),
     Block("system"),
     Block("networking"),
-    Block("audio"),
+    Block("audio", optional=True),
     Block("desktop"),
-    Block("terminal"),
+    Block("terminal", optional=True),
     Block("shell"),
-    Block("development"),
-    Block("docker"),
-    Block("login"),
-    Block("wallpaper"),
+    Block("development", optional=True),
+    Block("docker", optional=True),
+    Block("login", optional=True),
+    Block("wallpaper", optional=True),
     Block("fonts", fonts),
     Block("appearance", appearance),
     Block("home", home),
@@ -51,6 +51,17 @@ def select(names: list[str]) -> tuple[Block, ...]:
             f"unknown block {', '.join(unknown)}, pick from {' '.join(known)}"
         )
     return tuple(block for block in BLOCKS if not names or block.name in names)
+
+
+def removable(names: list[str]) -> tuple[Block, ...]:
+    """Pick the named optional blocks. The rest is the OS and stays."""
+    optional = " ".join(block.name for block in BLOCKS if block.optional)
+    if not names:
+        raise ValueError(f"name the blocks to uninstall, pick from {optional}")
+    selected = select(names)
+    if core := [block.name for block in selected if not block.optional]:
+        raise ValueError(f"{', '.join(core)} is part of OSyx, only {optional} come off")
+    return selected
 
 
 def install(block: Block) -> None:
@@ -73,12 +84,8 @@ def uninstall(block: Block) -> None:
     changed = exists(block.name)
     if changed and (directory / "mise.toml").is_file():
         mise.uninstall(directory)
-    # essentials removes mise itself here, so this runs after mise is done.
-    if changed and block.steps is not None:
-        block.steps.uninstall()
     if changed:
         forget(block.name)
-    # the block's packages go last, essentials holds the python3 running this.
     if (directory / "packages").is_file():
         changed = meta.uninstall(directory) or changed
     if changed:
