@@ -37,7 +37,8 @@ class Render:
     mapping: dict[str, str]
 
 
-def generate_theme(theme_name: str) -> Path:
+def generate_theme(theme_name: str, keep: bool = False) -> Path:
+    """Render a theme. keep leaves outputs that already exist untouched."""
     theme_file = palettes().get(theme_name)
     if theme_file is None:
         raise ThemeError(f"theme not found: {theme_name}")
@@ -60,7 +61,8 @@ def generate_theme(theme_name: str) -> Path:
         )
     names = _theme_names(theme_name, palette)
     for path, content in outputs.items():
-        write_output(path, content)
+        if not (keep and path.exists()):
+            write_output(path, content)
 
     write_output(THEME_NAMES_FILE, names)
     return background

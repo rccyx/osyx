@@ -4,6 +4,11 @@ import sys
 from enum import IntEnum
 from tomllib import TOMLDecodeError
 
+USAGE = """\
+Usage: python3 generate.py <theme_name> [theme_name ...]
+       python3 generate.py apply [rotate | <theme_name>]
+       python3 generate.py init <theme_name>"""
+
 
 class Exit(IntEnum):
     OK = 0
@@ -11,13 +16,19 @@ class Exit(IntEnum):
     USAGE = 2
 
 
-def main(args: list[str]) -> Exit:
+def _valid(args: list[str]) -> bool:
     if not args:
-        print("Usage: python3 generate.py <theme_name> [theme_name ...]")
-        print("       python3 generate.py apply [rotate | <theme_name>]")
-        return Exit.USAGE
-    if args[0] == "apply" and len(args) > 2:
-        print("Usage: generate.py apply [rotate | <theme_name>]", file=sys.stderr)
+        return False
+    if args[0] == "apply":
+        return len(args) <= 2
+    if args[0] == "init":
+        return len(args) == 2
+    return True
+
+
+def main(args: list[str]) -> Exit:
+    if not _valid(args):
+        print(USAGE, file=sys.stderr if args else sys.stdout)
         return Exit.USAGE
 
     try:
@@ -31,6 +42,9 @@ def main(args: list[str]) -> Exit:
     try:
         if args[0] == "apply":
             apply.apply_theme(args[1] if len(args) == 2 else "")
+        elif args[0] == "init":
+            # first theme on a machine, so the user's own config wins
+            render.generate_theme(args[1], keep=True)
         else:
             for theme in args:
                 render.generate_theme(theme)
