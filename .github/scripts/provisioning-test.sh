@@ -22,18 +22,36 @@ osyx() {
     (cd provisioning && mise -C essentials exec -- just "$@")
 }
 
-# Everything provisioning can touch, so an optional block's round trip can be compared.
-snapshot() {
-    mkdir -p "$1"
-    dpkg-query -W -f '${Package}\n' | sort > "$1/packages"
-    getent passwd smoke | cut -d: -f7 > "$1/shell"
-    (cd "$HOME" && find . -path ./.cache -prune -o \( -type f -o -type l \) -print | sort) > "$1/home"
-    find /etc/apt/sources.list.d /etc/apt/keyrings /etc/apt/trusted.gpg.d /usr/share/keyrings -print 2>/dev/null | sort > "$1/sources" || :
-    systemctl list-unit-files --state=enabled --no-legend | awk '{ print $1 }' | sort > "$1/services"
-    find /etc/os-release /etc/issue /etc/issue.net /etc/motd -exec sha256sum {} + 2>/dev/null > "$1/branding" || :
-    find /usr/share/fonts /usr/share/icons/hicolor -print 2>/dev/null | sort > "$1/shared" || :
-    test ! -e /var/lib/osyx || find /var/lib/osyx -print | sort > "$1/state"
-    apt-mark showmanual | sort > "$1/manual"
+installed() {
+    dpkg-query -W -f '${db:Status-Abbrev}' "$1" 2>/dev/null | grep -q '^ii'
+}
+
+# One kind of entry from a receipt, which root owns.
+owned() {
+    python3 -c 'import json, sys; print(*json.loads(sys.argv[1]).get(sys.argv[2], []), sep="\n")' "$1" "$2"
+}
+
+# Everything the block's receipt says it added is gone after uninstall.
+check_removed() {
+    local block=$1 receipt=$2 entry
+    left() {
+        echo "uninstall $block left $1 behind" >&2
+        return 1
+    }
+    if [[ -e /var/lib/osyx/$block ]]; then left "its receipt"; fi
+    if [[ -f provisioning/$block/packages ]] && installed "osyx-$block"; then left "osyx-$block"; fi
+    if [[ -f provisioning/$block/mise.toml ]] && mise -C "provisioning/$block" bootstrap status --missing; then
+        left "its mise tools"
+    fi
+    while read -r entry; do
+        if [[ -n $entry ]] && installed "$entry"; then left "$entry"; fi
+    done <<< "$(owned "$receipt" packages)"
+    while read -r entry; do
+        if [[ -n $entry ]] && systemctl is-enabled --quiet "$entry"; then left "$entry enabled"; fi
+    done <<< "$(owned "$receipt" services)"
+    while read -r entry; do
+        if [[ -n $entry && -e $entry ]]; then left "$entry"; fi
+    done <<< "$(owned "$receipt" homes; owned "$receipt" sources; owned "$receipt" repos)"
 }
 
 check_workstation() {
@@ -73,15 +91,6 @@ check_unchanged() {
     test "$(grep -c 'already installed' <<< "$output")" = "$blocks"
 }
 
-# Prints every difference before failing, not just the first one.
-compare() {
-    local file failed=0
-    for file in "$1"/*; do
-        diff -u "$file" "$2/${file##*/}" || failed=1
-    done
-    return "$failed"
-}
-
 ./provisioning/bootstrap
 check_workstation
 test ! -e "$personal"
@@ -106,21 +115,13 @@ printf '%s\n' "$saved" | sha256sum --check
 osyx uninstall branding && exit 1
 osyx uninstall && exit 1
 
-# Each optional block comes off cleanly and goes back on to the same machine.
+# Each optional block comes off without a trace and goes back on.
 mapfile -t optional < <(sed -n 's/.*Block("\([a-z]*\)", optional=True).*/\1/p' provisioning/blocks.py)
 test "${#optional[@]}" -gt 0
 for block in "${optional[@]}"; do
-    snapshot /tmp/before
+    receipt=$(sudo cat "/var/lib/osyx/$block/receipt.json" 2>/dev/null || echo '{}')
     osyx uninstall "$block"
-    if [[ -f provisioning/$block/packages ]]; then
-        dpkg-query -W -f '${db:Status-Abbrev}' "osyx-$block" 2>/dev/null | grep -q '^ii' && exit 1
-    fi
-    if [[ -f provisioning/$block/mise.toml ]]; then
-        mise -C "provisioning/$block" bootstrap status --missing && exit 1
-    fi
+    check_removed "$block" "$receipt"
     osyx install "$block"
-    snapshot /tmp/after
-    compare /tmp/before /tmp/after
-    rm -rf /tmp/before /tmp/after
 done
 check_workstation

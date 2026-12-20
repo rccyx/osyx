@@ -192,9 +192,9 @@ Every change runs the full lifecycle in a clean Debian Trixie container:
 2. Runs bootstrap again and fails if a single command ran or a single file got written.
 3. Runs `--personal` twice and checks your edits survive.
 4. Checks that core blocks refuse to uninstall.
-5. Takes every optional block off and puts it back, and diffs the machine before and after: packages, login shell, home files, apt sources, enabled services, branding, fonts and icons.
+5. Takes every optional block off and checks everything its receipt lists is gone: its metapackage, mise tools, apt sources, services, repositories and the folders its tools made in your home. Then it puts the block back and checks the whole workstation again.
 
-If an optional block leaves one file behind, or doesn't come back the same, CI fails. See [provisioning-test.sh](../.github/scripts/provisioning-test.sh).
+If an optional block leaves anything it added behind, CI fails and names it. See [provisioning-test.sh](../.github/scripts/provisioning-test.sh).
 
 ## Optional installs
 
