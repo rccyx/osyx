@@ -28,6 +28,9 @@ CONFIG = (
     / "mise"
     / "conf.d"
 )
+# a tool's leftovers, like ~/.cargo for Rust, go with the tool. these hold mise
+# itself and the blocks' wiring, so they stay until bootstrap removes mise.
+MISE = {".config", ".local", ".cache", ".config/mise"}
 
 
 def install(directory: Path) -> bool:
@@ -42,7 +45,11 @@ def install(directory: Path) -> bool:
     # recorded before applying, so a failed apply can still be reversed.
     save(directory.name, missing)
     before = apt.sources()
-    run("mise", "-C", str(directory), "bootstrap", "--update")
+    homes = _homes()
+    try:
+        run("mise", "-C", str(directory), "bootstrap", "--update")
+    finally:
+        save(directory.name, {"homes": sorted(map(str, _homes() - homes))})
     save(directory.name, {"sources": apt.unowned(apt.sources() - before)})
     return True
 
@@ -54,6 +61,7 @@ def uninstall(directory: Path) -> None:
     for tool in receipt.get("tools", []):
         if _has(directory, tool):
             run("mise", "-C", str(directory), "uninstall", tool)
+    _remove_homes(receipt)
     _remove_repos(receipt)
     _restore_shell(receipt)
     for service in receipt.get("services", []):
@@ -62,6 +70,16 @@ def uninstall(directory: Path) -> None:
     apt.release(receipt.get("packages", []))
     if sources := receipt.get("sources", []):
         root("rm", "-f", "--", *sources)
+
+
+def _homes() -> set[Path]:
+    """What sits directly in ~ and ~/.config, where tools drop their own homes."""
+    home = Path.home()
+    config = home / ".config"
+    found = set(home.iterdir())
+    if config.is_dir():
+        found |= set(config.iterdir())
+    return {path for path in found if path.relative_to(home).as_posix() not in MISE}
 
 
 def _missing(directory: Path, declared: Declaration) -> Receipt:
@@ -74,6 +92,14 @@ def _missing(directory: Path, declared: Declaration) -> Receipt:
         "repos": [str(repo) for repo in declared.repos if not repo.exists()],
         "shell": [current] if declared.shell not in (None, current) else [],
     }
+
+
+def _remove_homes(receipt: Receipt) -> None:
+    for home in map(Path, receipt.get("homes", [])):
+        if home.is_dir() and not home.is_symlink():
+            shutil.rmtree(home)
+        else:
+            home.unlink(missing_ok=True)
 
 
 def _remove_repos(receipt: Receipt) -> None:
