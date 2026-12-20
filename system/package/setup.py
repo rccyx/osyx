@@ -44,8 +44,6 @@ SERVICE = Needs(
 # sd-bus, how controls and services talk to the desktop and its daemons
 SD_BUS = {"libsystemd": "libsystemd-dev"}
 
-LIBVIRT_DRIVERS = "/usr/lib/x86_64-linux-gnu/libvirt/connection-driver"
-
 REQUIREMENTS: dict[str, Needs] = {
     "audio": Needs(
         libraries={
@@ -78,24 +76,6 @@ REQUIREMENTS: dict[str, Needs] = {
             "/usr/bin/gpgsplit": "gnupg-utils",  # splits OpenPGP packets
             "ssh": "openssh-client",  # git's transport to the remote
         }
-    ),
-    "vm": Needs(
-        tools={
-            "/usr/sbin/libvirtd": "libvirt-daemon",  # per-user daemon that runs VMs
-            f"{LIBVIRT_DRIVERS}/libvirt_driver_qemu.so": (
-                "libvirt-daemon-driver-qemu"  # lets libvirt drive QEMU
-            ),
-            f"{LIBVIRT_DRIVERS}/libvirt_driver_storage.so": (
-                "libvirt-daemon-driver-storage"  # creates the virtual disks
-            ),
-            "qemu-system-x86_64": "qemu-system-x86",  # runs the guest on KVM
-            "/usr/lib/x86_64-linux-gnu/qemu/ui-sdl.so": (
-                "qemu-system-gui"  # QEMU's SDL window
-            ),
-            "qemu-img": "qemu-utils",  # libvirt formats qcow2 disks with it
-            "/usr/share/OVMF/OVMF_CODE_4M.fd": "ovmf",  # UEFI firmware
-        },
-        libraries={"libvirt": "libvirt-dev"},  # the C API vm links against
     ),
 }
 

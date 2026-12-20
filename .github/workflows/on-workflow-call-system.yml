@@ -24,7 +24,6 @@ jobs:
           - { path: services/pressure, name: services / pressure }
           - { path: services/secrets-sync, name: services / secrets-sync }
           - { path: services/usb, name: services / usb }
-          - { path: vm, name: vm }
     defaults:
       run:
         shell: bash

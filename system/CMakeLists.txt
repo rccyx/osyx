@@ -28,7 +28,7 @@ endif()
 
 set(COMPONENT "all" CACHE STRING "System component to build")
 file(GLOB entries CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}"
-  "controls/*/src/main.c" "services/*/src/main.c" "vm/src/main.c")
+  "controls/*/src/main.c" "services/*/src/main.c")
 foreach(entry IN LISTS entries)
   string(REPLACE "/src/main.c" "" directory "${entry}")
   get_filename_component(name "${directory}" NAME)
@@ -51,9 +51,6 @@ endfunction()
 
 if(NOT COMPONENT STREQUAL "secrets-sync")
   find_package(PkgConfig REQUIRED)
-endif()
-# vm talks to libvirt, not systemd.
-if(NOT COMPONENT MATCHES "^(secrets-sync|vm)$")
   pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 endif()
 

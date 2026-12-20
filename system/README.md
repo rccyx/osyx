@@ -1,8 +1,8 @@
 # OSYX system
 
 `controls/` contains `efficiency` and `focus`. The user services live in
-`services/`, and [vm](vm/README.md) runs virtual machines. All of them use
-the root CMake configuration, formatting rules and justfile.
+`services/`. All of them use the root CMake configuration, formatting rules
+and justfile.
 
 Run `just i` in this directory to install everything, or inside one component
 to install it alone. `just u` removes the same selection. Run both as your

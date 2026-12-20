@@ -10,7 +10,7 @@ from typing import Optional
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENTS = {
     path.parent.parent.name: path.parent.parent
-    for pattern in ("controls/*/src/main.c", "services/*/src/main.c", "vm/src/main.c")
+    for pattern in ("controls/*/src/main.c", "services/*/src/main.c")
     for path in ROOT.glob(pattern)
 }
 SERVICES = frozenset(unit.stem for unit in ROOT.glob("services/*/*.service"))
