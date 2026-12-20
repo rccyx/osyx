@@ -73,11 +73,25 @@ check_unchanged() {
     test "$(grep -c 'already installed' <<< "$output")" = "$blocks"
 }
 
+# Home files are config and stay on uninstall: every tracked file in home/,
+# what its .j2 files render to, and what the flavors generator writes.
+config() {
+    {
+        git -C home ls-files
+        git -C home ls-files | sed -n 's/\.j2$//p'
+        sed -n 's/^ *"[^"]*\.j2": "\(.*\)",$/\1/p' home/flavors/generator/config.py
+    } | sed 's#^#./#' | sort -u
+}
+
 compare() {
     local file
     for file in "$1"/*; do
-        diff -u "$file" "$2/${file##*/}"
+        [[ ${file##*/} == home ]] || diff -u "$file" "$2/${file##*/}"
     done
+    # nothing of the user's is gone, and nothing but config was left behind.
+    comm -23 "$1/home" "$2/home" | diff -u /dev/null -
+    comm -13 "$1/home" "$2/home" | awk '!/^\.\/flavors\//' |
+        comm -23 - <(config) | diff -u /dev/null -
 }
 
 snapshot /tmp/clean
@@ -101,8 +115,6 @@ saved=$(sha256sum "$personal" "$HOME/.zshrc")
 ./provisioning/bootstrap --personal
 check_workstation
 printf '%s\n' "$saved" | sha256sum --check
-# an edited home file stays on uninstall, so put both back the way they were copied.
-sed -i '$ d' "$personal" "$HOME/.zshrc"
 
 # One block comes off and goes back on by itself.
 snapshot /tmp/branded

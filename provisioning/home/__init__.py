@@ -3,6 +3,7 @@ import shutil
 from pathlib import Path
 
 from provisioning.command import probe, query, run
+from provisioning.receipt import save
 
 __all__ = ["install", "uninstall"]
 
@@ -57,6 +58,8 @@ def _personal() -> bool:
         LINK.parent.mkdir(parents=True, exist_ok=True)
         LINK.unlink(missing_ok=True)
         LINK.symlink_to(personal)
+        # the receipt is what makes uninstall run for this block at all.
+        save("home", {"links": [str(LINK)]})
         changed = True
     # mise checks the tools itself, and prints nothing when they're all there.
     if probe("mise", "-C", str(HOME), "ls", "--missing", "--quiet").stdout.strip():
