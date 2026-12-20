@@ -93,6 +93,6 @@ error = "ffa3a3"
 [ctrlyx]
 gauge = "c9aa84"
 
-[bootyx]
+[bootscreen]
 tint = "0b0d08"
 accent = "c9aa84"

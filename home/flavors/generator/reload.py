@@ -138,7 +138,7 @@ def _sync_bootscreen(home: Path) -> None:
                 start_new_session=True,
             )
     except OSError as error:
-        _warn(f"Bootyx: {error}")
+        _warn(f"Bootscreen: {error}")
 
 
 def _warn(message: str) -> None:

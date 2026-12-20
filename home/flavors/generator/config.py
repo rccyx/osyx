@@ -28,5 +28,5 @@ OUTPUTS = {
     "ctrlyx.toml.j2": ".config/osyx/ctrlyx/theme.toml",
     "lookas.toml.j2": ".config/lookas.toml",
     "tui.toml.j2": ".config/osyx/tui/theme.toml",
-    "bootyx.toml.j2": ".config/osyx/bootscreen/theme.toml",
+    "bootscreen.toml.j2": ".config/osyx/bootscreen/theme.toml",
 }
