@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+
+_efi_refresh() {
+    efi_table="$(efibootmgr -v)" || _fail "cannot read EFI boot variables"
+    efi_order="$(_efi_field BootOrder)"
+    [[ "$efi_order" =~ ^[0-9A-F]{4}(,[0-9A-F]{4})*$ ]] || _fail "invalid or missing BootOrder"
+}
+
+_efi_field() {
+    awk -v "field=$1:" '$1 == field { print toupper($2) }' <<< "$efi_table"
+}
+
+_efi_ids() {
+    EFI_LOADER="\\EFI\\bootscreen\\refind_$efi_arch.efi" awk -v uuid="$esp_uuid" '
+        /^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]/ &&
+        index(tolower($0), tolower(uuid)) &&
+        index(tolower($0), "file(" tolower(ENVIRON["EFI_LOADER"]) ")") {
+            print toupper(substr($1, 5, 4))
+        }
+    ' <<< "$efi_table"
+}
+
+_efi_fallback() {
+    local shim=0
+    [[ ! -f "/boot/efi/EFI/debian/shim$efi_arch.efi" ]] || shim=1
+    awk -v uuid="$esp_uuid" -v order=",$efi_order," -v shim="$shim" -v arch="$efi_arch" '
+        /^Boot[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]\*/ &&
+        index(order, "," toupper(substr($1, 5, 4)) ",") &&
+        index(tolower($0), tolower(uuid)) &&
+        (index(tolower($0), "file(\\efi\\debian\\grub" arch ".efi)") ||
+        (shim && index(tolower($0), "file(\\efi\\debian\\shim" arch ".efi)"))) { found=1 }
+        END { exit !found }
+    ' <<< "$efi_table"
+}
+
+_efi_arch() {
+    local firmware
+    [[ -d /sys/firmware/efi/efivars ]] || _fail "UEFI required"
+    firmware="$(cat /sys/firmware/efi/fw_platform_size)"
+    # 64-bit kernels can sit on 32-bit firmware, and the firmware picks the loader
+    case "$(dpkg --print-architecture):$firmware" in
+        amd64:64) efi_arch=x64 grub_package=grub-efi-amd64 ;;
+        amd64:32 | i386:32) efi_arch=ia32 grub_package=grub-efi-ia32 ;;
+        arm64:64) efi_arch=aa64 grub_package=grub-efi-arm64 ;;
+        *) _fail "no rEFInd build for $(dpkg --print-architecture) on $firmware-bit UEFI" ;;
+    esac
+}
+
+_efi_partition() {
+    _efi_arch
+    [[ "$(findmnt -n -o FSTYPE --mountpoint /boot/efi)" == vfat ]] || _fail "mount the EFI partition at /boot/efi"
+    [[ -f "/boot/efi/EFI/debian/grub$efi_arch.efi" ]] || _fail "Debian GRUB loader missing"
+    esp_device="$(findmnt -n -o SOURCE --mountpoint /boot/efi)"
+    [[ "$(lsblk -ndo TYPE "$esp_device")" == part ]] || _fail "EFI partition must be a disk partition"
+    esp_disk="/dev/$(lsblk -ndo PKNAME "$esp_device")"
+    esp_number="$(cat "/sys/class/block/${esp_device##*/}/partition")"
+    esp_uuid="$(lsblk -ndo PARTUUID "$esp_device")"
+    [[ -b "$esp_disk" && "$esp_number" =~ ^[0-9]+$ && "$esp_uuid" =~ ^[0-9A-Fa-f-]{36}$ ]] || _fail "EFI partition must use GPT"
+    _efi_refresh
+}
+
+_efi_owned() {
+    local ids saved
+    ids="$(_efi_ids)"
+    if [[ -f "$state/entry" ]]; then
+        saved="$(cat "$state/entry")"
+        [[ "$saved" =~ ^[0-9A-F]{4}$ ]] || _fail "invalid saved EFI entry"
+        if [[ "$ids" == "$saved" ]]; then
+            printf '%s\n' "$saved"
+            return
+        fi
+        if grep -E "^Boot${saved}(\*|[[:space:]])" <<< "$efi_table" >/dev/null; then
+            _fail "saved EFI entry points elsewhere"
+        fi
+    fi
+    [[ -z "$ids" || "$ids" =~ ^[0-9A-F]{4}$ ]] || _fail "multiple Bootscreen EFI entries"
+    printf '%s\n' "$ids"
+}
+
+_efi_register() {
+    local before entry order
+    _efi_refresh
+    before="$efi_order"
+    [[ -z "$(_efi_field BootNext)" && -z "$(_efi_ids)" ]] || _fail "existing entry or another one-time boot is scheduled"
+    _efi_fallback || _fail "Debian fallback missing"
+    printf '%s\n' "$before" > "$state/boot-order"
+    efibootmgr --create-only --disk "$esp_disk" --part "$esp_number" --label Bootscreen --loader "\\EFI\\bootscreen\\refind_$efi_arch.efi"
+    _efi_refresh
+    entry="$(_efi_ids)"
+    [[ "$entry" =~ ^[0-9A-F]{4}$ ]] || _fail "could not identify Bootscreen EFI entry"
+    printf '%s\n' "$entry" > "$state/entry"
+    grep -E "^Boot${entry}\*" <<< "$efi_table" >/dev/null || _fail "new entry is inactive"
+    # Bootscreen boots first on every power on, Debian GRUB stays right behind it.
+    order="$entry$(printf '%s\n' "$efi_order" | tr ',' '\n' | awk -v entry="$entry" '$0 != entry { printf ",%s", $0 }')"
+    efibootmgr --bootorder "$order"
+    _efi_refresh
+    [[ "$efi_order" == "$order" ]] || _fail "firmware didn't retain BootOrder"
+}
+
+_efi_remove() {
+    local entry expected
+    _efi_refresh
+    entry="$(_efi_owned)" || _fail "cannot identify owned EFI entry"
+    [[ -n "$entry" ]] || return 0
+    expected="$(printf '%s\n' "$efi_order" | tr ',' '\n' | awk -v entry="$entry" '$0 != entry { print }' | paste -sd ,)"
+    _efi_fallback || _fail "no Debian fallback. Restore it before removing Bootscreen"
+    if [[ "$(_efi_field BootNext)" == "$entry" ]]; then
+        efibootmgr --delete-bootnext
+    fi
+    efibootmgr --bootnum "$entry" --delete-bootnum
+    _efi_refresh
+    [[ -z "$(_efi_ids)" && "$efi_order" == "$expected" ]] && _efi_fallback || _fail "could not safely remove Bootscreen EFI entry"
+}

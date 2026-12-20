@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+_checkpoint_create() {
+    local file
+    mkdir -m 0700 "$state/checkpoint"
+    cp -a --reflink=auto /boot/grub/grub.cfg "$state/checkpoint/grub.cfg"
+    for file in /boot/initrd.img-*; do
+        [[ -f "$file" && ! -L "$file" ]] || _fail "unsupported initramfs: $file"
+        cp -a --reflink=auto "$file" "$state/checkpoint/"
+    done
+    sync
+    touch "$state/checkpoint/ready"
+}
+
+_checkpoint_restore_file() {
+    local file="$1" target="$2" temporary
+    temporary="$(mktemp "${target}.bootscreen-XXXXXX")"
+    if ! cp -a --reflink=auto "$file" "$temporary" || ! mv -fT "$temporary" "$target"; then
+        rm -f -- "$temporary"
+        _fail "could not restore $target"
+    fi
+}
+
+_checkpoint_restore() {
+    local file
+    [[ -f "$state/checkpoint/ready" ]] || _fail "missing boot checkpoint"
+    for file in "$state/checkpoint"/initrd.img-*; do
+        [[ -f "$file" ]] || _fail "missing initramfs checkpoint"
+        _checkpoint_restore_file "$file" "/boot/${file##*/}"
+    done
+    _checkpoint_restore_file "$state/checkpoint/grub.cfg" /boot/grub/grub.cfg
+    sync
+}

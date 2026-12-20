@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply Bootscreen theme
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+Environment=PATH=/usr/sbin:/usr/bin:/sbin:/bin
+Environment=LC_ALL=C
+ExecStart=/usr/bin/systemd-inhibit --what=shutdown:sleep --mode=block --who=bootscreen --why="Updating boot appearance" /usr/local/bin/bootscreen apply

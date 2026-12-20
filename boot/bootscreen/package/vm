@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+iso="${1:-}"
+directory="${XDG_DATA_HOME:-$HOME/.local/share}/osyx/bootscreen/vm"
+disk="$directory/debian.qcow2"
+vars="$directory/OVMF_VARS.fd"
+code=/usr/share/OVMF/OVMF_CODE_4M.fd
+
+for command in qemu-system-x86_64 qemu-img; do
+    command -v "$command" >/dev/null || { echo "bootscreen: missing $command" >&2; exit 1; }
+done
+[[ -f "$code" ]] || { echo 'bootscreen: install OVMF firmware' >&2; exit 1; }
+if [[ -n "$iso" && ! -f "$iso" ]]; then
+    echo "bootscreen: ISO not found: $iso" >&2
+    exit 1
+fi
+if [[ ! -f "$disk" && -z "$iso" ]]; then
+    echo 'First run: just vm /path/to/debian-amd64-netinst.iso' >&2
+    exit 1
+fi
+mkdir -p "$directory"
+if [[ ! -f "$vars" ]]; then
+    cp /usr/share/OVMF/OVMF_VARS_4M.fd "$vars"
+fi
+if [[ ! -f "$disk" ]]; then
+    qemu-img create -f qcow2 "$disk" 24G
+fi
+
+accel=tcg
+[[ ! -r /dev/kvm || ! -w /dev/kvm ]] || accel=kvm
+args=(
+    -machine "q35,accel=$accel" -m 4096 -smp 4
+    -drive "if=pflash,format=raw,readonly=on,file=$code"
+    -drive "if=pflash,format=raw,file=$vars"
+    -drive "if=virtio,format=qcow2,file=$disk"
+    -nic user -display gtk
+)
+if [[ -n "$iso" ]]; then
+    args+=(-cdrom "$iso" -boot "once=d,menu=off")
+else
+    echo "bootscreen: booting the Debian guest disk; use just vm-menu to view Bootscreen without Linux."
+    args+=(-boot menu=off)
+fi
+exec qemu-system-x86_64 "${args[@]}"

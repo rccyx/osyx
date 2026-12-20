@@ -1,0 +1,263 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 022
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+state=/var/lib/bootscreen
+menu=/boot/efi/EFI/bootscreen
+splash=/usr/share/plymouth/themes/bootscreen
+share=/usr/local/share/bootscreen
+logo="$root/../../brand/png/white/icon-512.png"
+binary=/usr/local/bin/bootscreen
+grub=/etc/default/grub.d/99-bootscreen.cfg
+plymouth=/etc/plymouth/plymouthd.conf
+socket=/etc/systemd/system/bootscreen-sync.socket
+service=/etc/systemd/system/bootscreen-sync@.service
+nvram=grub2/update_nvram
+initramfs_hook=/etc/initramfs/post-update.d/bootscreen
+kernel_hook=/etc/kernel/postrm.d/zz-bootscreen
+
+_fail() {
+    printf 'bootscreen: %s\n' "$*" >&2
+    exit 1
+}
+
+source "$root/package/efi"
+source "$root/package/checkpoint"
+
+_owner() {
+    [[ "$EUID" == 0 && "${SUDO_UID:-0}" =~ ^[1-9][0-9]*$ ]] || _fail "run package commands as your OSYX user"
+    [[ "$(id -u "$SUDO_USER")" == "$SUDO_UID" ]] || _fail "unexpected installation user"
+}
+
+_installed_partition() {
+    _efi_partition
+    [[ "$(cat "$state/esp-uuid")" == "$esp_uuid" ]] || _fail "unexpected EFI partition"
+}
+
+_write_menu() {
+    local options
+    options="$(tr ' ' '\n' < /proc/cmdline | grep -v -e '^BOOT_IMAGE=' -e '^initrd=' -e '^$' | paste -sd ' ')"
+    [[ " $options " == *" quiet "* ]] || options+=" quiet"
+    [[ " $options " == *" splash "* ]] || options+=" splash"
+    [[ " $options " == *" vt.global_cursor_default="* ]] || options+=" vt.global_cursor_default=0"
+    [[ "$options" != *[\"\#\|\&\\]* ]] || _fail "unsupported kernel command line: $options"
+    sed -e "s|@OPTIONS@|$options|" "$root/themes/refind/refind.conf" > "$menu/refind.conf"
+}
+
+_hold_order() {
+    # A GRUB upgrade runs grub-install, which would move Debian back in front.
+    debconf-show "$grub_package" 2>/dev/null | sed -n "s|^[* ] $nvram: ||p" > "$state/update-nvram"
+    printf '%s %s boolean false\n' "$grub_package" "$nvram" | debconf-set-selections
+}
+
+_release_order() {
+    local previous
+    [[ -f "$state/update-nvram" ]] || return 0
+    previous="$(cat "$state/update-nvram")"
+    if [[ "$previous" == true || "$previous" == false ]]; then
+        printf '%s %s boolean %s\n' "$grub_package" "$nvram" "$previous" | debconf-set-selections
+    fi
+}
+
+_restore_config() {
+    _release_order
+    if [[ -f "$state/plymouthd.conf" ]]; then
+        _checkpoint_restore_file "$state/plymouthd.conf" "$plymouth"
+    elif [[ -f "$state/plymouth-absent" ]]; then
+        rm -f -- "$plymouth"
+    else
+        _fail "missing Plymouth backup"
+    fi
+    rm -f -- "$grub"
+}
+
+_select_theme() {
+    local input=/dev/null temporary
+    [[ ! -f "$plymouth" ]] || input="$plymouth"
+    temporary="$(mktemp "${plymouth}.bootscreen-XXXXXX")"
+    # Keep the existing default.plymouth symlink and every unrelated setting.
+    if ! awk '
+        /^[[:space:]]*\[/ {
+            daemon = ($0 ~ /^[[:space:]]*\[Daemon\][[:space:]]*$/)
+            print
+            if (daemon && !seen++) print "Theme=bootscreen"
+            next
+        }
+        /^[[:space:]]*Theme[[:space:]]*=/ && daemon { next }
+        { print }
+        END { if (!seen) { print "[Daemon]"; print "Theme=bootscreen" } }
+    ' "$input" > "$temporary" || ! chmod 0644 "$temporary" || ! mv -fT "$temporary" "$plymouth"; then
+        rm -f -- "$temporary"
+        _fail "could not set Plymouth theme"
+    fi
+    [[ "$(plymouth-set-default-theme)" == bootscreen ]] || _fail "Plymouth did not select Bootscreen"
+}
+
+_rebuild() {
+    update-grub && grub-script-check /boot/grub/grub.cfg && update-initramfs -u -k all
+}
+
+_disable_socket() {
+    if [[ -f "$socket" ]]; then
+        systemctl disable --now bootscreen-sync.socket
+    fi
+}
+
+_cleanup() {
+    rm -f -- "$socket" "$service" "$binary" "$initramfs_hook" "$kernel_hook"
+    systemctl daemon-reload
+    rm -rf -- "$menu" "$splash" "$share" "$state"
+    sync
+}
+
+_rollback() {
+    local failed=$?
+    trap - EXIT
+    if (( failed != 0 )); then
+        printf 'bootscreen: installation failed, restoring previous boot configuration\n' >&2
+        set +e
+        (
+            set -e
+            _installed_partition
+            _efi_remove
+            _disable_socket
+            _restore_config
+            _checkpoint_restore
+            _cleanup
+        )
+        if (( $? != 0 )); then
+            printf 'bootscreen: rollback failed. Preserve %s and do not reboot until recovered.\n' "$state" >&2
+        fi
+    fi
+    exit "$failed"
+}
+
+_preflight() {
+    local name path secure
+    for name in dpkg efibootmgr mokutil findmnt lsblk update-grub grub-script-check update-initramfs plymouth-set-default-theme systemctl debconf-show debconf-set-selections; do
+        command -v "$name" >/dev/null || _fail "missing $name"
+    done
+    [[ -f "$logo" ]] || _fail "missing $logo"
+    _efi_partition
+    if secure="$(mokutil --sb-state 2>&1)"; then
+        grep -Fxq 'SecureBoot disabled' <<< "$secure" || _fail "unsigned rEFInd requires Secure Boot already disabled"
+    else
+        [[ "$secure" == "This system doesn't support Secure Boot" &&
+            ! -e /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c &&
+            ! -e /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c ]] ||
+            _fail "cannot read Secure Boot state"
+    fi
+    _efi_fallback || _fail "active Debian fallback required"
+    [[ -e /vmlinuz && -e /initrd.img ]] || _fail "missing /vmlinuz or /initrd.img"
+    [[ -z "$(_efi_field BootNext)" && -z "$(_efi_ids)" ]] || _fail "existing EFI entry or pending one-time boot"
+    for path in "$state" "$menu" "$splash" "$share" "$binary" "$grub" "$socket" "$service" "$initramfs_hook" "$kernel_hook"; do
+        [[ ! -e "$path" && ! -L "$path" ]] || _fail "existing path: $path"
+    done
+    [[ -d "${grub%/*}" && -d "${plymouth%/*}" && ! -L "$plymouth" ]] || _fail "unsupported boot configuration layout"
+    [[ -f /boot/grub/grub.cfg && ! -L /boot/grub/grub.cfg ]] || _fail "missing regular GRUB configuration"
+    grub-script-check /boot/grub/grub.cfg
+    for path in /boot/initrd.img-*; do
+        [[ -f "$path" && ! -L "$path" && -f "/boot/vmlinuz-${path##*/initrd.img-}" ]] || _fail "missing kernel or initramfs: $path"
+    done
+    systemctl is-active --quiet systemd-logind.service || _fail "systemd-logind must be running"
+}
+
+_prepare() {
+    mkdir -m 0700 "$state"
+    trap 'rm -rf -- "$state"' EXIT
+    printf '%s\n' "$SUDO_UID" > "$state/owner-uid"
+    printf '%s\n' "$esp_uuid" > "$state/esp-uuid"
+    if [[ -f "$plymouth" ]]; then
+        cp -a "$plymouth" "$state/plymouthd.conf"
+    else
+        touch "$state/plymouth-absent"
+    fi
+    _checkpoint_create
+}
+
+_install() {
+    local stage="$1"
+    _preflight
+    [[ -f "$stage/refind_$efi_arch.efi" ]] || _fail "missing rEFInd for $efi_arch"
+    # No boot files are changed until the checkpoint is complete.
+    _prepare
+    trap _rollback EXIT
+    mkdir -p "$menu/icons" "$splash" "$share/assets/icons" "$share/themes" "${initramfs_hook%/*}" "${kernel_hook%/*}"
+    install -m 0755 "$root/build/release/bootscreen" "$binary"
+    install -m 0644 "$root/assets/icons/"*.png "$share/assets/icons/"
+    install -m 0644 "$logo" "$share/assets/icons/osyx.png"
+    cp -r "$root/themes/preview" "$share/themes/"
+    cp "$stage/refind_$efi_arch.efi" "$menu/"
+    install -m 0755 "$root/package/kernel" "$initramfs_hook"
+    install -m 0755 "$root/package/kernel" "$kernel_hook"
+    _write_menu
+    install -m 0644 "$root/themes/plymouth/"* "$splash/"
+    "$binary" initial "$stage"
+    install -m 0644 "$root/package/grub.cfg" "$grub"
+    _select_theme
+    _rebuild
+    install -m 0644 "$root/systemd/bootscreen-sync.socket" "$socket"
+    sed -i "/^SocketMode=/a SocketUser=$SUDO_UID" "$socket"
+    install -m 0644 "$root/systemd/bootscreen-sync@.service" "$service"
+    systemctl daemon-reload
+    systemctl enable --now bootscreen-sync.socket
+    _hold_order
+    _efi_register
+    touch "$state/installed"
+    sync
+    trap - EXIT
+    rm -rf -- "$state/checkpoint"
+    printf 'bootscreen: installed. Reboot and the menu shows up on every boot.\n'
+}
+
+_uninstall() {
+    _installed_partition
+    _efi_fallback || _fail "Debian fallback missing"
+    [[ -f "$state/installed" && ! -d "$state/checkpoint" ]] || _fail "incomplete transaction; preserve $state and recover before rebooting"
+    _checkpoint_create
+    cp -a "$plymouth" "$state/checkpoint/active-plymouth.conf"
+    cp -a "$grub" "$state/checkpoint/active-grub.cfg"
+    _disable_socket
+    if ! (_restore_config && _rebuild); then
+        printf 'bootscreen: uninstall failed; restoring previous boot files\n' >&2
+        _checkpoint_restore
+        "$initramfs_hook"
+        _checkpoint_restore_file "$state/checkpoint/active-plymouth.conf" "$plymouth"
+        _checkpoint_restore_file "$state/checkpoint/active-grub.cfg" "$grub"
+        systemctl enable --now bootscreen-sync.socket
+        rm -rf -- "$state/checkpoint"
+        _fail "boot files restored; deployment retained. Retry uninstall before rebooting"
+    fi
+    _efi_remove
+    _cleanup
+    echo 'bootscreen: removed'
+}
+
+_owner
+exec 9> /run/bootscreen.lock
+flock -x 9
+case "${1:-}" in
+    check)
+        _preflight
+        echo 'bootscreen: preflight passed; no boot configuration changed'
+        ;;
+    install)
+        [[ $# == 2 ]] || _fail "missing staging directory"
+        _install "$2"
+        ;;
+    uninstall)
+        if [[ ! -e "$state" ]]; then
+            echo 'bootscreen: already absent'
+            exit 0
+        fi
+        [[ "$(cat "$state/owner-uid")" == "$SUDO_UID" ]] || _fail "different installation owner"
+        _uninstall
+        ;;
+    status)
+        efibootmgr -v
+        systemctl is-active bootscreen-sync.socket || :
+        ;;
+    *) _fail "unknown operation" ;;
+esac

@@ -1,0 +1,12 @@
+[Unit]
+Description=Bootscreen theme update socket
+
+[Socket]
+ListenStream=/run/bootscreen.sock
+Accept=yes
+SocketMode=0600
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

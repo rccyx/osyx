@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+stage="$1"
+archive="$stage/refind.zip"
+version=0.14.2
+checksum=410c7828c4fec2f2179bd956073522415831d27c00416381b8f71153c190a311
+
+# the gnu-efi build fails to clear the tool list on some firmware
+curl --fail --location --proto '=https' --proto-redir '=https' \
+    --output "$archive" \
+    "https://downloads.sourceforge.net/project/refind/$version/refind-bin-$version.zip"
+printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+# package/boot picks the build matching the firmware
+for arch in x64 ia32 aa64; do
+    unzip -p "$archive" "refind-bin-$version/refind/refind_$arch.efi" > "$stage/refind_$arch.efi"
+    [[ -s "$stage/refind_$arch.efi" ]]
+done

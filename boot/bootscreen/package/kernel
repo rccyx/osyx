@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+# rEFInd loads the kernel from the ESP, so it never needs a filesystem driver.
+# installed as an initramfs post-update hook and a kernel postrm hook, which
+# covers every time Debian moves /vmlinuz or /initrd.img
+menu=/boot/efi/EFI/bootscreen
+[ -d "$menu" ] || exit 0
+for name in vmlinuz initrd.img; do
+    source="$(readlink -f "/$name")"
+    [ -f "$source" ] || exit 0
+    if ! cmp -s "$source" "$menu/$name"; then
+        cp "$source" "$menu/.$name.new"
+        mv -f "$menu/.$name.new" "$menu/$name"
+    fi
+done
+sync

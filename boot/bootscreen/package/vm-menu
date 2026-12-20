@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+(( $# == 0 )) || { echo "usage: package/vm-menu" >&2; exit 1; }
+code=/usr/share/OVMF/OVMF_CODE_4M.fd
+vars=/usr/share/OVMF/OVMF_VARS_4M.fd
+
+for command in qemu-system-x86_64 apt apt-cache dpkg-deb; do
+    command -v "$command" >/dev/null || { echo "bootscreen: missing $command" >&2; exit 1; }
+done
+[[ -r "$code" && -r "$vars" ]] || { echo 'bootscreen: OVMF firmware is required' >&2; exit 1; }
+[[ -x "$root/build/release/bootscreen" ]] || { echo 'bootscreen: build the renderer first' >&2; exit 1; }
+
+stage="$(mktemp -d)"
+trap 'rm -rf -- "$stage"' EXIT
+mkdir -p "$stage/esp/EFI/BOOT" "$stage/esp/EFI/debian"
+
+"$root/build/release/bootscreen" render "$stage/art"
+
+"$root/package/refind" "$stage"
+menu="$stage/esp/EFI/BOOT"
+cp -r "$stage/art/refind/." "$menu/"
+cp "$stage/refind_x64.efi" "$menu/BOOTX64.EFI"
+
+# the menu uses a real grub executable, but no installed linux root filesystem
+grub=/usr/lib/grub/x86_64-efi/monolithic/grubx64.efi
+if [[ ! -r "$grub" ]]; then
+    version="$(LC_ALL=C apt-cache policy grub-efi-amd64-unsigned | awk '/Candidate:/ {print $2}')"
+    [[ -n "$version" && "$version" != '(none)' ]] || { echo 'bootscreen: no Debian GRUB package candidate' >&2; exit 1; }
+    (
+        cd "$stage"
+        apt download "grub-efi-amd64-unsigned=$version"
+        dpkg-deb -x grub-efi-amd64-unsigned_*.deb grub
+    )
+    grub="$stage/grub/usr/lib/grub/x86_64-efi/monolithic/grubx64.efi"
+fi
+cp "$grub" "$stage/esp/EFI/debian/grubx64.efi"
+
+# keep the menu visible for inspection in this vm
+sed -e 's/^timeout .*/timeout 0/' -e 's/^use_nvram .*/use_nvram true/' \
+    -e 's|icon /EFI/bootscreen/|icon /EFI/BOOT/|' \
+    -e '/^    initrd /d' -e '/^    options /d' \
+    -e 's|^    loader /EFI/bootscreen/vmlinuz$|    loader /EFI/debian/grubx64.efi|' \
+    "$root/themes/refind/refind.conf" > "$menu/refind.conf"
+cp "$vars" "$stage/OVMF_VARS.fd"
+
+accel=tcg
+[[ ! -r /dev/kvm || ! -w /dev/kvm ]] || accel=kvm
+echo 'bootscreen: opening the real rEFInd menu. Use the arrow keys and Enter.'
+echo 'bootscreen: this VM has no Linux installation.'
+qemu-system-x86_64 \
+    -machine "q35,accel=$accel" -m 1024 -smp 2 -vga std \
+    -drive "if=pflash,format=raw,readonly=on,file=$code" \
+    -drive "if=pflash,format=raw,file=$stage/OVMF_VARS.fd" \
+    -drive "if=none,id=bootscreen,format=raw,readonly=on,file=fat:$stage/esp" \
+    -device virtio-blk-pci,drive=bootscreen,bootindex=1 \
+    -device qemu-xhci \
+    -device usb-tablet \
+    -nic none \
+    -display sdl,grab-mod=rctrl

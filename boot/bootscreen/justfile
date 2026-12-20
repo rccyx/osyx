@@ -1,0 +1,60 @@
+set positional-arguments
+
+alias b := build
+alias i := install
+alias u := uninstall
+alias p := preview
+
+sources := "src tests"
+
+default:
+    @just --list
+
+build:
+    cmake --preset release
+    cmake --build --preset release
+
+t:
+    cmake --preset test
+    cmake --build --preset test
+    ctest --preset test
+
+s:
+    for preset in asan ubsan; do cmake --preset $preset && cmake --build --preset $preset && ctest --preset $preset; done
+
+setup:
+    sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build zlib1g-dev clang-format-21 clang-tidy-21
+
+f:
+    find {{sources}} -name '*.[ch]' -exec clang-format -i {} +
+
+fc:
+    find {{sources}} -name '*.[ch]' -exec clang-format --dry-run --Werror {} +
+
+l:
+    cmake --preset test
+    find src -name '*.c' -exec clang-tidy -p build/test --quiet {} +
+
+preview: build
+    build/release/bootscreen preview
+
+check:
+    sudo package/boot check
+
+install: build
+    package/install
+
+status:
+    sudo package/boot status
+
+sync:
+    bootscreen sync
+
+uninstall:
+    package/uninstall
+
+vm iso="":
+    package/vm "$1"
+
+vm-menu: build
+    package/vm-menu

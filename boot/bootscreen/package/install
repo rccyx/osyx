@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ $EUID != 0 ]] || { echo 'bootscreen: run as your regular user' >&2; exit 1; }
+
+if [[ -e /usr/local/bin/bootscreen ]]; then
+    echo 'bootscreen: already installed. Theme changes go through bootscreen sync.'
+    exit 0
+fi
+stage="$(mktemp -d)"
+trap 'rm -rf -- "$stage"' EXIT
+
+"$root/build/release/bootscreen" render "$stage"
+"$root/package/refind" "$stage"
+sudo systemd-inhibit --what=shutdown:sleep --mode=block --who=bootscreen --why="Installing boot themes" "$root/package/boot" install "$stage"

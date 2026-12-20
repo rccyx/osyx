@@ -1,0 +1,19 @@
+# DeprecatedOrUnsafeBufferHandling asks for Annex K _s functions, which glibc
+# doesn't ship
+Checks: >
+  -*,
+  clang-analyzer-*,
+  misc-include-cleaner,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-semicolon,
+  bugprone-misplaced-widening-cast,
+  bugprone-infinite-loop,
+  portability-*,
+  -portability-restrict-system-includes,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(^|/)(src|tests|common)/.*'
+FormatStyle: file
+CheckOptions:
+  misc-include-cleaner.UnusedIncludes: 'true'
+  misc-include-cleaner.MissingIncludes: 'false'

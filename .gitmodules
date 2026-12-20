@@ -38,10 +38,6 @@
     path = packages/visyx
   	url = https://github.com/rccyx/visyx.git
 
-[submodule "bootyx"]
-    path = packages/bootyx
-  	url = https://github.com/rccyx/bootyx.git
-
 [submodule "cognition"]
     path = packages/cognition
   	url = https://github.com/rccyx/cognition.git

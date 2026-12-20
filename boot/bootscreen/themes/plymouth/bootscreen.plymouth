@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Bootscreen
+Description=OSYX wallpaper-driven boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bootscreen
+ScriptFile=/usr/share/plymouth/themes/bootscreen/bootscreen.script

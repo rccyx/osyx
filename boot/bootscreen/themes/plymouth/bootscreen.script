@@ -1,0 +1,103 @@
+// plymouth owns keyboard input during disk unlock
+Window.SetBackgroundTopColor(0.039, 0.055, 0.078);
+Window.SetBackgroundBottomColor(0.039, 0.055, 0.078);
+background = Image("background.png");
+back = Sprite(background);
+back.SetZ(-100);
+for (i = 0; i < 60; i++) {
+    frames[i] = Image("spinner-" + i + ".png");
+}
+spin = Sprite(frames[0]);
+spin.SetZ(1);
+prompt = Sprite();
+answer = Sprite();
+message = Sprite();
+prompt.SetZ(10);
+answer.SetZ(10);
+message.SetZ(10);
+mode = 0;
+frame = 0;
+last_w = 0;
+last_h = 0;
+fun center(sprite, image, y) {
+    sprite.SetImage(image);
+    sprite.SetX(Window.GetX() + (Window.GetWidth() - image.GetWidth()) / 2);
+    sprite.SetY(Window.GetY() + y);
+}
+fun layout() {
+    w = Window.GetWidth();
+    h = Window.GetHeight();
+    if (w != global.last_w || h != global.last_h) {
+        scale = w / background.GetWidth();
+        if (h / background.GetHeight() > scale) {
+            scale = h / background.GetHeight();
+        }
+        img = background.Scale(Math.Int(background.GetWidth() * scale), Math.Int(background.GetHeight() * scale));
+        center(back, img, (h - img.GetHeight()) / 2);
+        global.last_w = w;
+        global.last_h = h;
+    }
+    spin.SetX(Window.GetX() + (w - frames[0].GetWidth()) / 2);
+    spin.SetY(Window.GetY() + (h - frames[0].GetHeight()) / 2);
+}
+fun refresh() {
+    layout();
+    if (global.mode == 0) {
+        spin.SetImage(frames[Math.Int(global.frame / 2) % 60]);
+        global.frame = (global.frame + 1) % 120;
+    }
+}
+fun show_prompt(text, entry) {
+    global.mode = 1;
+    spin.SetOpacity(0);
+    p = Image.Text(text, 1, 1, 1);
+    a = Image.Text(entry, 1, 1, 1);
+    center(prompt, p, Window.GetHeight() / 2 - p.GetHeight() - 18);
+    center(answer, a, Window.GetHeight() / 2 + 12);
+    prompt.SetOpacity(1);
+    answer.SetOpacity(1);
+}
+fun password(text, count) {
+    if (text == "") {
+        text = "Enter password";
+    }
+    dots = "";
+    for (i = 0; i < count && i < 48; i++) {
+        dots += "*";
+    }
+    if (count > 48) {
+        dots += "+";
+    }
+    if (dots == "") {
+        dots = " ";
+    }
+    show_prompt(text, dots);
+}
+fun question(text, entry) {
+    if (entry == "") {
+        entry = " ";
+    }
+    show_prompt(text, entry);
+}
+fun normal() {
+    global.mode = 0;
+    prompt.SetOpacity(0);
+    answer.SetOpacity(0);
+    spin.SetOpacity(1);
+}
+fun show_message(text) {
+    img = Image.Text(text, 1, 1, 1);
+    center(message, img, Window.GetHeight() * 0.82);
+    message.SetOpacity(1);
+}
+fun hide_message(text) {
+    message.SetOpacity(0);
+}
+normal();
+message.SetOpacity(0);
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayQuestionFunction(question);
+Plymouth.SetDisplayNormalFunction(normal);
+Plymouth.SetMessageFunction(show_message);
+Plymouth.SetHideMessageFunction(hide_message);

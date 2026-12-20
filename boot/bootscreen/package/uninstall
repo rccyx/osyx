@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+sudo systemd-inhibit --what=shutdown:sleep --mode=block --who=bootscreen --why="Restoring boot themes" "$root/package/boot" uninstall
