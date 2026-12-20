@@ -2,7 +2,7 @@ FROM debian:trixie
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        dbus git sudo systemd-sysv \
+        dbus git libpam-systemd sudo systemd-sysv \
     && useradd --create-home --uid 1000 --shell /bin/bash smoke \
     && echo 'smoke ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/smoke \
     && chmod 0440 /etc/sudoers.d/smoke \

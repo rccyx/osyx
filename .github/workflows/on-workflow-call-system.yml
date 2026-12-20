@@ -54,7 +54,10 @@ jobs:
           .github/scripts/trixie . sudo apt-get update
           # lingering gives smoke a user manager, which just i and just u drive
           docker exec trixie loginctl enable-linger smoke
-          docker exec trixie timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
+          docker exec trixie timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done' || {
+            docker exec trixie systemctl status --no-pager user@1000.service
+            exit 1
+          }
 
       - name: just setup
         run: .github/scripts/trixie "$COMPONENT" env CC=gcc just setup

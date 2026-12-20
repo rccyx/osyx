@@ -18,6 +18,8 @@ runs:
       run: |
         docker run -d --name trixie --privileged --cgroupns=private \
           --tmpfs /run --tmpfs /run/lock osyx-trixie
+        # systemctl only waits once systemd's socket exists, so wait for that first
+        docker exec trixie timeout 90 sh -c 'until test -S /run/systemd/private; do sleep 1; done'
         # a bare container always has a unit or two that can't start, so degraded counts as up
         docker exec trixie timeout 90 systemctl is-system-running --wait ||
           test "$(docker exec trixie systemctl is-system-running)" = degraded
