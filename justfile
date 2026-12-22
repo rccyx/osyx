@@ -17,7 +17,11 @@ python_quality := "internals/python-quality/quality.py"
 @test-python:
     {{uv_run}} python {{python_quality}} test
 
-# discover shell scripts across the repository, including extensionless executables
+# every language, configs don't count
+@lint-lines:
+    python3 internals/line_limits.py
+
+# plenty of the shell scripts have no extension
 lint-shell:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -63,7 +67,6 @@ lint-shell:
         exit "$status"
     }
 
-# discover all Lua files across the repository
 lint-lua:
     #!/usr/bin/env bash
     set -euo pipefail
