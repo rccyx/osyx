@@ -1,0 +1,7 @@
+build-essential  # the compiler
+cmake  # sets up the build
+ninja-build  # runs it
+pkgconf  # finds the libraries
+git  # downloads what's in packages.git
+ca-certificates  # certificates for https
+libtomlplusplus-dev  # reads the config files
