@@ -3,31 +3,24 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Mapping, Sequence
-from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
 from typing import Optional, cast
 
 from rich.console import Console as RichConsole
-from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 from rich.theme import Theme as RichTheme
 
-from .progress import Progress, Task
 from .theme import Theme, ThemeFile, theme_path
 
-__all__ = ["Console", "Row", "State", "console"]
+__all__ = ["Row", "State", "console"]
 
 
 class State(StrEnum):
-    AVAILABLE = "available"
     CACHED = "cached"
     PENDING = "pending"
-    REMOVE = "remove"
     UNCHANGED = "unchanged"
-    UPDATE = "update"
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,12 +36,9 @@ class RowStyle:
 
 
 _ROW_STYLES: Mapping[State, RowStyle] = {
-    State.AVAILABLE: RowStyle("✓", "success"),
     State.CACHED: RowStyle("✓", "success"),
     State.PENDING: RowStyle("+", "accent"),
-    State.REMOVE: RowStyle("-", "warning"),
     State.UNCHANGED: RowStyle("·", "muted"),
-    State.UPDATE: RowStyle("↑", "accent"),
 }
 
 
@@ -70,26 +60,20 @@ def _rich_theme(theme: Theme) -> RichTheme:
             "error": theme.error,
             "warning": theme.warning,
             "muted": theme.muted,
-            "progress.elapsed": theme.muted,
         }
     )
 
 
 class Console:
-    def __init__(self, home: Optional[Path] = None, *, plain: bool = False) -> None:
+    def __init__(self) -> None:
+        self._theme_file = ThemeFile(theme_path())
+        # a fresh machine has no theme until the home block copies one
         self._rich = (
-            None
-            if plain or not _interactive()
-            else RichConsole(stderr=True, markup=False, emoji=False, highlight=False)
+            RichConsole(stderr=True, markup=False, emoji=False, highlight=False)
+            if _interactive() and self._theme_file.path.is_file()
+            else None
         )
-        self._theme_file = ThemeFile(theme_path(home))
         self._theme: Optional[Theme] = None
-
-    def plain_without_theme(self) -> None:
-        if self._rich is None or self._theme_file.path.exists():
-            return
-        self._rich = None
-        self.warning(f"no TUI theme at {self._theme_file.path}, using plain output")
 
     def heading(self, title: str) -> None:
         self._write(title, "heading")
@@ -117,60 +101,6 @@ class Console:
         for name, rows in sections.items():
             self.section(name)
             self._rows(rows)
-
-    def counts(self, title: str, counts: Mapping[str, int]) -> None:
-        if self._rich is None:
-            self.section(title)
-            for name, count in counts.items():
-                self.info(f"  {name}: {count}")
-            return
-
-        self._refresh()
-        table = Table(title=title, box=None, title_style="heading")
-        table.add_column("Manager", header_style="heading", style="foreground")
-        table.add_column(
-            "Count", header_style="heading", justify="right", style="foreground"
-        )
-        for name, count in counts.items():
-            table.add_row(name, str(count))
-        self._rich.print(table)
-
-    def summary(self, message: str) -> None:
-        if self._rich is not None:
-            self._refresh()
-            self._rich.print(Rule(style="muted"))
-        self._write(message, "heading")
-
-    def status(self, title: str) -> AbstractContextManager[Progress]:
-        return self.progress(title, total=None)
-
-    def progress(
-        self, title: str, total: Optional[int]
-    ) -> AbstractContextManager[Progress]:
-        if self._rich is not None:
-            self._refresh()
-        return Progress(Task(title, total), self._rich).run()
-
-    def confirm(self, prompt: str, *, default: bool = False) -> bool:
-        if not cast(bool, sys.stdin.isatty()):
-            return False
-
-        options = "[Y/n]" if default else "[y/N]"
-        while True:
-            self._write(f"{prompt} {options}", "accent")
-            answer = cast(str, sys.stdin.readline())
-            if not answer:
-                return False
-
-            match answer.strip().lower():
-                case "":
-                    return default
-                case "y" | "yes":
-                    return True
-                case "n" | "no":
-                    return False
-                case _:
-                    self.warning("Enter yes or no")
 
     def _write(self, message: str, style: str) -> None:
         if self._rich is None:
