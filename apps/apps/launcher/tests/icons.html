@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launcher icons</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; background: #17191d; color: #eee; font: 14px system-ui, sans-serif; }
+h1 { margin: 0 0 6px; font-size: 24px; }
+p { color: #aaa; }
+main { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+a { display: grid; justify-items: center; gap: 14px; padding: 20px 8px; border: 1px solid #393b40; border-radius: 8px; background: #22242a; color: inherit; text-decoration: none; text-align: center; overflow-wrap: anywhere; }
+img { width: 56px; height: 56px; object-fit: contain; filter: brightness(0) invert(1); }
+a[data-failed] { border-color: #e48a75; }
+a[data-failed] img { visibility: hidden; }
+</style>
+</head>
+<body>
+<h1>Launcher icons</h1>
+<p id="status"></p>
+<main id="icons"></main>
+<script src="../build/icons.js"></script>
+<script>
+const grid = document.getElementById('icons');
+const status = document.getElementById('status');
+let loaded = 0;
+let failed = 0;
+function report() {
+  status.textContent = `${ids.length} SVGs · ${loaded} loaded · ${failed} failed`;
+}
+report();
+for (const id of ids) {
+  const link = document.createElement('a');
+  link.href = `../icons/${id}.svg`;
+  const img = document.createElement('img');
+  img.alt = id;
+  img.onload = () => { loaded++; report(); };
+  img.onerror = () => { failed++; link.dataset.failed = ''; report(); };
+  img.src = link.href;
+  const label = document.createElement('span');
+  label.textContent = `${id}.svg`;
+  link.append(img, label);
+  grid.append(link);
+}
+</script>
+</body>
+</html>
