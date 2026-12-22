@@ -1,0 +1,4 @@
+libpango1.0-dev  # draws the clock and its text
+libfontconfig-dev  # finds the fonts
+libsqlite3-dev  # keeps timers and laps
+libnotify-dev  # tells you when a timer is done
