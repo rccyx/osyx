@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Clock session database for deadline changes
+
+[Path]
+PathModified=%S/osyx/clock/clock.db
+Unit=clock-worker.service
+
+[Install]
+WantedBy=default.target
