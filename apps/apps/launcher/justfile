@@ -1,0 +1,63 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+export PYTHONPATH := "../.."
+
+qmlformat := "/usr/lib/qt6/bin/qmlformat"
+
+alias b := build
+alias r := run
+alias t := test
+alias s := sanitizers
+alias l := lint
+alias f := format
+alias fc := format-check
+alias i := install
+alias id := install-dev
+alias u := uninstall
+
+default:
+    @just --list
+
+build:
+    @python3 -m orch build
+
+run: build
+    @./build/release/launcher
+
+test:
+    @python3 -m orch test
+
+sanitizers:
+    @python3 -m orch sanitizers
+
+lint:
+    @python3 -m orch lint
+
+format:
+    @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
+    @find ui ../../design -name '*.qml' | xargs -n 1 {{qmlformat}} -i
+
+format-check:
+    @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
+    @find ui ../../design -name '*.qml' | while read -r file; do {{qmlformat}} "$file" | diff -u "$file" -; done
+
+install:
+    @python3 -m orch packages
+    @python3 -m orch build
+    @python3 package/install.py
+
+install-dev: install
+    @python3 -m orch dev
+
+uninstall:
+    @python3 package/uninstall.py
+
+clean:
+    rm -rf build
+
+preview-icons: _list-icons
+    @xdg-open tests/icons.html
+
+_list-icons:
+    @mkdir -p build
+    @{ echo 'const ids = ['; basename -s .svg icons/*.svg | sed 's/.*/  "&",/'; echo '];'; } > build/icons.js
