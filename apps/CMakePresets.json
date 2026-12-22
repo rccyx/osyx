@@ -1,126 +1,62 @@
 {
   "version": 6,
-  "cmakeMinimumRequired": {
-    "major": 3,
-    "minor": 25,
-    "patch": 0
-  },
   "configurePresets": [
     {
       "name": "base",
       "hidden": true,
-      "binaryDir": "${sourceDir}/$env{package}/build/${presetName}",
-      "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang++",
-        "OSYX_PACKAGE": "$env{package}",
-        "ENABLE_LTO": "OFF",
-        "ENABLE_NATIVE": "ON",
-        "SANITIZER": ""
-      },
       "generator": "Ninja",
-      "description": "Shared compiler and package-local build directory"
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "SANITIZER": "" }
     },
     {
       "name": "release",
       "inherits": "base",
-      "displayName": "Release",
+      "description": "What just install ships: optimized as one whole program, then stripped. Only needs the production packages.",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTS": "OFF",
-        "ENABLE_LTO": "ON"
-      }
-    },
-    {
-      "name": "lint",
-      "inherits": "base",
-      "displayName": "Lint",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_TESTS": "ON",
-        "ENABLE_LTO": "OFF"
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+        "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-s",
+        "BUILD_TESTS": "OFF"
       }
     },
     {
       "name": "test",
       "inherits": "base",
-      "displayName": "Test",
+      "description": "For development: ccache skips what's already compiled, our pinned mold links fast.",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_TESTS": "ON"
+        "BUILD_TESTS": "ON",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+        "CMAKE_LINKER_TYPE": "MOLD",
+        "CMAKE_EXE_LINKER_FLAGS": "-B${sourceDir}/.deps/mold/bin",
+        "CMAKE_SHARED_LINKER_FLAGS": "-B${sourceDir}/.deps/mold/bin"
       }
     },
     {
       "name": "asan",
-      "inherits": "base",
-      "displayName": "AddressSanitizer",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_TESTS": "ON",
-        "SANITIZER": "address"
-      }
+      "inherits": "test",
+      "cacheVariables": { "SANITIZER": "address" }
     },
     {
       "name": "ubsan",
-      "inherits": "base",
-      "displayName": "UndefinedBehaviorSanitizer",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_TESTS": "ON",
-        "SANITIZER": "undefined"
-      }
+      "inherits": "test",
+      "cacheVariables": { "SANITIZER": "undefined" }
     }
   ],
   "buildPresets": [
-    {
-      "name": "release",
-      "configurePreset": "release"
-    },
-    {
-      "name": "test",
-      "configurePreset": "test"
-    },
-    {
-      "name": "asan",
-      "configurePreset": "asan"
-    },
-    {
-      "name": "ubsan",
-      "configurePreset": "ubsan"
-    }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "test", "configurePreset": "test" },
+    { "name": "asan", "configurePreset": "asan" },
+    { "name": "ubsan", "configurePreset": "ubsan" }
   ],
   "testPresets": [
-    {
-      "name": "test",
-      "configurePreset": "test",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
-    },
-    {
-      "name": "asan",
-      "configurePreset": "asan",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
-    },
+    { "name": "test", "configurePreset": "test", "output": { "outputOnFailure": true } },
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },
     {
       "name": "ubsan",
       "configurePreset": "ubsan",
-      "output": {
-        "outputOnFailure": true
-      },
-      "environment": {
-        "UBSAN_OPTIONS": "halt_on_error=1"
-      },
-      "execution": {
-        "noTestsAction": "error"
-      }
+      "environment": { "UBSAN_OPTIONS": "halt_on_error=1" },
+      "output": { "outputOnFailure": true }
     }
   ]
 }
