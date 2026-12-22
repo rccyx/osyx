@@ -1,0 +1,4 @@
+# name, machine, sha256, url
+# mold 3.0.0, 2026-10-05. Debian 13 has 2.37, which can't link what GCC 16 builds
+mold x86_64 6c90d4a474c7c0409dfb575be03a5345878ac14fdba18de8b40fa58c60121189 https://github.com/rui314/mold/releases/download/v3.0.0/mold-3.0.0-x86_64-linux.tar.gz
+mold aarch64 52c759d3689babaea4c42af2f31062a74ab83e17ffb5a8090232534c67b70577 https://github.com/rui314/mold/releases/download/v3.0.0/mold-3.0.0-aarch64-linux.tar.gz
