@@ -49,7 +49,9 @@ def stage(paths: Destination, directory: Path) -> bool:
 def _install(name: str) -> None:
     paths = destination(name)
     directory = build(name, "release")
-    if paths.unit:
+    # the os installer runs this in a chroot, where nothing can start yet
+    live = Path("/run/systemd/system").is_dir()
+    if paths.unit and live:
         subprocess.run(
             ["systemctl", "--user", "show-environment"],
             stdout=subprocess.DEVNULL,
@@ -58,6 +60,7 @@ def _install(name: str) -> None:
     changed = stage(paths, directory)
     if paths.unit:
         run("systemctl", "--user", "enable", paths.unit.name)
+    if paths.unit and live:
         run("systemctl", "--user", "restart" if changed else "start", paths.unit.name)
     print(f"{name} installed", flush=True)
 
