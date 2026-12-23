@@ -32,7 +32,7 @@ def main(args: list[str]) -> Exit:
         return Exit.USAGE
 
     try:
-        from . import apply, render
+        from . import apply, catalog, hooks, render
     except ModuleNotFoundError as error:
         if error.name != "jinja2":
             raise
@@ -45,6 +45,7 @@ def main(args: list[str]) -> Exit:
         elif args[0] == "init":
             # first theme on a machine, so the user's own config wins
             render.generate_theme(args[1], keep=True)
+            hooks.run_hooks(args[1], catalog.flavors()[args[1]])
         else:
             for theme in args:
                 render.generate_theme(theme)
