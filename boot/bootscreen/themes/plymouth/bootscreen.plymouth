@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Bootscreen
-Description=OSYX wallpaper-driven boot splash
+Description=OSyx wallpaper-driven boot splash
 ModuleName=script
 
 [script]
