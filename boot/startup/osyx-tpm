@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+
+# gives the TPM the disk key again after a BIOS update, a Secure Boot change or
+# a wiped TPM, so the recovery key is only asked for once
+keys=/etc/osyx/boot
+secure=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+
+now="$(cat /sys/class/tpm/tpm0/pcr-sha256/7 <(systemd-analyze srk | sha256sum))"
+[[ ! -f "$keys/tpm" || "$(cat "$keys/tpm")" != "$now" ]] || exit 0
+if [[ "$(od -An -tu1 "$secure" | awk '{ print $NF }')" != 1 ]]; then
+    echo 'osyx-tpm: Secure Boot is off, the TPM keeps its old key'
+    exit 0
+fi
+device="$(awk '!/^#/ && NF { sub("UUID=", "/dev/disk/by-uuid/", $2); print $2; exit }' /etc/crypttab)"
+# in one call it says "already enrolled" after a TPM wipe and does nothing
+systemd-cryptenroll "$device" --wipe-slot=tpm2
+systemd-cryptenroll "$device" --unlock-key-file="$keys/disk.key" --tpm2-device=auto \
+    --tpm2-pcrs=7 --tpm2-public-key="$keys/pcr.pub" --tpm2-public-key-pcrs=11
+printf '%s\n' "$now" > "$keys/tpm"
+echo 'osyx-tpm: the TPM has a new key'
