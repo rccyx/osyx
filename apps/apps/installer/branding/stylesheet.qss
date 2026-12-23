@@ -1,0 +1,6 @@
+#mainApp,
+#mainApp QWidget {
+    background: #141310;
+    color: #fff0f2;
+    font-family: "Plus Jakarta Sans";
+}
