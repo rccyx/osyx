@@ -1,0 +1,75 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+export PYTHONPATH := "../.."
+export CC := "clang"
+export CXX := "clang++"
+export PATH := "/usr/lib/qt6/bin:" + env("PATH")
+export CMAKE_BUILD_PARALLEL_LEVEL := if env("CI", "") == "" { `echo $(( ($(nproc) + 1) / 2 ))` } else { `nproc` }
+
+alias b := build
+alias t := test
+alias s := sanitizers
+alias l := lint
+alias f := format
+alias fc := format-check
+
+calamares := env("XDG_DATA_HOME", env("HOME") + "/.local/share") + "/osyx/installer/deps/calamares/prefix/bin/calamares"
+
+default:
+    @just --list
+
+setup:
+    @python3 -m orch packages
+    @nice -n 19 ./orch/setup
+    @python3 -m orch dev
+
+build:
+    @nice -n 19 python3 -m orch build
+
+app: build
+    @cd build/release/apps/installer/branding/osyx && ln -sfn "$(ls -d themes/* | shuf -n 1)" theme
+    @rm -rf ~/.cache/calamares
+    @QML_DISABLE_DISK_CACHE=1 {{calamares}} -d -c build/release/apps/installer/preview
+
+test:
+    @python3 -m orch test
+
+sanitizers:
+    @python3 -m orch sanitizers
+
+lint: && modules
+    @python3 -m orch lint
+
+format:
+    @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
+    @find ui ../../design -name '*.qml' | xargs -n 1 qmlformat -i
+
+format-check:
+    @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
+    @find ui ../../design -name '*.qml' | while read -r file; do qmlformat "$file" | diff -u "$file" -; done
+
+modules:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    app=$PWD/build/test/apps/installer
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    cp -r config/. "$dir"
+    ln -s "$app/branding" "$dir/branding"
+    ln -s "$app/preview/qml" "$dir/qml"
+    sed -i "s|^modules-search:.*|modules-search: [ local, \"$app/src\" ]|" "$dir/settings.conf"
+    coproc HOME="$dir" XDG_CACHE_HOME="$dir" XDG_CONFIG_HOME="$dir" \
+        QT_QPA_PLATFORM=offscreen QML_DISABLE_DISK_CACHE=1 \
+        timeout 30 {{calamares}} -d -c "$dir" 2>&1
+    calamares=$COPROC_PID
+    log=$(sed -n '/ERROR/p; /failed modules are/q; /Window now visible/{p;q}' <&"${COPROC[0]}")
+    kill "$calamares" 2>/dev/null || true
+    if [[ $log == *"Window now visible"* && $log != *ERROR* ]]; then
+        echo "modules: every install step loads"
+        exit
+    fi
+    printf 'modules: the install sequence does not load\n%s\n' "$log" >&2
+    exit 1
+
+clean:
+    rm -rf build compile_commands.json
