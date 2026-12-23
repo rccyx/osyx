@@ -1,6 +1,3 @@
-# ===================================================================
-# Terminal filters
-# ===================================================================
 COLORTERM ?*
 TERM *color*
 TERM *direct*
@@ -15,10 +12,6 @@ TERM kitty
 TERM foot
 TERM gnome
 TERM wezterm
-
-# ===================================================================
-# Basic file attributes
-# ===================================================================
 
 RESET 0
 
@@ -41,9 +34,6 @@ OTHER_WRITABLE       38;2;{{ dircolors_fg_ansi }};48;2;{{ dircolors_link_ansi }}
 STICKY               38;2;{{ dircolors_fg_ansi }};48;2;{{ dircolors_dir_ansi }}
 EXEC 01;38;2;{{ dircolors_exec_ansi }}
 
-# ===================================================================
-# Archives & compressed
-# ===================================================================
 .7z   01;38;2;{{ dircolors_archive_ansi }}
 .ace  01;38;2;{{ dircolors_archive_ansi }}
 .apk  01;38;2;{{ dircolors_archive_ansi }}
@@ -63,9 +53,6 @@ EXEC 01;38;2;{{ dircolors_exec_ansi }}
 .zip  01;38;2;{{ dircolors_archive_ansi }}
 .zst  01;38;2;{{ dircolors_archive_ansi }}
 
-# ===================================================================
-# Images & video 
-# ===================================================================
 .avif 01;38;2;{{ dircolors_media_ansi }}
 .bmp  01;38;2;{{ dircolors_media_ansi }}
 .gif  01;38;2;{{ dircolors_media_ansi }}
@@ -86,9 +73,6 @@ EXEC 01;38;2;{{ dircolors_exec_ansi }}
 .ogg  00;38;2;{{ dircolors_media_ansi }}
 .opus 00;38;2;{{ dircolors_media_ansi }}
 
-# ===================================================================
-# Documents, configs, code
-# ===================================================================
 .md    00;38;2;{{ dircolors_fg_ansi }}
 .txt   00;38;2;{{ dircolors_fg_ansi }}
 .rst   00;38;2;{{ dircolors_fg_ansi }}
@@ -115,9 +99,6 @@ EXEC 01;38;2;{{ dircolors_exec_ansi }}
 
 .pdf   01;38;2;{{ dircolors_source_ansi }}
 
-# ===================================================================
-# Temp, backups, partials
-# ===================================================================
 *~        00;38;2;{{ dircolors_ignored_ansi }}
 *#        00;38;2;{{ dircolors_ignored_ansi }}
 .bak      00;38;2;{{ dircolors_ignored_ansi }}
