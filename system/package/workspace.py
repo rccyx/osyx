@@ -69,9 +69,6 @@ def sources(scope: str) -> list[Path]:
 def format_sources(scope: str, check: bool) -> None:
     flags = ("--dry-run", "--Werror") if check else ("-i",)
     run("clang-format", *flags, *map(str, sources(scope)))
-    if scope == "all":
-        options = ("--check",) if check else ()
-        run("ruff", "format", *options, "package")
 
 
 def compilation_database(build_directory: Path) -> None:
