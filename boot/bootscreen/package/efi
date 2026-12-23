@@ -90,7 +90,7 @@ _efi_register() {
     [[ "$entry" =~ ^[0-9A-F]{4}$ ]] || _fail "could not identify Bootscreen EFI entry"
     printf '%s\n' "$entry" > "$state/entry"
     grep -E "^Boot${entry}\*" <<< "$efi_table" >/dev/null || _fail "new entry is inactive"
-    # Bootscreen boots first on every power on, Debian GRUB stays right behind it.
+    # bootscreen boots first, Debian's GRUB stays right behind it
     order="$entry$(printf '%s\n' "$efi_order" | tr ',' '\n' | awk -v entry="$entry" '$0 != entry { printf ",%s", $0 }')"
     efibootmgr --bootorder "$order"
     _efi_refresh
