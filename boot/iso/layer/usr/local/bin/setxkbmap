@@ -1,0 +1,19 @@
+#!/bin/sh
+# calamares switches the keyboard with setxkbmap, which only works on x11
+layout='' variant='' options=''
+while [ $# -gt 1 ]; do
+  case $1 in
+    -layout) layout=$2 ;;
+    -variant) variant=$2 ;;
+    -option) options=$2 ;;
+    *) ;;
+  esac
+  shift
+done
+[ -n "$layout" ] || exit 0
+
+# the old variant doesn't exist in the new layout, so it goes first
+swaymsg -q 'input type:keyboard xkb_variant ""'
+swaymsg -q "input type:keyboard xkb_layout '$layout'"
+[ -z "$options" ] || swaymsg -q "input type:keyboard xkb_options '$options'"
+[ -z "$variant" ] || swaymsg -q "input type:keyboard xkb_variant '$variant'"
