@@ -1,36 +1,29 @@
-# Reset all keys to defaults before applying ours
 run-shell '\
   f=$(mktemp) \
   && tmux -f /dev/null -L temp start-server \; list-keys > "$f" \
   && tmux unbind -a \; source-file "$f"'
 
-# Default shell/command
 set -g default-shell /bin/zsh
 set -g default-command /bin/zsh
 
-# Prefix key to Ctrl-a (screen style)
 unbind C-b
 set -g prefix C-a
 bind C-a send-prefix
 
-# Start window/pane numbering at 1
 set -g base-index 1
 setw -g pane-base-index 1
 set -g renumber-windows on
 
-# Window navigation bindings
 unbind n
 unbind p
 bind h previous-window
 bind l next-window
 
-# Pane resizing with Alt + hjkl
 bind -n M-h resize-pane -L 5
 bind -n M-j resize-pane -D 5
 bind -n M-k resize-pane -U 5
 bind -n M-l resize-pane -R 5
 
-# Splitting & new windows
 unbind '"'
 unbind %
 unbind c
@@ -39,33 +32,28 @@ bind | split-window -h -c "#{pane_current_path}"
 bind - split-window -v -p 20 -c "#{pane_current_path}"
 bind c split-window -v -c "#{pane_current_path}" \; send-keys "git commit" Enter
 
-# Pane management
 bind b break-pane -d
 bind-key j command-prompt -p "join pane from: " "join-pane -h -s '%%'"
 
-# Reload config
 bind r source-file ~/.tmux.conf \; display-message "tmux config reloaded!"
 
-# General quality of life
 set -g allow-rename off
 set -g mouse on
 set -g set-clipboard on
 unbind -T copy-mode-vi MouseDragEnd1Pane
 set -sg escape-time 0
 
-# Copy mode (vi-style)
 setw -g mode-keys vi
 bind -T copy-mode-vi v send -X begin-selection
-bind -T copy-mode-vi y send -X copy-pipe-and-cancel "xclip -selection clipboard -in"
+bind -T copy-mode-vi y send -X copy-pipe-and-cancel "wl-copy"
 unbind -T copy-mode-vi Enter
-bind -T copy-mode-vi Enter send -X copy-pipe-and-cancel "xclip -selection clipboard -in"
+bind -T copy-mode-vi Enter send -X copy-pipe-and-cancel "wl-copy"
 unbind -T copy-mode-vi Space
 bind -T copy-mode-vi Space send -X jump-again
 bind -T copy-mode-vi 0 send -X back-to-indentation
-bind y run-shell 'tmux save-buffer - | xclip -selection clipboard -in'
-bind C-y run-shell 'tmux save-buffer - | xclip -selection clipboard -in'
+bind y run-shell 'tmux save-buffer - | wl-copy'
+bind C-y run-shell 'tmux save-buffer - | wl-copy'
 
-# Vim-friendly pane navigation
 is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?(view|[ln]?vim?x?)(diff)?$'"
 bind -n C-h if-shell "$is_vim" 'send-keys C-h' { if -F '#{pane_at_left}' '' 'select-pane -L' }
 bind -n C-j if-shell "$is_vim" 'send-keys C-j' { if -F '#{pane_at_bottom}' '' 'select-pane -D' }
@@ -76,34 +64,25 @@ bind -T copy-mode-vi C-j if -F '#{pane_at_bottom}' '' 'select-pane -D'
 bind -T copy-mode-vi C-k if -F '#{pane_at_top}' '' 'select-pane -U'
 bind -T copy-mode-vi C-l if -F '#{pane_at_right}' '' 'select-pane -R'
 
-# Terminal & colors
 set -g default-terminal "xterm-256color"
 set -as terminal-overrides ",*:Tc"
 
-# ================= TPM auto install =================
 if-shell '[ ! -d ~/.tmux/plugins/tpm ]' \
   'run-shell "git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm"'
 
-# Plugins
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-sensible'
 set -g @plugin 'tmux-plugins/tmux-resurrect'
 set -g @plugin 'tmux-plugins/tmux-continuum'
 set -g @continuum-restore 'on'
 
-# Run TPM
 run-shell '~/.tmux/plugins/tpm/tpm'
-# ===================================================================
 
-# ================= Theme =================
-
-# borders and messages
 set -g pane-border-style         "fg=#{{ tmux_pane_border }}"
 set -g pane-active-border-style  "fg=#{{ tmux_pane_active_border }}"
 set -g message-style             "bg=#{{ tmux_message_bg }},fg=#{{ tmux_message_fg }}"
 set -g message-command-style     "bg=#{{ tmux_message_bg }},fg=#{{ tmux_message_fg }}"
 
-# statusline base
 set -g status on
 set -g status-interval 1
 set -g status-position bottom
@@ -112,13 +91,10 @@ set -g status-left-length 80
 set -g status-right-length 160
 set -g status-style "bg=default,fg=#{{ tmux_pane_active_border }}"
 
-# left bubble: session
 set -g status-left "#[fg=#{{ tmux_pane_active_border }}]#[bg=#{{ tmux_pane_active_border }}]#[fg=#{{ tmux_message_fg }}]#[bold]   #S #[nobold]#[fg=#{{ tmux_pane_active_border }}]#[bg=default] "
 
-# right bubbles: prefix, git branch, host, time
 set -g status-right '#{?client_prefix,#[fg=#{{ tmux_git_bg }}]#[bg=#{{ tmux_git_bg }}]#[fg=#{{ tmux_git_fg }}]#[bold] ⏽ PREFIX #[nobold]#[fg=#{{ tmux_git_bg }}]#[bg=default] ,}#[fg=#{{ tmux_git_bg }}]#[bg=#{{ tmux_git_bg }}]#[fg=#{{ tmux_git_fg }}]  #(cd #{pane_current_path}; git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "-") #[fg=#{{ tmux_git_bg }}]#[bg=default] #[fg=#{{ tmux_host_bg }}]#[bg=#{{ tmux_host_bg }}]#[fg=#{{ tmux_host_fg }}] #H #[fg=#{{ tmux_host_bg }}]#[bg=default] #[fg=#{{ tmux_time_bg }}]#[bg=#{{ tmux_time_bg }}]#[fg=#{{ tmux_time_fg }}] %Y-%m-%d %H:%M #[fg=#{{ tmux_time_bg }}]#[bg=default]'
 
-# window tabs
 set -g window-status-separator ""
 set -g window-status-format         " #[fg=#{{ tmux_host_bg }}]#I #[fg=#{{ tmux_host_fg }}]#W "
 set -g window-status-current-format "#[fg=#{{ tmux_pane_active_border }}]#[bg=#{{ tmux_pane_active_border }}]#[fg=#{{ tmux_message_fg }}]#[bold] #I: #W #[nobold]#[fg=#{{ tmux_pane_active_border }}]#[bg=default]"
