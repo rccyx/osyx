@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# a version is the day of its commit, in UTC, so the same commit always has the same one
+set -euo pipefail
+cd "$(dirname "$0")"
+TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d
