@@ -1,0 +1,31 @@
+[Unit]
+Description=OSyx installer
+After=systemd-user-sessions.service NetworkManager.service
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Type=simple
+WorkingDirectory=/etc/calamares/branding/osyx
+ExecStartPre=/bin/sh -c 'ln -sfn "$$(ls -d themes/* | shuf -n 1)" theme'
+ExecStart=/usr/bin/sway -c /etc/osyx-installer/sway.conf
+Environment=QT_QPA_PLATFORM=wayland
+Environment=QML_DISABLE_DISK_CACHE=1
+Environment=XDG_SESSION_TYPE=wayland
+# qemu draws the cursor of a 3d vm upside down and in the wrong place, sway doesn't
+Environment=WLR_NO_HARDWARE_CURSORS=1
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
