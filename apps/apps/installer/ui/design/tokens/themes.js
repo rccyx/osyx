@@ -1,0 +1,48 @@
+.pragma library
+
+var themes = {
+    cinnabar: {
+        background: "#141310",
+        surface: "#583036",
+        foreground: "#fff0f2",
+        muted: "#d9c5c8",
+        accent: "#ffb9bd",
+        border: "#c76d73",
+        confirm: "#dc8a90",
+        danger: "#ffa3a3",
+        ink: "#18090b",
+    },
+    labradorite: {
+        background: "#0e1415",
+        surface: "#344a55",
+        foreground: "#f0f7fa",
+        muted: "#c5d3db",
+        accent: "#bdddf2",
+        border: "#83a9c2",
+        confirm: "#a4c3d8",
+        danger: "#ffa3a3",
+        ink: "#0e1415",
+    },
+    cellini: {
+        background: "#0b1410",
+        surface: "#7d5034",
+        foreground: "#fff2e7",
+        muted: "#d8c7bb",
+        accent: "#ffc59f",
+        border: "#c28961",
+        confirm: "#c28961",
+        danger: "#ffa3a3",
+        ink: "#0b1410",
+    },
+    amber: {
+        background: "#111109",
+        surface: "#63351b",
+        foreground: "#fff5e7",
+        muted: "#dac8b5",
+        accent: "#ffbc85",
+        border: "#de782f",
+        confirm: "#e08a44",
+        danger: "#ffa3a3",
+        ink: "#111109",
+    },
+};
