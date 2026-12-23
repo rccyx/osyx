@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the disk key in the TPM
+After=systemd-tpm2-setup.service
+
+[Service]
+Type=oneshot
+# cryptenroll would test the new key against it, which only works in early boot
+InaccessiblePaths=-/run/systemd/tpm2-pcr-signature.json
+ExecStart=/usr/local/sbin/osyx-tpm
+
+[Install]
+WantedBy=multi-user.target
