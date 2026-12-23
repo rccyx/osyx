@@ -93,6 +93,16 @@ error = "ffa3a3"
 [ctrlyx]
 gauge = "67b377"
 
+[lookas]
+color = "67b377"
+
 [bootscreen]
 tint = "080c04"
 accent = "67b377"
+
+[plate]
+foreground = "f2fff3"
+accent = "aef5b6"
+muted = "c3d9c7"
+body = "58b86b"
+shade = "244b2c"
