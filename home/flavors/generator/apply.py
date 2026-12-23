@@ -6,8 +6,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Optional
 
-from .catalog import palettes
+from .catalog import flavors, palette
 from .config import CONFIG_DIR, ROOT_DIR, THEME_NAMES_FILE
+from .hooks import run_hooks
 from .palette import load_toml
 from .reload import reload_desktop, signal_shells
 from .render import ThemeError, generate_theme, write_output
@@ -18,9 +19,9 @@ PICKER_CANCELLED = 130
 
 
 def apply_theme(mode: str) -> None:
-    catalog = palettes()
+    catalog = flavors()
     if not catalog:
-        raise ThemeError("no bundled or user palettes found")
+        raise ThemeError("no bundled or user flavors found")
 
     rotate = mode == "rotate"
     if not mode:
@@ -39,6 +40,7 @@ def apply_theme(mode: str) -> None:
         write_output(RELOAD, f"{time.time_ns()}\n")
         signal_shells()
         reload_desktop(theme, background)
+        run_hooks(theme, catalog[theme])
 
 
 def _active() -> str:
@@ -61,8 +63,8 @@ def _choose(catalog: dict[str, Path]) -> Optional[str]:
         home = Path(temporary)
         directory = home / "flavors/palettes"
         directory.mkdir(parents=True)
-        for path in catalog.values():
-            (directory / path.name).symlink_to(path)
+        for name, folder in catalog.items():
+            (directory / f"{name}.toml").symlink_to(palette(folder))
         write_output(home / ".cache/theme.current", f"{_active()}\n")
         return _pick(home)
 
