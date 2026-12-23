@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ORCH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+DEPS=${XDG_DATA_HOME:-$HOME/.local/share}/osyx/installer/deps
+# 3.3.14, 2025-02-20
+CALAMARES=21ea803527735cfaf54fa6059e71d1ef65004864
+# 2026-12-18
+FONTS=https://github.com/rccyx/osyx/releases/download/fonts/fonts.zip
+FONTS_SHA256=1fcef181fca9caf7ce04673699c093ee359426e18e3e87f151a6b047aeae0c52
+
+die() {
+  printf 'installer: %s\n' "$*" >&2
+  exit 1
+}
+
+checkout() {
+  local dir=$1 repo=$2 rev=$3
+  printf 'installer: checking %s at %s\n' "${dir#"$DEPS"/}" "${rev:0:12}"
+  mkdir -p "$dir"
+  [[ -d $dir/.git ]] || git -C "$dir" init -q
+  if [[ $(git -C "$dir" rev-parse HEAD 2>/dev/null) != "$rev" ]]; then
+    git -C "$dir" fetch -q --depth=1 "$repo" "$rev"
+    git -C "$dir" checkout -q --detach "$rev"
+  fi
+  [[ -z $(git -C "$dir" status --porcelain --untracked-files=all) ]] ||
+    die "${dir##*/} has local modifications"
+}
+
+fetch() {
+  local url=$1 hash=$2 target=$3 temp
+  printf 'installer: verifying %s\n' "${target##*/}"
+  if [[ -f $target ]] && sha256sum -c --status <<<"$hash  $target"; then
+    return
+  fi
+  printf 'installer: downloading %s\n' "${target##*/}"
+  temp=$(mktemp "$target.XXXXXX")
+  if ! curl -fsSL --retry 3 --connect-timeout 15 -o "$temp" "$url" ||
+     ! sha256sum -c --status <<<"$hash  $temp"; then
+    rm -f -- "$temp"
+    die "cannot verify $url"
+  fi
+  mv -f -- "$temp" "$target"
+}
+
+calamares() {
+  local prefix=$DEPS/calamares/prefix stamp
+  stamp="$CALAMARES $(cat "$ORCH/calamares" "$ORCH/calamares.patch" |
+    sha256sum | cut -d' ' -f1)"
+  if [[ $(cat "$prefix/.rev" 2>/dev/null) == "$stamp" ]]; then
+    printf 'installer: calamares already built\n'
+    return
+  fi
+  printf 'installer: building calamares\n'
+  "$ORCH/calamares" "$DEPS/calamares/build" "$prefix"
+  printf '%s\n' "$stamp" >"$prefix/.rev"
+}
+
+logger() {
+  # c++23 moves a returned && parameter, so calamares' `return s;` stops
+  # binding to CDebug&. the cast keeps it an lvalue, same behavior
+  sed -i '/operator<<( CDebug&& s/,/^}/ s/return s;/return static_cast< CDebug\& >( s );/' \
+    "$DEPS/calamares/prefix/include/libcalamares/utils/Logger.h"
+}
+
+fonts() {
+  fetch "$FONTS" "$FONTS_SHA256" "$DEPS/fonts.zip"
+  rm -rf -- "$DEPS/fonts"
+  mkdir -p "$DEPS/fonts"
+  unzip -qjo "$DEPS/fonts.zip" 'jakarta/*' \
+    meslo/MesloLGSNerdFont-Regular.ttf -d "$DEPS/fonts"
+}
+
+[[ $# == 0 ]] || die 'usage: ./orch/setup'
+export GIT_TERMINAL_PROMPT=0
+mkdir -p "$DEPS/calamares"
+
+checkout "$DEPS/calamares/source" https://github.com/calamares/calamares.git \
+  "$CALAMARES"
+calamares
+logger
+fonts

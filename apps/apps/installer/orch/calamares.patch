@@ -1,0 +1,143 @@
+diff --git a/src/libcalamaresui/viewpages/QmlViewStep.cpp b/src/libcalamaresui/viewpages/QmlViewStep.cpp
+index 086f8fa..4703031 100644
+--- a/src/libcalamaresui/viewpages/QmlViewStep.cpp
++++ b/src/libcalamaresui/viewpages/QmlViewStep.cpp
+@@ -24,11 +24,7 @@
+ #include <QQmlContext>
+ #include <QQmlEngine>
+ #include <QQuickItem>
+-#if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+ #include <QQuickWidget>
+-#else
+-#include <QQuickWindow>
+-#endif
+ 
+ #include <QVBoxLayout>
+ #include <QWidget>
+@@ -74,14 +70,10 @@ QmlViewStep::QmlViewStep( QObject* parent )
+ {
+     Calamares::registerQmlModels();
+ 
+-#if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+     m_qmlWidget = new QQuickWidget;
+     m_qmlWidget->setResizeMode( QQuickWidget::SizeRootObjectToView );
+     m_qmlWidget->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Expanding );
+     m_qmlEngine = m_qmlWidget->engine();
+-#else
+-    m_qmlEngine = new QQmlEngine( this );
+-#endif
+ 
+     QVBoxLayout* layout = new QVBoxLayout( m_widget );
+     layout->addWidget( m_spinner );
+@@ -192,20 +184,11 @@ QmlViewStep::loadComplete()
+         }
+         else
+         {
+-#if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+             // setContent() is public API, but not documented publicly.
+             // It is marked \internal in the Qt sources, but does exactly
+             // what is needed: sets up visual parent by replacing the root
+             // item, and handling resizes.
+             m_qmlWidget->setContent( QUrl( m_qmlFileName ), m_qmlComponent, m_qmlObject );
+-#else
+-            auto* quick = new QQuickWindow;
+-            auto* root = quick->contentItem();
+-            m_qmlObject->setParentItem( root );
+-            m_qmlObject->bindableWidth().setBinding( [ = ]() { return root->width(); } );
+-            m_qmlObject->bindableHeight().setBinding( [ = ]() { return root->height(); } );
+-            m_qmlWidget = QWidget::createWindowContainer( quick, m_widget );
+-#endif
+             showQml();
+         }
+     }
+diff --git a/src/libcalamaresui/viewpages/QmlViewStep.h b/src/libcalamaresui/viewpages/QmlViewStep.h
+index 0d9f6cf..aae8251 100644
+--- a/src/libcalamaresui/viewpages/QmlViewStep.h
++++ b/src/libcalamaresui/viewpages/QmlViewStep.h
+@@ -112,13 +112,8 @@ private:
+     QWidget* m_widget = nullptr;
+     WaitingWidget* m_spinner = nullptr;
+ 
+-#if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+     QQuickWidget* m_qmlWidget = nullptr;
+-#else
+-    QWidget* m_qmlWidget = nullptr;  // Qt6: container for QQuickWindow
+-#endif
+-
+-    QQmlEngine* m_qmlEngine = nullptr;  // Qt5: points to QuickWidget engine, Qt6: separate engine
++    QQmlEngine* m_qmlEngine = nullptr;
+     QQmlComponent* m_qmlComponent = nullptr;
+     QQuickItem* m_qmlObject = nullptr;
+ };
+diff --git a/src/modules/bootloader/module.desc b/src/modules/bootloader/module.desc
+--- a/src/modules/bootloader/module.desc
++++ b/src/modules/bootloader/module.desc
+@@ -7,4 +7,4 @@ name:       "bootloader"
+ script:     "main.py"
+ # The partition module sets up the EFI firmware type
+ # global key, which is used to decide how to install.
+-requiredModules: [ "partition" ]
++requiredModules: [ "disk" ]
+diff --git a/src/libcalamaresui/viewpages/ExecutionViewStep.cpp b/src/libcalamaresui/viewpages/ExecutionViewStep.cpp
+--- a/src/libcalamaresui/viewpages/ExecutionViewStep.cpp
++++ b/src/libcalamaresui/viewpages/ExecutionViewStep.cpp
+@@ -83,13 +83,8 @@
+ 
+     m_progressBar->setMaximum( 10000 );
+ 
+-    m_tab_widget->addTab( m_slideshow->widget(), "Slideshow" );
+-    m_tab_widget->addTab( m_log_widget, "Log" );
+-    m_tab_widget->tabBar()->hide();
+-
+-    layout->addWidget( m_tab_widget );
++    layout->addWidget( m_slideshow->widget() );
+     Calamares::unmarginLayout( layout );
+-    layout->addLayout( bottomLayout );
+ 
+     bottomLayout->addSpacing( Calamares::defaultFontHeight() / 2 );
+     bottomLayout->addLayout( barLayout );
+@@ -160,6 +155,7 @@
+ void
+ ExecutionViewStep::onActivate()
+ {
++    Calamares::unmarginLayout( m_widget->layout() );
+     m_slideshow->changeSlideShowState( Slideshow::Start );
+ 
+     const auto instanceDescriptors = Calamares::Settings::instance()->moduleInstances();
+diff --git a/src/libcalamaresui/ViewManager.cpp b/src/libcalamaresui/ViewManager.cpp
+--- a/src/libcalamaresui/ViewManager.cpp
++++ b/src/libcalamaresui/ViewManager.cpp
+@@ -151,33 +151,6 @@
+     cError() << "Installation failed:" << message;
+     cDebug() << Logger::SubEntry << "- message:" << message;
+     cDebug() << Logger::SubEntry << "- details:" << Logger::NoQuote << details;
+-
+-    QString heading = Calamares::Settings::instance()->isSetupMode() ? tr( "Setup Failed", "@title" )
+-                                                                     : tr( "Installation Failed", "@title" );
+-
+-    ErrorDialog* errorDialog = new ErrorDialog();
+-    errorDialog->setWindowTitle( tr( "Error", "@title" ) );
+-    errorDialog->setHeading( "<strong>" + heading + "</strong>" );
+-    errorDialog->setInformativeText( message );
+-    errorDialog->setShouldOfferWebPaste( Calamares::Branding::instance()->uploadServer() );
+-    errorDialog->setDetails( details );
+-    errorDialog->show();
+-
+-    cDebug() << "Calamares will quit when the dialog closes.";
+-    connect( errorDialog,
+-             &QDialog::finished,
+-             [ errorDialog ]( int result )
+-             {
+-                 if ( result == QDialog::Accepted && errorDialog->shouldOfferWebPaste() )
+-                 {
+-                     Calamares::Paste::doLogUploadUI( errorDialog );
+-                 }
+-#if QT_VERSION < QT_VERSION_CHECK( 6, 0, 0 )
+-                 QApplication::quit();
+-#else
+-                 QApplication::exit( EXIT_SUCCESS );
+-#endif
+-             } );
+ }
+ 
+ void

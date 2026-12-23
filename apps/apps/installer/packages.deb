@@ -1,0 +1,66 @@
+# builds Calamares and downloads the fonts
+ccache
+clang
+curl
+unzip
+
+# blurs and tints the wallpapers into the installer backgrounds
+imagemagick
+
+# lets an x86 machine build the arm64 iso, and the other way around
+qemu-user-binfmt
+
+# qt6, which calamares and our screens are built on
+qt6-base-dev
+qt6-base-private-dev
+qt6-declarative-dev
+qt6-tools-dev
+qt6-l10n-tools
+qt6-svg-dev
+qt6-wayland
+
+# qml modules the screens import at runtime
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-templates
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtqml-workerscript
+
+# kde frameworks calamares links against
+extra-cmake-modules
+gettext
+libkf6config-dev
+libkf6coreaddons-dev
+libkf6crash-dev
+libkf6dbusaddons-dev
+libkf6i18n-dev
+libkf6widgetsaddons-dev
+libpolkit-qt6-1-dev
+
+# disk engine: kpmcore does the partitioning, parted is its backend
+libkpmcore-dev
+libparted-dev
+
+# draws the recovery key as a qr code
+libqrencode-dev
+
+# account screen: password hashing and strength checks
+libcrypt-dev
+libpwquality-dev
+
+# calamares reads every .conf as yaml
+libyaml-cpp-dev
+
+# most of calamares' install steps are python modules
+python3-dev
+
+# the wifi screen talks to networkmanager through nmcli
+network-manager
+
+# the disk screen finds windows with it
+os-prober
+
+# a fake tpm for the test vm
+swtpm
+swtpm-tools
