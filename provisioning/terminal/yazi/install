@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if cmp -s mise.toml ~/.config/mise/conf.d/osyx-yazi.toml && [[ -e ~/.config/yazi ]]; then
+    echo "yazi already installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise install yazi
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-yazi.toml
+cp -r --update=none home/. ~
+echo "yazi installed"
