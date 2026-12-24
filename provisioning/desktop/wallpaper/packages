@@ -1,0 +1,4 @@
+liblz4-dev  # swww compresses frames with it
+libwayland-dev  # Wayland headers
+wayland-protocols  # protocol files swww builds against
+pkgconf  # finds those headers
