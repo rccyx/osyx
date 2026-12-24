@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ~/.config/osyx stays, that one is yours
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -d ~/flavors ]]; then
+    echo "home not installed"
+    exit 0
+fi
+
+rm -rf ~/flavors
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y python3-jinja2
+echo "home uninstalled"
