@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# graphics drivers, portals, polkit and the clipboard stay, other programs run on them
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! dpkg -s xwayland mako-notifier power-profiles-daemon upower brightnessctl ffmpeg mpv wev &>/dev/null; then
+    echo "tools not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y xwayland mako-notifier power-profiles-daemon upower brightnessctl ffmpeg mpv wev
+echo "tools uninstalled"
