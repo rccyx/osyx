@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# no login screen after this, you log in on a console
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! dpkg -s sddm &>/dev/null; then
+    echo "sddm not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y sddm
+echo "sddm uninstalled"
