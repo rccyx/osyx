@@ -1,7 +1,5 @@
--- Entry point. Runs at startup and on reload.
--- require loads config files. __require gets tables such as variables and theme.
+-- require is for config files, __require is for tables like variables and theme
 
--- Desktop settings
 require("env")
 require("monitors")
 require("input")

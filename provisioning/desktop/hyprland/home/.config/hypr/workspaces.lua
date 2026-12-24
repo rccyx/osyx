@@ -1,0 +1,1 @@
+-- where the startup apps land is in osyx/hypr/startup.lua
