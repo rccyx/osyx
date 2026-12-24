@@ -1,0 +1,6 @@
+fontconfig  # finds fonts
+fonts-noto-color-emoji  # emoji
+fonts-noto-core  # every script the other fonts don't cover
+pango1.0-tools  # previews fonts
+curl  # downloads our release
+unzip  # opens it
