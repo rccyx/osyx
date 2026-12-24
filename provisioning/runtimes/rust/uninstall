@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# build-essential stays, other blocks compile with it
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -f ~/.config/mise/conf.d/osyx-rust.toml ]]; then
+    echo "rust not installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise uninstall "rust@$(mise current rust)"
+rm ~/.config/mise/conf.d/osyx-rust.toml
+echo "rust uninstalled"
