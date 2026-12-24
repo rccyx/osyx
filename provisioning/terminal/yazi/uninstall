@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -f ~/.config/mise/conf.d/osyx-yazi.toml ]]; then
+    echo "yazi not installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise uninstall "yazi@$(mise current yazi)"
+rm ~/.config/mise/conf.d/osyx-yazi.toml
+rm -rf ~/.config/yazi
+echo "yazi uninstalled"
