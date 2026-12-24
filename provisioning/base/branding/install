@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# the name, version and logo this system shows
+set -euo pipefail
+cd "$(dirname "$0")"
+
+brand=../../../brand
+icons=/usr/share/icons/hicolor
+version=$($brand/version)
+codename=$(<$brand/CODENAME)
+url=https://github.com/rccyx/osyx
+
+if grep -qsF "VERSION=\"$version ($codename)\"" /usr/lib/os-release && [[ -f $icons/scalable/apps/osyx.svg ]]; then
+    echo "branding already installed"
+    exit 0
+fi
+
+# base-files owns these, so an update would quietly bring Debian's back
+for file in /usr/lib/os-release /etc/issue /etc/issue.net; do
+    sudo dpkg-divert --local --rename --divert $file.distrib --add $file
+done
+debian=$(. /usr/lib/os-release.distrib && echo "$VERSION_CODENAME")
+
+sudo tee /usr/lib/os-release >/dev/null <<EOF
+PRETTY_NAME="OSyx $codename $version"
+NAME="OSyx"
+VERSION_ID="$version"
+VERSION="$version ($codename)"
+VERSION_CODENAME=${codename,,}
+ID=osyx
+ID_LIKE=debian
+LOGO=osyx
+HOME_URL="$url"
+SUPPORT_URL="$url"
+BUG_REPORT_URL="$url/issues"
+DEBIAN_CODENAME=$debian
+EOF
+printf 'OSyx %s %s \\n \\l\n\n' "$codename" "$version" | sudo tee /etc/issue >/dev/null
+printf 'OSyx %s %s\n' "$codename" "$version" | sudo tee /etc/issue.net >/dev/null
+if [[ -f /etc/motd ]]; then
+    sudo sed -i 's|Debian GNU/Linux|OSyx|g' /etc/motd
+fi
+
+for png in $brand/png/white/icon-*.png; do
+    size=$(basename "$png" .png)
+    size=${size#icon-}
+    sudo install -Dm644 "$png" "$icons/${size}x$size/apps/osyx.png"
+done
+sudo install -Dm644 $brand/svg/white/icon.svg $icons/scalable/apps/osyx.svg
+sudo install -Dm644 $brand/svg/symbolic/icon.svg $icons/symbolic/apps/osyx-symbolic.svg
+echo "branding installed"
