@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+case $1 in
+    cinnabar | sienna | vermilion) theme=ashen ;;
+    rhodolite) theme=duskfox ;;
+    blush | cellini | emerald) theme=everforest ;;
+    amber | gilded) theme=gruvbox ;;
+    carnelian | versailles) theme=kanagawa-dragon ;;
+    caldera | caramel | sable) theme=melange ;;
+    indicolite | larimar) theme=nightfox ;;
+    sakura) theme=rose-pine ;;
+    malachite) theme=terafox ;;
+    kyanite) theme=tokyonight ;;
+    *) theme=vague ;;
+esac
+
+mkdir -p ~/.local/state/osyx/nvim
+echo "$theme" > ~/.local/state/osyx/nvim/theme
