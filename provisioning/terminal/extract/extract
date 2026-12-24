@@ -26,12 +26,13 @@ fi
 
 [[ $file != -* ]] || file=./$file
 case $file in
-  *.tar|*.tar.xz|*.tar.gz|*.tar.bz2|*.tgz|*.tbz2) exec tar -xf "$file" ;;
+  *.tar|*.tar.xz|*.tar.gz|*.tar.bz2|*.tar.zst|*.tgz|*.tbz2|*.tzst) exec tar -xf "$file" ;;
   *.xz) exec unxz "$file" ;;
   *.gz) exec gunzip "$file" ;;
   *.bz2) exec bunzip2 "$file" ;;
+  *.zst) exec unzstd "$file" ;;
   *.zip) exec unzip "$file" ;;
-  *.rar) exec unrar x "$file" ;;
+  *.rar) exec bsdtar -xf "$file" ;;
   *.7z) exec 7z x "$file" ;;
   *.Z) exec uncompress "$file" ;;
   *.deb) exec dpkg -x "$file" "extracted_${file:t:r}" ;;
