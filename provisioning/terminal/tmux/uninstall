@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! dpkg -s tmux &>/dev/null; then
+    echo "tmux not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y tmux
+echo "tmux uninstalled"
