@@ -3,7 +3,6 @@ set positional-arguments
 alias b := build
 alias i := install
 alias u := uninstall
-alias p := preview
 
 sources := "src tests"
 
@@ -34,9 +33,6 @@ fc:
 l:
     cmake --preset test
     find src -name '*.c' -exec clang-tidy -p build/test --quiet {} +
-
-preview: build
-    build/release/bootscreen preview
 
 check:
     sudo package/boot check

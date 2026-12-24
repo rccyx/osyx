@@ -10,9 +10,16 @@ TEMPLATES_DIR = FLAVORS_DIR / "templates"
 BACKGROUNDS_DIR = FLAVORS_DIR / "backgrounds"
 PALETTES_DIR = FLAVORS_DIR / "palettes"
 THEME_NAMES_FILE = FLAVORS_DIR / "theme-names.toml"
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or ROOT_DIR / ".config")
+
+CONFIG_DIR = Path(
+    os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+).expanduser()
+
 OSYX_DIR = CONFIG_DIR / "osyx"
-USER_FLAVORS = OSYX_DIR / "flavors"
+USER_THEMES_DIR = OSYX_DIR / "themes"
+USER_BACKGROUNDS_DIR = USER_THEMES_DIR / "backgrounds"
+USER_DESKTOP_PALETTES_DIR = USER_THEMES_DIR / "palettes" / "desktop"
+
 NVIM_FLAVORS = CONFIG_DIR / "nvim/flavors.toml"
 
 OUTPUTS = {

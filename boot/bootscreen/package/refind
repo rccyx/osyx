@@ -3,6 +3,7 @@ set -euo pipefail
 
 stage="$1"
 archive="$stage/refind.zip"
+# 2024-04-06
 version=0.14.2
 checksum=410c7828c4fec2f2179bd956073522415831d27c00416381b8f71153c190a311
 

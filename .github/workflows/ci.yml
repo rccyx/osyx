@@ -48,14 +48,6 @@ jobs:
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-duplicate-configs.yml
 
-  submodules:
-    name: osyx / submodules
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-submodule-integrity.yml
-    secrets:
-      GH_PAT: ${{ secrets.GH_PAT }}
-
   shell:
     name: osyx / shell
     needs: changes
@@ -82,9 +74,9 @@ jobs:
     with:
       paths: |
         system
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-system.yml
@@ -97,27 +89,54 @@ jobs:
     uses: ./.github/workflows/on-workflow-call-system.yml
 
   boot-changes:
-    name: boot / changes
+    name: boot / bootscreen / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
-        boot
+        boot/bootscreen
         brand
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-boot.yml
       ignore_docs: true
 
   boot:
-    name: boot
+    name: boot / bootscreen
     needs: boot-changes
     if: needs.boot-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-boot.yml
+
+  installer-changes:
+    name: boot / installer / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        boot/installer
+        brand
+        home/flavors/backgrounds/cinnabar.jpg
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-installer.yml
+      ignore_docs: true
+
+  installer:
+    name: boot / installer
+    needs: installer-changes
+    if: needs.installer-changes.outputs.changed == 'true'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/on-workflow-call-installer.yml
+    with:
+      publish: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
 
   syncer-changes:
     name: packages / syncer / changes
@@ -154,7 +173,7 @@ jobs:
     uses: ./.github/workflows/on-workflow-call-builders.yml
 
   provisioner-changes:
-    name: provisioning / provisioner / changes
+    name: provisioning / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
@@ -166,9 +185,9 @@ jobs:
         internals
         pyproject.toml
         uv.lock
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
@@ -176,7 +195,7 @@ jobs:
       ignore_docs: true
 
   provisioner:
-    name: provisioning / provisioner
+    name: provisioning / Debian 13
     needs: provisioner-changes
     if: needs.provisioner-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-provisioner.yml
@@ -188,7 +207,6 @@ jobs:
       - changes
       - forbidden
       - duplicates
-      - submodules
       - shell
       - lua
       - python
@@ -196,6 +214,8 @@ jobs:
       - system
       - boot-changes
       - boot
+      - installer-changes
+      - installer
       - syncer-changes
       - syncer
       - builders-changes
@@ -205,7 +225,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0, 2026-08-21
         with:
           jobs: ${{ toJSON(needs) }}
           allowed-skips: >-
@@ -213,7 +233,9 @@ jobs:
             ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'boot-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.boot-changes.outputs.changed == 'false') && 'boot,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'installer-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.installer-changes.outputs.changed == 'false') && 'installer,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'provisioner,' || '' }}
-            secrets, forbidden, duplicates, submodules, shell, lua, python,
+            secrets, forbidden, duplicates, shell, lua, python,
             syncer-changes, syncer, builders-changes, builders

@@ -1,25 +1,25 @@
-# OSYX configuration
+# Your OSyx settings
 
-This directory installs as `~/.config/osyx/`. My workstation settings live
-in `hypr/`, `zsh/`, `git/`, `flavors/`, `launcher/`, and `ctrlyx/`.
+This folder lives in `~/.config/osyx/` on your machine. It's yours. OSyx copies it once and never overwrites it, and everything here loads after the shared settings, so your version wins.
 
-Zsh reads `zsh/env.zsh` during environment setup and the remaining
-`zsh/*.zsh` files, including aliases, at the end of startup. Hyprland
-loads the matching files in `hypr/` after its shared input, keybind,
-and startup modules. Git includes `git/user.conf` for identity and
-signing, and `git/aliases.conf` for aliases.
+**Change this first:** your name and email in `git/user.conf`. They go on every commit you make. The same file shows how to sign commits with SSH or GPG.
 
-Use `~/.config/osyx/zsh/env.zsh` for your own tool paths and initialization.
-My file loads Conda and Nix from local installations.
-Adjust those paths for your machine and keep the blocks you use.
+| File | What it's for |
+| --- | --- |
+| `git/user.conf` | your name, email and commit signing |
+| `git/aliases.conf` | Git shortcuts |
+| `hypr/keybinds.lua` | your own shortcuts, and F1 to F7 for sound and brightness |
+| `hypr/input.lua` | your keyboard, mouse and touchpad |
+| `hypr/startup.lua` | the apps that open when you log in, and where |
+| `launcher/config.toml` | the apps in the launcher |
+| `ctrlyx/config.toml` | the control center |
+| `zsh/env.zsh` | your tool paths |
+| `zsh/aliases.zsh` | your shell shortcuts |
+| `flavors/` | your own themes and wallpapers |
 
-## Personal commands
+F1 mutes, F2 and F3 change the volume, F6 and F7 the brightness. Programs don't see those keys anymore. Want them back? Delete the lines in `hypr/keybinds.lua`.
 
-I keep hardware-specific scripts in `~/.config/osyx/bin/`, which Zsh adds to PATH.
-My Alt+V binding in `hypr/keybinds.lua` runs `bin/vocaster` to toggle the
-Focusrite Vocaster One input through ALSA. It also accepts `mute`, `unmute`
-and `state`. Remove that binding or point it at your own device script
-if you use different hardware.
+OSyx supports US QWERTY and French AZERTY. It starts with the one you picked in the installer, and Super + Space switches to the other.
 
 ## Flavors
 

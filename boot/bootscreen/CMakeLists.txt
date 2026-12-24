@@ -44,7 +44,7 @@ list(REMOVE_ITEM sources "${PROJECT_SOURCE_DIR}/src/main.c")
 add_library(bootscreen_core STATIC ${sources})
 target_include_directories(bootscreen_core PUBLIC src)
 target_link_libraries(bootscreen_core PUBLIC ZLIB::ZLIB m)
-# a build reads its assets from this checkout and the logo from OSYX's brand/
+# a build reads its assets from this checkout and the logo from OSyx's brand/
 cmake_path(SET logo NORMALIZE
   "${PROJECT_SOURCE_DIR}/../../brand/png/white/icon-512.png")
 target_compile_definitions(bootscreen_core PRIVATE

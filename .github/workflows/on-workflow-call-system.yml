@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.component.name }} / install / uninstall / analysis / tests (C17, clang-21, gcc-14)
+    name: ${{ matrix.component.name }} / install / uninstall / analysis / tests (C17, clang-21, gcc-14, Debian 13)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -19,6 +19,7 @@ jobs:
           - { path: controls/focus, name: controls / focus }
           - { path: services/audio, name: services / audio }
           - { path: services/battery, name: services / battery }
+          - { path: services/disk, name: services / disk }
           - { path: services/heat, name: services / heat }
           - { path: services/network, name: services / network }
           - { path: services/pressure, name: services / pressure }
@@ -31,52 +32,48 @@ jobs:
       COMPONENT: system/${{ matrix.component.path }}
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
-      - name: boot trixie
-        uses: ./.github/actions/trixie
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
         with:
           paths: system
+          clang-21: true
 
       # the image is a bare machine, so it only gets what `just setup` can't
       # install for itself. everything else comes from system/package/setup.py,
       # the same list a workstation installs from.
       - name: prepare machine
         run: |
-          .github/scripts/trixie . sudo apt-get update
-          .github/scripts/trixie . sudo apt-get install -y --no-install-recommends ca-certificates just python3
-          # clang 21 isn't in trixie itself
-          echo 'deb https://deb.debian.org/debian trixie-backports main' |
-            .github/scripts/trixie . sudo tee /etc/apt/sources.list.d/backports.list
-          .github/scripts/trixie . sudo apt-get update
+          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
           # lingering gives smoke a user manager, which just i and just u drive
-          docker exec trixie loginctl enable-linger smoke
-          docker exec trixie timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done' || {
-            docker exec trixie systemctl status --no-pager user@1000.service
+          docker exec base-distro loginctl enable-linger smoke
+          docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done' || {
+            docker exec base-distro systemctl status --no-pager user@1000.service
             exit 1
           }
 
       - name: just setup
-        run: .github/scripts/trixie "$COMPONENT" env CC=gcc just setup
+        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just setup
 
       - name: just i
-        run: .github/scripts/trixie "$COMPONENT" env CC=gcc XDG_RUNTIME_DIR=/run/user/1000 just i
+        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc XDG_RUNTIME_DIR=/run/user/1000 just i
 
       - name: just u
-        run: .github/scripts/trixie "$COMPONENT" env XDG_RUNTIME_DIR=/run/user/1000 just u
+        run: .github/scripts/base-distro "$COMPONENT" env XDG_RUNTIME_DIR=/run/user/1000 just u
 
       - name: clang-format / clang-tidy / GCC analyzer / Cppcheck
-        run: .github/scripts/trixie "$COMPONENT" env CC=gcc just fc l
+        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just fc l
 
       - name: CTest / ASan / UBSan
-        run: .github/scripts/trixie "$COMPONENT" env CC=gcc just t s
+        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just t s
 
       # cmake keeps the compiler a tree was first configured with, so clang
       # gets a clean one
       - name: clang-21 build
         run: |
-          .github/scripts/trixie "$COMPONENT" env CC=clang-21 just setup
-          .github/scripts/trixie system rm -rf build
-          .github/scripts/trixie "$COMPONENT" env CC=clang-21 just b
+          .github/scripts/base-distro "$COMPONENT" env CC=clang-21 just setup
+          .github/scripts/base-distro system rm -rf build
+          .github/scripts/base-distro "$COMPONENT" env CC=clang-21 just b

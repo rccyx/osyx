@@ -1,0 +1,98 @@
+name: installer
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: overwrite the isos on the rolling `iso` release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: build / analysis / load install steps (C++23, clang-19, Debian 13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c # 2026-12-18
+    defaults:
+      run:
+        working-directory: boot/installer
+    steps:
+      - name: install git and just
+        working-directory: /
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates just
+
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: just setup
+        run: just setup
+
+      - name: just modules
+        run: just modules
+
+      - name: just lint
+        if: ${{ !cancelled() }}
+        run: just --no-deps lint
+
+      - name: just format-check
+        if: ${{ !cancelled() }}
+        run: just format-check
+
+  iso:
+    name: iso / build (${{ matrix.machine }}, Debian 13)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            machine: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            machine: aarch64
+            runner: ubuntu-24.04-arm
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0, 2026-04-05
+
+      - name: just iso
+        working-directory: boot/installer
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: just iso "$ARCH"
+
+      - name: attest
+        if: inputs.publish
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, 2026-08-06
+        with:
+          subject-path: boot/installer/out/osyx-${{ matrix.arch }}.iso
+
+      - name: publish
+        if: inputs.publish
+        working-directory: boot/installer/out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          gh release view iso --repo "$REPOSITORY" >/dev/null 2>&1 ||
+            gh release create iso --repo "$REPOSITORY" --title "OSyx ISO" \
+              --notes "Verify with \`gh attestation verify osyx-<arch>.iso --repo $REPOSITORY\`."
+          gh release upload iso "osyx-$ARCH.iso" "osyx-$ARCH.iso.sha256" \
+            --repo "$REPOSITORY" --clobber

@@ -6,23 +6,42 @@ if (( EUID == 0 )); then
     echo 'Run as the workstation user with sudo access.' >&2
     exit 1
 fi
-# os-release names OSYX once branded, debian_version always names the base.
-if [[ $(dpkg --print-architecture) != amd64 || $(</etc/debian_version) != 13.* ]]; then
-    echo 'Debian 13 amd64 required' >&2
+# os-release names OSyx once branded, debian_version always names the base.
+if [[ $(</etc/debian_version) != 13.* ]]; then
+    echo 'Debian 13 required' >&2
     exit 1
 fi
-case "$*" in
-    '') export OSYX_PERSONAL=no ;;
-    --personal) export OSYX_PERSONAL=yes ;;
-    *) echo 'usage: provisioning/bootstrap [--personal]' >&2; exit 2 ;;
-esac
+if (( $# )) && [[ $1 != --without || $# -lt 2 ]]; then
+    echo 'usage: provisioning/bootstrap [--without <block>...]' >&2
+    exit 2
+fi
 
+# mise, 2026-12-17
 version=2026.12.11
-sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f
+case "$(dpkg --print-architecture)" in
+    amd64) machine=x64 sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f ;;
+    arm64) machine=arm64 sha256=18223fcfbae4602e8c3a79c15a35fbe45d289a5fb6a931406b95930b9715f231 ;;
+    *) echo 'OSyx runs on x86 and ARM, 64-bit' >&2; exit 1 ;;
+esac
 export PATH="$HOME/.local/bin:$PATH"
 
-# osyx-essentials pulls in what the blocks need to run, built the same way as provisioning/meta.py.
-depends=$(sed 's/#.*//' essentials/packages | xargs | sed 's/ /, /g')
+# every Debian package comes from this day, so we know what we ship. move it to ship newer ones
+debian=20261220T000000Z
+dated=/etc/apt/apt.conf.d/99osyx-provisioning
+undate() {
+    sudo rm -f -- "$dated"
+    # offline is fine here, the next apt update catches up
+    sudo apt-get -qq update || true
+}
+# once we're done it's their machine, with normal Debian updates
+trap undate EXIT
+# the lists of an old day count as expired after a week
+printf '%s\n' "APT::Snapshot \"$debian\";" 'Acquire::Check-Valid-Until "false";' | sudo tee "$dated" >/dev/null
+# without the error mode apt says all good when nothing downloaded
+sudo apt-get -y -o APT::Update::Error-Mode=any update
+
+# osyx-essentials pulls in what the blocks need to run, built the same way as provisioning/engine/meta.py.
+depends=$(sed 's/#.*//' core/essentials/packages | xargs | sed 's/ /, /g')
 essentials="$(<../brand/VERSION)+$(printf '%s\n' "$depends" | sha256sum | cut -c1-8)"
 if [[ $(dpkg-query -W -f '${db:Status-Abbrev}|${Version}' osyx-essentials 2>/dev/null) != "ii |$essentials" ]]; then
     (
@@ -35,7 +54,6 @@ if [[ $(dpkg-query -W -f '${db:Status-Abbrev}|${Version}' osyx-essentials 2>/dev
             > "$stage/root/DEBIAN/control"
         dpkg-deb --root-owner-group --build "$stage/root" "$stage/osyx-essentials.deb"
         chmod 644 "$stage/osyx-essentials.deb"
-        sudo env DEBIAN_FRONTEND=noninteractive apt-get -y update
         sudo env DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends --allow-downgrades "$stage/osyx-essentials.deb"
     )
 fi
@@ -44,13 +62,26 @@ if [[ ! -x "$HOME/.local/bin/mise" || $(mise --version) != "$version "* ]]; then
         stage=$(mktemp -d)
         trap 'rm -rf -- "$stage"' EXIT
         cd "$stage"
-        curl -fsSL "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-x64.tar.gz" -o mise.tar.gz
+        # a cut download carries on, it gives up once nothing arrives for 30 seconds
+        size=0 arrived=$SECONDS
+        until curl --fail --silent --show-error --location --connect-timeout 30 \
+            --speed-limit 1 --speed-time 30 --continue-at - --output mise.tar.gz \
+            "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-$machine.tar.gz"; do
+            now=$(stat -c %s mise.tar.gz 2>/dev/null || echo 0)
+            if (( now > size )); then
+                size=$now arrived=$SECONDS
+            elif (( SECONDS - arrived >= 30 )); then
+                echo 'mise download failed' >&2
+                exit 1
+            fi
+            sleep 2
+        done
         echo "$sha256  mise.tar.gz" | sha256sum --check
         tar -xzf mise.tar.gz mise/bin/mise
         install -Dm755 mise/bin/mise "$HOME/.local/bin/mise"
     )
 fi
 # uv and just run the blocks, so they come before everything else.
-mise trust --quiet "$PWD/essentials/mise.toml"
-mise -C essentials install --quiet
-exec mise -C essentials exec -- just install
+mise trust --quiet "$PWD/core/essentials/mise.toml"
+mise -C core/essentials install --quiet
+mise -C core/essentials exec -- just install "$@"

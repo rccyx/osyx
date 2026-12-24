@@ -34,7 +34,7 @@ __attribute__((warn_unused_result)) struct status fs_read(const char* path,
                                                           struct text* text);
 __attribute__((warn_unused_result)) struct status
 fs_resource(const char* relative, struct path* path);
-// the OSYX logo from brand/, or the copy package/boot installed
+// the OSyx logo from brand/, or the copy package/boot installed
 __attribute__((warn_unused_result)) struct status fs_logo(struct path* path);
 
 #endif

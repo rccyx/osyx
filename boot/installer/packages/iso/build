@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+arch=$1
+installer=/osyx/boot/installer
+work=/work
+layer=$work/layer
+root=$work/root
+
+base() {
+  local key
+  key=$(cd "$installer/packages/iso/live" &&
+    find . -type f -exec sha256sum {} + | sort | sha256sum)
+  if [[ -f $work/base.iso && $(cat "$work/base.key" 2>/dev/null) == "$key" ]]; then
+    printf 'iso: base system already built\n'
+    return
+  fi
+  printf 'iso: building the base system\n'
+  rm -f "$work/base.key"
+  [[ ! -d $work/live/cache ]] || mv "$work/live/cache" "$work/cache"
+  rm -rf "$work/live"
+  cp -r "$installer/packages/iso/live" "$work/live"
+  [[ ! -d $work/cache ]] || mv "$work/cache" "$work/live/cache"
+  cd "$work/live"
+  lb config --architecture "$arch"
+  lb build
+  mv "osyx-$arch.hybrid.iso" "$work/base.iso"
+  printf '%s\n' "$key" >"$work/base.key"
+}
+
+layer() {
+  printf 'iso: building the installer layer\n'
+  cmake --preset release -B "$work/build"
+  cmake --build "$work/build"
+  rm -rf "$layer"
+  mkdir -p "$layer"
+  DESTDIR=$layer cmake --install "$work/build"
+  DESTDIR=$layer "$installer/orch/calamares" "$work/calamares" /usr
+  rm -rf "$layer/usr/include" "$layer"/usr/lib/*/cmake \
+    "$layer/usr/share/applications/calamares.desktop"
+  cp -r "$installer/packages/iso/layer/." "$layer"
+  mkdir -p "$layer/etc/systemd/system/graphical.target.wants"
+  ln -s ../osyx-installer.service \
+    "$layer/etc/systemd/system/graphical.target.wants/osyx-installer.service"
+}
+
+# the layer isn't part of the base, so apt never saw what calamares links to
+verify() {
+  local missing
+  mkdir -p "$root"
+  mount -t overlay overlay -o "lowerdir=$layer:$work/live/chroot" "$root"
+  trap 'umount "$root"' EXIT
+  missing=$(chroot "$root" sh -c 'ldd /usr/bin/calamares \
+    /usr/lib/*/libcalamares*.so* /usr/lib/*/calamares/modules/*/*.so' |
+    grep 'not found' || true)
+  [[ -x $root/usr/bin/calamares && -z $missing ]] && return
+  printf 'iso: calamares is missing libraries:\n%s\n' "$missing" >&2
+  exit 1
+}
+
+assemble() {
+  local out=/out/osyx-$arch.iso efi=$work/efi.img
+  mksquashfs "$layer" "$work/osyx.squashfs" -noappend -all-root -comp zstd \
+    -quiet -no-progress
+  rm -f "$out.part" "$efi"
+  xorriso -osirrox on -indev "$work/base.iso" -extract /boot/grub/efi.img "$efi"
+  # firmware only boots a usb stick that has an efi partition on it
+  xorriso -indev "$work/base.iso" -outdev "$out.part" -boot_image any replay \
+    -map "$work/osyx.squashfs" /live/osyx.squashfs \
+    -append_partition 2 0xef "$efi" -boot_image any appended_part_as=gpt
+  mv "$out.part" "$out"
+  cd /out
+  sha256sum "osyx-$arch.iso" >"osyx-$arch.iso.sha256"
+  chown "$OWNER" "osyx-$arch.iso" "osyx-$arch.iso.sha256"
+}
+
+export DEBIAN_FRONTEND=noninteractive
+"$installer/orch/setup"
+cd "$installer"
+layer
+base
+verify
+assemble

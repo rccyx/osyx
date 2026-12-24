@@ -1,4 +1,4 @@
-# OSYX apps
+# OSyx apps
 
 | Command | Description |
 |---|---|

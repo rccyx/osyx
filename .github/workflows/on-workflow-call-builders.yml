@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: builders-trixie
+  IMAGE: builders-base-distro
   CONTAINER: builders
   INTEGRATION: builders.images.trixie.integration
 
@@ -21,7 +21,7 @@ jobs:
       hyprland: ${{ steps.versions.outputs.hyprland }}
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
@@ -37,7 +37,7 @@ jobs:
   gcc:
     name: >-
       gcc ${{ needs.versions.outputs.gcc }}
-      / (compile from source / install / uninstall)
+      / (compile from source with gcc-14 / install / uninstall, Debian 13)
     needs: versions
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -45,18 +45,18 @@ jobs:
       cache-key: ${{ steps.key.outputs.key }}
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
-      - name: build the trixie image
+      - name: build the image
         run: docker build -t "$IMAGE" -f builders/images/trixie/Dockerfile .
 
       # the builder keys its stages on the manifest, its own code and Debian's
       # package versions, so it decides whether a restored stage is reusable
       - name: restore the gcc build
         id: restore
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
         with:
           path: ${{ runner.temp }}/stages/gcc
           key: builders-gcc-${{ runner.arch }}-
@@ -108,7 +108,7 @@ jobs:
         if: >-
           ${{ !cancelled() && steps.key.outcome == 'success'
           && steps.key.outputs.key != steps.restore.outputs.cache-matched-key }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
         with:
           path: ${{ runner.temp }}/stages/gcc
           key: ${{ steps.key.outputs.key }}
@@ -117,22 +117,22 @@ jobs:
     name: >-
       hyprland ${{ needs.versions.outputs.hyprland }}, hyprlock, hypridle, hyprpaper,
       hyprsunset, hyprshutdown, xdg-desktop-portal-hyprland
-      / (compile from source / install / uninstall)
+      / (compile from source with gcc ${{ needs.versions.outputs.gcc }}, C++26 / install / uninstall, Debian 13)
     needs: [versions, gcc]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
-      - name: build the trixie image
+      - name: build the image
         run: docker build -t "$IMAGE" -f builders/images/trixie/Dockerfile .
 
       # the exact build the gcc job just produced, so gcc installs without compiling
       - name: restore the gcc build
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
         with:
           path: ${{ runner.temp }}/stages/gcc
           key: ${{ needs.gcc.outputs.cache-key }}
@@ -140,7 +140,7 @@ jobs:
 
       - name: restore the hypr build
         id: restore
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
         with:
           path: ${{ runner.temp }}/stages/hypr
           key: builders-hypr-${{ runner.arch }}-
@@ -184,7 +184,7 @@ jobs:
         if: >-
           ${{ !cancelled() && steps.key.outcome == 'success'
           && steps.key.outputs.key != steps.restore.outputs.cache-matched-key }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
         with:
           path: ${{ runner.temp }}/stages/hypr
           key: ${{ steps.key.outputs.key }}

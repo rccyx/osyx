@@ -1,7 +1,0 @@
-[tools]
-swww = { version = "rev:1bd76d79791d36134991d9d5b8d6cc65ba170fcf", crate = "swww" } # wallpaper client
-swww-daemon = { version = "rev:1bd76d79791d36134991d9d5b8d6cc65ba170fcf", crate = "swww-daemon" } # Hyprland wallpaper process
-
-[tool_alias]
-swww.backend = "cargo:LGFae/swww"
-swww-daemon.backend = "cargo:LGFae/swww"

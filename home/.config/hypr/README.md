@@ -9,8 +9,9 @@
 | `keybinds.lua` | `keybinds.lua` for extra shortcuts |
 | `startup.lua` | `startup.lua` for personal apps and workspace placement |
 
-Each shared module loads its matching user file if it exists. Press
-Super+Space to switch between US QWERTY and French AZERTY.
+Each shared module loads its matching user file if it exists. The keyboard
+starts with the layout in `/etc/default/keyboard`, which the installer sets.
+Press Super+Space to switch between US QWERTY and French AZERTY.
 
 Super and the top number row switch workspaces. Add Shift to move the
 focused window. The bindings use the same physical positions in both

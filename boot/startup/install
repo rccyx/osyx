@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+
+# the installer runs this as root in the new system. DISK_KEY is the recovery
+# key and ENROLL_CODE is what the blue screen asks for
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bootscreen="$root/../bootscreen"
+stage="$bootscreen/build/stage"
+keys=/etc/osyx/boot
+esp=/boot/efi
+menu=$esp/EFI/bootscreen
+state=/var/lib/bootscreen
+share=/usr/local/share/bootscreen
+splash=/usr/share/plymouth/themes/bootscreen
+user="$1"
+
+case "$(dpkg --print-architecture)" in
+    amd64) arch=x64 ;;
+    arm64) arch=aa64 ;;
+esac
+device="$(awk '!/^#/ && NF { sub("UUID=", "/dev/disk/by-uuid/", $2); print $2; exit }' /etc/crypttab)"
+partition="$(findmnt -n -o SOURCE --mountpoint $esp)"
+
+_keys() {
+    install -d -m 0700 "$keys"
+    install -m 0644 "$root/uki.conf" "$keys/"
+    [[ -f "$keys/sign.key" ]] || ukify genkey --config="$keys/uki.conf"
+}
+
+_theme() {
+    install -d "$menu/icons" "$splash" "$share/assets/icons"
+    install -d -m 0700 "$state"
+    id -u "$user" > "$state/owner-uid"
+    lsblk -ndo PARTUUID "$partition" > "$state/esp-uuid"
+    install -m 0755 "$bootscreen/build/release/bootscreen" /usr/local/bin/
+    install -m 0644 "$bootscreen/assets/icons/"*.png "$share/assets/icons/"
+    install -m 0644 "$root/../../brand/png/white/icon-512.png" "$share/assets/icons/osyx.png"
+    install -m 0644 "$bootscreen/themes/plymouth/"* "$splash/"
+    # cryptsetup asks for "luks-" and a long number
+    sed -i '/^fun password(/a \    text = "Enter your recovery key";' "$splash/bootscreen.script"
+    bootscreen initial "$stage"
+    plymouth-set-default-theme bootscreen
+    install -m 0644 "$bootscreen/systemd/"* /etc/systemd/system/
+    sed -i "/^SocketMode=/a SocketUser=$(id -u "$user")" /etc/systemd/system/bootscreen-sync.socket
+    systemctl enable bootscreen-sync.socket
+    touch "$state/installed"
+}
+
+_menu() {
+    local refind="$stage/refind_$arch.efi" fallback=$esp/EFI/BOOT directory
+    # shim only starts files signed with this machine's key
+    sbattach --remove "$refind" || true
+    install -d "$fallback"
+    for directory in "$menu" "$fallback"; do
+        sbsign --key "$keys/sign.key" --cert "$keys/sign.crt" \
+            --output "$directory/grub$arch.efi" "$refind"
+        cp "/usr/lib/shim/mm$arch.efi.signed" "$directory/mm$arch.efi"
+    done
+    cp "/usr/lib/shim/shim$arch.efi.signed" "$menu/shim$arch.efi"
+    cp "/usr/lib/shim/shim$arch.efi.signed" "$fallback/BOOT${arch^^}.EFI"
+    sed -e 's|loader .*|loader /EFI/bootscreen/osyx.efi|' -e '/^ *options /d' \
+        -e 's|^ *initrd .*|    submenuentry "PREVIOUS KERNEL" {\n        loader /EFI/bootscreen/osyx-old.efi\n    }|' \
+        "$bootscreen/themes/refind/refind.conf" > "$menu/refind.conf"
+    # for firmware that forgets its boot entries. no menu, straight to OSyx
+    printf '%s\n' 'timeout -1' 'scanfor manual' 'textonly' 'use_nvram false' \
+        'menuentry OSyx {' '    loader /EFI/bootscreen/osyx.efi' '}' > "$fallback/refind.conf"
+}
+
+_boot() {
+    install -m 0644 "$root/dracut.conf" /etc/dracut.conf.d/osyx.conf
+    install -m 0755 "$root/osyx-boot" "$root/osyx-tpm" /usr/local/sbin/
+    install -m 0755 "$root/kernel" /etc/kernel/postinst.d/zz-osyx-boot
+    install -m 0755 "$root/kernel" /etc/kernel/postrm.d/zz-osyx-boot
+    osyx-boot
+}
+
+# this start came from the USB stick, so PCR 7 is wrong for the installed
+# system. osyx-tpm adds it on the first start
+_tpm() {
+    if [[ ! -f "$keys/disk.key" ]]; then
+        (umask 077; head -c 64 /dev/urandom | base64 -w 0 > "$keys/disk.key.new")
+        printf %s "$DISK_KEY" | cryptsetup luksAddKey --batch-mode --pbkdf pbkdf2 \
+            --key-file - "$device" "$keys/disk.key.new"
+        mv "$keys/disk.key.new" "$keys/disk.key"
+    fi
+    systemd-cryptenroll "$device" --wipe-slot=tpm2
+    systemd-cryptenroll "$device" --unlock-key-file="$keys/disk.key" --tpm2-device=auto \
+        --tpm2-pcrs= --tpm2-public-key="$keys/pcr.pub" --tpm2-public-key-pcrs=11
+    install -m 0644 "$root/osyx-tpm.service" /etc/systemd/system/
+    systemctl enable osyx-tpm.service
+    printf %s "$DISK_KEY" | cryptsetup open --test-passphrase --key-file - "$device"
+}
+
+_enroll() {
+    local disk
+    openssl x509 -in "$keys/sign.crt" -outform DER -out "$keys/sign.der"
+    [[ -z "$(mokutil --list-new)" ]] || mokutil --revoke-import
+    mokutil --import "$keys/sign.der" --hash-file <(mokutil --generate-hash="$ENROLL_CODE")
+    # without it the blue screen goes away after ten seconds
+    mokutil --timeout -1
+    disk="$(lsblk -ndo PKNAME "$partition")"
+    efibootmgr --quiet --create --label OSyx --disk "/dev/$disk" \
+        --part "$(cat "/sys/class/block/${partition##*/}/partition")" \
+        --loader "\\EFI\\bootscreen\\shim$arch.efi"
+}
+
+_keys
+_theme
+_menu
+_boot
+_tpm
+_enroll
+sync

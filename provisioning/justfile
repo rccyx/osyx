@@ -8,7 +8,7 @@ alias u := uninstall
 default:
     @just --list
 
-# every block, or only the ones you name: just install fonts branding
+# every block, only the ones you name, or all but some: just install --without gcc hyprland
 install *blocks:
     @{{python}} install {{blocks}}
 

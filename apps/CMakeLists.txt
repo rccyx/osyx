@@ -12,7 +12,7 @@ project(osyx LANGUAGES CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
    NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
-  message(FATAL_ERROR "OSYX requires Linux and GCC or Clang")
+  message(FATAL_ERROR "OSyx requires Linux and GCC or Clang")
 endif()
 
 # strict C++23 without gnu extensions.

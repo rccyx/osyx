@@ -9,10 +9,20 @@ from tui import console
 
 from provisioning import blocks
 
+FAILURES = (
+    OSError,
+    ValueError,
+    subprocess.CalledProcessError,
+    tarfile.TarError,
+)
+# tells the installer that the OS is fine and only extras are missing
+EXTRAS_FAILED = 3
+
 
 class Arguments(argparse.Namespace):
     action: str
     blocks: list[str]
+    without: list[str]
 
 
 def main() -> None:
@@ -21,32 +31,50 @@ def main() -> None:
     parser.add_argument(
         "blocks", nargs="*", help="block names, every block on install if none"
     )
+    parser.add_argument(
+        "--without",
+        nargs="+",
+        default=list[str](),
+        help="blocks to leave out of an install",
+    )
     args = cast(Arguments, parser.parse_args())
+    if args.without and args.action != "install":
+        parser.error("--without only goes with install")
     try:
         _check_host()
         if args.action == "install":
-            selected = blocks.select(args.blocks)
+            selected = blocks.select(args.blocks, args.without)
             console.heading("Provisioning · install")
-            for block in selected:
-                blocks.install(block)
+            _install(selected, strict=bool(args.blocks))
         else:
             selected = blocks.removable(args.blocks)
             console.heading("Provisioning · uninstall")
             for block in reversed(selected):
                 blocks.uninstall(block)
-    except (
-        OSError,
-        ValueError,
-        subprocess.CalledProcessError,
-        tarfile.TarError,
-    ) as error:
+    except FAILURES as error:
         raise SystemExit(f"provisioning: {error}") from error
+
+
+def _install(selected: tuple[blocks.Block, ...], strict: bool) -> None:
+    failed: list[blocks.Block] = []
+    for number, block in enumerate(selected, 1):
+        try:
+            blocks.install(block, f"{number}/{len(selected)}")
+        except FAILURES as error:
+            if strict or not block.extra:
+                raise
+            console.info(f"{block.name}: {error}")
+            failed.append(block)
+    if failed:
+        for block in failed:
+            console.info(f"skipped {block.title}: just install {block.name}")
+        raise SystemExit(EXTRAS_FAILED)
 
 
 def _check_host() -> None:
     if os.geteuid() == 0:
         raise ValueError("run as the workstation user with sudo access")
-    # os-release names OSYX once branded, debian_version always names the base.
+    # os-release names OSyx once branded, debian_version always names the base.
     if not Path("/etc/debian_version").read_text().startswith("13."):
         raise ValueError("Debian 13 required")
 

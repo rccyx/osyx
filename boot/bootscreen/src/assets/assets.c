@@ -19,8 +19,8 @@ struct shape
 
 static const struct shape SHAPES[] = {
     {"refind/background.png", RENDER_WIDTH, RENDER_HEIGHT},
-    {"refind/icons/osyx.png", 324, 324},
-    {"refind/selection-big.png", 364, 364},
+    {"refind/icons/osyx.png", 192, 192},
+    {"refind/selection-big.png", 216, 216},
     {"refind/selection-small.png", 96, 96},
     {"refind/icons/func_firmware.png", 72, 72},
     {"refind/icons/func_reset.png", 72, 72},
@@ -36,7 +36,7 @@ static void layout_(struct bundle* bundle)
   const size_t fixed = sizeof SHAPES / sizeof *SHAPES;
   for (size_t index = 0; index < ASSETS_COUNT; ++index) {
     struct image* image = &bundle->images[index];
-    *image = (struct image){.width = 90, .height = 90};
+    *image = (struct image){.width = 79, .height = 79};
     if (index < fixed) {
       snprintf(image->name, sizeof image->name, "%s", SHAPES[index].name);
       image->width = SHAPES[index].width;

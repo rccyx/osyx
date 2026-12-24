@@ -14,17 +14,22 @@ THYX = "/usr/share/sddm/themes/thyx"
 COMMAND_TIMEOUT = 5
 
 
-def reload_desktop(theme: str, wallpaper: Path) -> None:
+def reload_desktop(theme: str, wallpaper: Optional[Path]) -> None:
     _apply_thyx(theme)
     _sync_bootscreen(ROOT_DIR)
+
     for pid in (
         _run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
     ).split():
         _signal(int(pid))
+
     _run(["hyprctl", "reload"])
     _run(["makoctl", "reload"])
     _run(["ya", "emit-to", "0", "app:theme"], quiet=True)
-    _apply_wallpaper(wallpaper)
+
+    if wallpaper is not None:
+        _apply_wallpaper(wallpaper)
+
     if _run(["tmux", "list-sessions"], quiet=True):
         _run(["tmux", "source-file", str(ROOT_DIR / ".tmux.conf")])
 
@@ -33,10 +38,12 @@ def signal_shells() -> None:
     rows = _run(["ps", "-u", str(os.getuid()), "-o", "pid=,pgid=,tpgid=,tty=,comm="])
     if rows is None:
         return
+
     for row in rows.splitlines():
         pid, pgid, foreground, tty, command = row.split(maxsplit=4)
         if tty == "?" or pgid != foreground or command not in ("zsh", "-zsh"):
             continue
+
         shell = int(pid)
         if shell != os.getppid() and _catches_usr1(shell):
             _signal(shell)
@@ -47,9 +54,11 @@ def _catches_usr1(pid: int) -> bool:
         status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
     except (FileNotFoundError, ProcessLookupError):
         return False
+
     for line in status.splitlines():
         if line.startswith("SigCgt:"):
             return bool(int(line.split()[1], 16) & (1 << (signal.SIGUSR1 - 1)))
+
     return False
 
 
@@ -79,11 +88,14 @@ def _run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
     except (OSError, subprocess.TimeoutExpired) as error:
         _warn(f"{argv[0]}: {error}")
         return None
+
     if completed.returncode == 0:
         return completed.stdout
+
     if not quiet:
         detail = completed.stderr.strip() or f"exit status {completed.returncode}"
         _warn(f"{' '.join(argv)}: {detail}")
+
     return None
 
 
@@ -97,27 +109,33 @@ def _apply_wallpaper(path: Path) -> None:
 def _apply_thyx(theme: str) -> None:
     directory = Path(os.environ.get("_OSYX_THYX_DIR", THYX))
     metadata = directory / "metadata.desktop"
+
     if not metadata.is_file():
         return
+
     preset = theme if (directory / "presets" / f"{theme}.conf").is_file() else "cinder"
+
     try:
         metadata = metadata.resolve(strict=True)
         lines = metadata.read_text(encoding="utf-8").splitlines(keepends=True)
         mode = stat.S_IMODE(metadata.stat().st_mode)
+
         content = "".join(
             f"ConfigFile=presets/{preset}.conf\n"
             if line.startswith("ConfigFile=")
             else line
             for line in lines
         )
+
         with NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=metadata.parent, delete_on_close=False
         ) as staged:
             staged.write(content)
             staged.flush()
-            # sddm reads the theme as its own user.
+            # SDDM reads the theme as its own user.
             os.chmod(staged.name, mode)
             os.replace(staged.name, metadata)
+
     except OSError as error:
         _warn(f"Thyx: {error}")
 
@@ -125,11 +143,14 @@ def _apply_thyx(theme: str) -> None:
 def _sync_bootscreen(home: Path) -> None:
     if which("bootscreen") is None:
         return
+
     log = home / ".cache/osyx/bootscreen/sync.log"
+
     try:
         log.parent.mkdir(parents=True, exist_ok=True)
+
         with log.open("ab") as output:
-            # a sync rebuilds the initramfs and outlives the theme switch.
+            # A sync rebuilds the initramfs and outlives the theme switch.
             subprocess.Popen(
                 ["bootscreen", "sync"],
                 stdin=subprocess.DEVNULL,
@@ -137,6 +158,7 @@ def _sync_bootscreen(home: Path) -> None:
                 stderr=output,
                 start_new_session=True,
             )
+
     except OSError as error:
         _warn(f"Bootscreen: {error}")
 

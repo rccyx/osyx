@@ -8,7 +8,7 @@
 
 [submodule "launcher"]
     path = packages/launcher
-  	url = https://github.com/rccyx/launchers.git
+  	url = https://github.com/rccyx/launcher.git
 
 [submodule "clock"]
     path = packages/clock
@@ -41,6 +41,11 @@
 [submodule "cognition"]
     path = packages/cognition
   	url = https://github.com/rccyx/cognition.git
+
+
+[submodule "keyring"]
+    path = packages/keyring
+  	url = https://github.com/rccyx/keyring.git
 
 [submodule "voice"]
     path = packages/voice

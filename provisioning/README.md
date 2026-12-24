@@ -32,19 +32,15 @@ Log out and back in so the sudo group applies, then run the clone command above.
 
 That's it. Log out and back in for Zsh, then reboot.
 
-Bootstrap does three things:
+Bootstrap takes every Debian package from one fixed day, the `debian` date at the top of the script. When it's done, apt goes back to normal Debian updates. `just install` always uses normal Debian.
+
+It does three things:
 
 1. Installs `osyx-essentials` (sudo, git, python3, curl, ca-certificates) through apt.
 2. Downloads mise into `~/.local/bin`, checked against a pinned SHA-256, and installs uv and just with it.
 3. Runs `just install` in `provisioning/`, which installs every block in order.
 
-Want pnpm, Bun and your own tools on top? Pass `--personal`.
-
-```sh
-./provisioning/bootstrap --personal
-```
-
-Your tools live in `~/.config/osyx/mise.toml`. It's copied once and never overwritten, so edit it freely.
+Your own setup lives in `~/.config/osyx`. It's copied once and never overwritten, so edit it freely. Start with your name and email in `~/.config/osyx/git/user.conf`.
 
 ## Commands
 
@@ -53,6 +49,7 @@ Everything runs from `provisioning/`.
 ```sh
 just install                 # every block
 just install fonts branding  # only these
+just install --without gcc   # everything but these
 just uninstall audio docker  # take optional blocks off
 ```
 
@@ -64,7 +61,7 @@ Same goes for uninstall. A block that was never installed prints `not installed`
 
 ## Blocks
 
-Each folder here is one block. The folders are just how the code is organised, you never `cd` into them.
+Each block is one folder. `core/` is OSyx itself, my own tools included. `apps/` is other people's apps, and `engine/` is the code that installs all of it. To add a block, add its folder and one line in `blocks.py`.
 
 | Block | What it puts on the machine |
 | --- | --- |
@@ -75,26 +72,38 @@ Each folder here is one block. The folders are just how the code is organised, y
 | desktop | Xwayland, portals, Mesa, mako, grim and slurp, mpv, Nautilus, wl-clipboard |
 | terminal | kitty, tmux, Neovim, fzf, ripgrep, fd, bat, btop, yazi, lsd, dua |
 | shell | Zsh as your login shell, Starship, Oh My Zsh and its plugins |
-| development | GCC, CMake, Ninja, Meson, Clang, shellcheck, strace, Node, Rust, Go, gh |
-| docker | Docker Engine, its signed apt source, and the running service |
+| development | GCC, CMake, Ninja, Meson, Clang, shellcheck, strace, Node, pnpm, Bun, Rust, Go, gh |
+| docker | Docker Engine, Compose and Buildx from Docker's own releases at pinned versions, and the running service |
 | login | SDDM |
 | wallpaper | swww, built from source with its build headers |
+| lookas | My audio visualizer, built from source |
 | fonts | the OSyx fonts in `/usr/share/fonts/osyx` |
 | appearance | the Catppuccin GTK theme |
 | home | your dotfiles from [home](../home/), and the first Flavors theme |
 | branding | the OSyx name and logo, system wide |
+| gcc | GCC, compiled from source by the [builders](../builders/) |
+| hyprland | Hyprland and its tools, compiled with that GCC |
+| asryx | [ASRYX](https://github.com/rccyx/asryx), speech to text, pinned to v2.0.1 |
+| thyx | [THYX](https://github.com/rccyx/thyx), the login theme, from its `dev` branch |
+| brave | Brave, its official release at a pinned version |
+| chromium | [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), Chromium without Google's services, at a pinned version |
+| vscode | VS Code, its official release at a pinned version |
+| obsidian | Obsidian, its official release at a pinned version |
+| localsend | [LocalSend](https://localsend.org), sends files to phones and computers on the same Wi-Fi |
+
+The last five are extras. If one fails, everything else still installs, and `just install brave vscode` tries them again.
 
 A block is a folder with up to three things in it:
 
 | File | What it holds | Who installs it |
 | --- | --- | --- |
 | `packages` | Debian packages, one per line with a comment saying why | apt, through the `osyx-<block>` metapackage |
-| `mise.toml` | runtimes and tools at pinned versions, plus Docker's apt source, the login shell and the Oh My Zsh repos | mise |
+| `mise.toml` | runtimes and tools at pinned versions, plus the login shell and the Oh My Zsh repos | mise |
 | `__init__.py` | what's neither of those: fonts, branding, the GTK theme, your home files | Python |
 
 Don't like a package? Delete its line from `packages` and run `just install` again. apt removes it.
 
-Most blocks are the OS itself and stay. Six are optional, for when you'd rather bring your own: audio, terminal, development, docker, login and wallpaper.
+Most blocks are the OS itself and stay. These come off, for when you'd rather bring your own: audio, terminal, development, docker, login, wallpaper, lookas, gcc, hyprland, asryx, thyx and every app. Hyprland has to go before GCC.
 
 ## Metapackages
 
@@ -121,9 +130,6 @@ See what's on the machine right now:
 dpkg -l 'osyx-*'
 ```
 
-> [!NOTE]
-> Docker's packages stay in mise. They come from Docker's own apt repository, so they can't be in a metapackage until that repository is set up, and mise sets it up.
-
 ## Uninstall
 
 Only the optional blocks come off. Ask for anything else and it refuses, the rest is OSyx.
@@ -134,7 +140,6 @@ just uninstall docker
 
 Debian packages come off through apt, as above. For the rest, every block writes a receipt to `/var/lib/osyx/<block>/receipt.json` before it touches anything. It lists only what that block added:
 
-- Docker's packages, if they weren't installed before
 - tools, repositories, apt sources and services it set up
 - the folders a tool made in your home, like `~/.cargo` for Rust or `~/.config/go` for Go
 
@@ -190,7 +195,7 @@ Every change runs the full lifecycle in a clean Debian Trixie container:
 
 1. Runs bootstrap and checks everything got installed.
 2. Runs bootstrap again and fails if a single command ran or a single file got written.
-3. Runs `--personal` twice and checks your edits survive.
+3. Edits your files, runs bootstrap again and checks your edits survive.
 4. Checks that core blocks refuse to uninstall.
 5. Takes every optional block off and checks everything its receipt lists is gone: its metapackage, mise tools, apt sources, services, repositories and the folders its tools made in your home. Then it puts the block back and checks the whole workstation again.
 

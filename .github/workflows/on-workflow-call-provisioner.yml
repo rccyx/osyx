@@ -7,19 +7,27 @@ permissions:
   contents: read
 
 jobs:
-  trixie:
-    name: (lifecycle on trixie)
-    runs-on: ubuntu-24.04
+  lifecycle:
+    name: (install / reinstall / uninstall, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
 
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
-      - name: boot trixie
-        uses: ./.github/actions/trixie
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
         with:
           paths: >-
             provisioning home brand builders internals packages/syncer
@@ -27,12 +35,12 @@ jobs:
 
       - name: test provisioning lifecycle
         shell: bash
-        run: .github/scripts/trixie . bash .github/scripts/provisioning-test.sh 2>&1 | tee provisioner.log
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh 2>&1 | tee provisioner.log
 
       - name: upload provisioner log
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, 2026-10-07
         with:
-          name: provisioner-trixie-log
+          name: provisioner-log-${{ matrix.arch }}
           path: provisioner.log
           if-no-files-found: ignore

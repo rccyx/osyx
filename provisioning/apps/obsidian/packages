@@ -1,0 +1,9 @@
+libasound2t64  # sound through ALSA
+libatspi2.0-0t64  # accessibility
+libgbm1  # shares GPU memory with the screen
+libgtk-3-0t64  # file picker and theme
+libnotify4  # notifications
+libnss3  # certificates and encryption
+libsecret-1-0  # keeps passwords in the keyring
+libuuid1  # makes unique ids
+xdg-utils  # opens links in the browser

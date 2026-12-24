@@ -17,13 +17,14 @@ Removal leaves your settings and Debian packages in place.
 ## Notifications
 
 Confirmations last three seconds. Warnings last five. Only low battery,
-extreme CPU temperature and a possible VPN bypass stay on screen. You can
-dismiss them. Recovery clears them automatically.
+low disk space, extreme CPU temperature and a possible VPN bypass stay on
+screen. You can dismiss them. Recovery clears them automatically.
 
 | Service | When it speaks |
 | --- | --- |
 | battery | Power lost for 3 seconds or restored for 1 second. A 50% reminder expires. At 20%, 15%, 10%, 5% and 1% each lower threshold replaces the previous warning. |
 | heat | CPU package at 80°C for 10 seconds. At 95°C for 10 seconds the warning stays until 10 seconds below 90°C. The ordinary warning rearms after 10 seconds below 75°C. |
+| disk | Free space at 15% (20 GB at most), 7.5% (10 GB at most) and 10% (2 GB at most), checked every 5 seconds on writable local partitions and `/tmp`. The first two are skipped under 4 GB. Under 5% of files left counts as the last level. One warning shows the worst disk. A dismissed level stays quiet until free space doubles past it. The last level rearms after a minute with a quarter more room. |
 | pressure | Samples every 5 seconds. CPU usage ≥98% or CPU stalls ≥50% for a minute. Available RAM ≤5% or memory stalls ≥10% for 30 seconds. Each alert rearms after a healthy minute. |
 | network | Internet and WireGuard changes, stalled traffic and routes that leave a previously used tunnel. Public TCP checks use port 443 every 10 seconds while connected. |
 | audio | Default input or output changes. |

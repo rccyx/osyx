@@ -1,0 +1,5 @@
+#!/bin/sh
+# the window takes its name from CHROME_DESKTOP, and the startup rules look for it
+export CHROME_WRAPPER=/usr/local/bin/chromium
+export CHROME_DESKTOP=chromium.desktop
+exec /opt/chromium/chrome "$@"

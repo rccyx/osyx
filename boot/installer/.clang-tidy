@@ -1,0 +1,98 @@
+Checks: >-
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  misc-const-correctness,
+  misc-include-cleaner,
+  misc-unused-parameters,
+  modernize-*,
+  -modernize-avoid-c-arrays,
+  -modernize-use-std-print,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  -performance-enum-size,
+  portability-*,
+  readability-*,
+  -readability-convert-member-functions-to-static,
+  -readability-identifier-length,
+  -readability-magic-numbers
+
+# fail the build on ANY lint violation.
+WarningsAsErrors: '*'
+
+# our own headers and tests, never Qt, llama.cpp or the generated queries
+HeaderFilterRegex: '(^|/)(packages/[a-z]+/src|tests)/'
+
+# delegate code formatting checks to .clang-format.
+FormatStyle: file
+
+CheckOptions:
+  # ryx, Qt and the kernel's ioctl numbers are used through their public
+  # headers, never the internal ones include-cleaner would point at. setenv,
+  # environ and SIGPIPE live in the C headers, which modernize wants as
+  # <cstdlib> and <csignal>, so neither form is added or removed
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'ryx/.*;qt6/.*;asm-generic/.*;(c?stdlib|c?signal)(\.h)?'
+
+  # cap cognitive complexity per function/template instantiation.
+  - key: readability-function-cognitive-complexity.Threshold
+    value: '10'
+  # do not count macro expansions toward a function's cognitive complexity score.
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: 'true'
+
+  # keep library functions compact.
+  - key: readability-function-size.LineThreshold
+    value: '60'
+  # cap control-flow nesting depth
+  - key: readability-function-size.NestingThreshold
+    value: '3'
+
+  # forbid implicit truthy checks on raw pointers like `if (ptr)` (mirrors eslint strict-boolean-expressions).
+  - key: readability-implicit-bool-conversion.AllowPointerConditions
+    value: 'false'
+  # forbid implicit truthy checks on integers like `if (count)`.
+  - key: readability-implicit-bool-conversion.AllowIntegerConditions
+    value: 'false'
+
+  # enforce snake_case for namespaces (e.g. ryx::detail).
+  - key: readability-identifier-naming.NamespaceCase
+    value: lower_case
+  # enforce CamelCase for classes (e.g. Stage, Chain).
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  # enforce CamelCase for structs (e.g. Failure, InputError).
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.ClassIgnoredRegexp
+    value: '^task$'
+  - key: readability-identifier-naming.StructIgnoredRegexp
+    value: '^promise_type$'
+  # enforce CamelCase for enums (e.g. InputError).
+  - key: readability-identifier-naming.EnumCase
+    value: CamelCase
+  # enforce snake_case for enum members.
+  - key: readability-identifier-naming.EnumConstantCase
+    value: lower_case
+  # enforce snake_case for free functions and methods (e.g. and_then, resolve, match).
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  # enforce snake_case for local variables and parameters.
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  # free internal functions use the same leading underscore as private methods.
+  - key: readability-identifier-naming.FunctionIgnoredRegexp
+    value: '^_[a-z][a-z0-9]*(_[a-z0-9]+)*$'
+  - key: readability-identifier-naming.PrivateMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.PrivateMethodPrefix
+    value: _
+  - key: readability-identifier-naming.PrivateMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.PrivateMemberPrefix
+    value: _
+  - key: readability-identifier-naming.ConstexprVariableCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.ClassConstantCase
+    value: UPPER_CASE

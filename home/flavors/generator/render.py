@@ -37,7 +37,7 @@ class Render:
     mapping: dict[str, str]
 
 
-def generate_theme(theme_name: str, keep: bool = False) -> Path:
+def generate_theme(theme_name: str, keep: bool = False) -> Optional[Path]:
     """Render a theme. keep leaves outputs that already exist untouched."""
     theme_file = palettes().get(theme_name)
     if theme_file is None:
@@ -45,21 +45,27 @@ def generate_theme(theme_name: str, keep: bool = False) -> Path:
 
     palette = load_toml(theme_file)
     mapping = build_mapping(palette)
+
     background = wallpaper(theme_name)
-    mapping["wallpaper"] = str(background)
+    if background is not None:
+        mapping["wallpaper"] = str(background)
+
     render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=mapping)
 
     outputs = {
         ROOT_DIR / path: _render_template(render, template)
         for template, path in OUTPUTS.items()
     }
+
     git_theme = ROOT_DIR / ".config/osyx/git/theme.j2"
     if git_theme.is_file():
         env = render.env.overlay(loader=FileSystemLoader(git_theme.parent))
         outputs[git_theme.with_suffix("")] = _render_template(
             Render(env=env, mapping=mapping), git_theme.name
         )
+
     names = _theme_names(theme_name, palette)
+
     for path, content in outputs.items():
         if not (keep and path.exists()):
             write_output(path, content)
@@ -105,11 +111,14 @@ def _nvim_colorscheme(theme_name: str) -> Optional[str]:
     schemes = toml_table(settings.get("colorschemes", {}))
     if schemes is None:
         raise ThemeError(f"{NVIM_FLAVORS}: colorschemes must be a table")
+
     value = schemes.get(theme_name)
     if value is None:
         return None
-    if not isinstance(value, str) or re.fullmatch(r"[\w.-]+", value) is None:
+
+    if not isinstance(value, str) or re.fullmatch(r"[\w\.-]+", value) is None:
         raise ThemeError(f"{NVIM_FLAVORS}: invalid colorscheme for {theme_name}")
+
     return value
 
 
@@ -156,6 +165,7 @@ def _toml_string(value: str) -> str:
 
 def _jinja_env(base_dir: Path) -> Environment:
     undefined: type[Undefined] = StrictUndefined
+
     return Environment(
         loader=FileSystemLoader(base_dir),
         undefined=undefined,

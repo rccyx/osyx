@@ -55,6 +55,7 @@ REQUIREMENTS: dict[str, Needs] = {
         tools={"/usr/libexec/upowerd": "upower"},  # reports battery state
         libraries=SD_BUS,
     ),
+    "disk": Needs(libraries=SD_BUS),
     "efficiency": Needs(
         tools={
             "powerprofilesctl": "power-profiles-daemon",  # the profile it switches

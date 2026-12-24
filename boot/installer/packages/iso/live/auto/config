@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --archive-areas "main non-free-firmware" \
+    --apt-recommends false \
+    --firmware-chroot false \
+    --debian-installer none \
+    --binary-image iso-hybrid \
+    --bootloaders grub-efi \
+    --uefi-secure-boot enable \
+    --memtest none \
+    --zsync false \
+    --chroot-squashfs-compression-type zstd \
+    --bootappend-live "boot=live components quiet loglevel=3 systemd.show_status=false username=live hostname=osyx" \
+    --iso-application OSyx \
+    --iso-publisher "OSyx; https://github.com/rccyx/osyx" \
+    --iso-volume OSyx \
+    --image-name osyx \
+    "${@}"
