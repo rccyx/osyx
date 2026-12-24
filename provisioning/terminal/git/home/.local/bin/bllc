@@ -1,3 +1,7 @@
+#!/usr/bin/zsh -f
+set -e
+setopt pipefail
+
 _git_primary_remote() {
   if git remote | grep -qx upstream; then
     print upstream
@@ -19,3 +23,9 @@ _git_default_base_ref() {
   done
   return 1
 }
+
+base=${1:-${BLL_BASE:-}}
+if [[ -z $base ]]; then
+  base=$(_git_default_base_ref) || { print -u2 "cannot determine base, try bllc main"; exit 1; }
+fi
+exec git diff --stat --color "$base...HEAD"

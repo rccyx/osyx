@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# ~/.config/osyx/git/user.conf stays, your name is in it
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -e ~/.config/git/config ]]; then
+    echo "git not installed"
+    exit 0
+fi
+
+rm -rf ~/.config/git/config ~/.config/osyx/git/config ~/.config/osyx/git/aliases.conf ~/.config/osyx/zsh/git.zsh ~/.local/bin/gck ~/.local/bin/bllc
+echo "git uninstalled"
