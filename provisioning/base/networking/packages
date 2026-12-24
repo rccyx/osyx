@@ -1,0 +1,14 @@
+iwd  # connects to Wi-Fi
+iw  # Wi-Fi details
+iproute2  # the ip command
+rfkill  # turns radios on and off
+wireless-regdb  # which Wi-Fi channels are legal in each country
+systemd-resolved  # DNS
+openssh-client  # ssh, and Git over it
+iputils-ping  # ping
+bind9-dnsutils  # dig
+traceroute  # finds where a connection breaks
+wireguard-tools  # VPN
+nftables  # firewall
+bluez  # Bluetooth
+udisks2  # mounts USB sticks for cmd
