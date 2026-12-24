@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+if ! dpkg -s "${packages[@]}" &>/dev/null; then
+    echo "audio not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}"
+echo "audio uninstalled"
