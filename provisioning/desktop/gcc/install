@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# compiles GCC from source, builders/gcc_builder/manifest.toml picks the version
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+
+debian=20261220T000000Z
+pin=/etc/apt/apt.conf.d/99osyx-gcc
+
+# uv and mise put their own tools first in PATH, a compile shouldn't see them
+builders() {
+    env PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m builders "$@"
+}
+
+uv sync --quiet --locked --inexact --no-dev --package builders
+if builders doctor gcc >/dev/null 2>&1; then
+    echo "gcc already installed"
+    exit 0
+fi
+
+# the builder calls apt itself, so the day has to sit where apt finds it
+trap 'sudo rm -f "$pin"' EXIT
+printf '%s\n' "APT::Snapshot \"$debian\";" 'Acquire::Check-Valid-Until "false";' | sudo tee "$pin" >/dev/null
+builders apply gcc --yes
+echo "gcc installed"
