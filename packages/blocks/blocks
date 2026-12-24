@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# runs every install or uninstall it finds under a folder
+set -euo pipefail
+
+fail() {
+    echo "blocks: $1" >&2
+    exit 1
+}
+
+# a folder with an install is a block, anything else is a folder of blocks
+find_blocks() {
+    local folder=$1 child name
+    local -A listed=()
+    if [[ -f $folder/install || -f $folder/uninstall ]]; then
+        [[ -f $folder/$action ]] || fail "$folder has no $action"
+        [[ -x $folder/$action ]] || fail "$folder/$action isn't executable"
+        blocks+=("$folder")
+        return
+    fi
+    if [[ -f $folder/order ]]; then
+        while read -r name || [[ -n $name ]]; do
+            if [[ -z $name || $name == '#'* ]]; then continue; fi
+            [[ -d $folder/$name ]] || fail "$folder/order lists $name, but it isn't there"
+            listed[$name]=1
+            find_blocks "$folder/$name"
+        done < "$folder/order"
+    fi
+    for child in "$folder"/*/; do
+        child=${child%/}
+        name=${child##*/}
+        if [[ -d $child && -z ${listed[$name]:-} ]]; then find_blocks "$child"; fi
+    done
+}
+
+action=${1:-}
+if [[ $action != install && $action != uninstall ]]; then
+    echo 'usage: blocks install|uninstall <folder>...' >&2
+    exit 2
+fi
+shift
+(( $# )) || fail "nothing to $action"
+
+# finds them all first, so a broken block shows up before anything runs
+blocks=()
+for given in "$@"; do
+    [[ -d $given ]] || fail "$given isn't a folder"
+    found=${#blocks[@]}
+    find_blocks "$(cd -- "$given" && pwd)"
+    (( ${#blocks[@]} > found )) || fail "nothing to $action in $given"
+done
+
+total=${#blocks[@]}
+for (( number = 1; number <= total; number++ )); do
+    if [[ $action == install ]]; then
+        block=${blocks[number - 1]}
+    else
+        block=${blocks[total - number]}
+    fi
+    name=${block#"$PWD"/}
+    echo "$action · $name [$number/$total]"
+    (cd -- "$block" && "./$action") || fail "$name failed to $action"
+done

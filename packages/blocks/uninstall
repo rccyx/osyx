@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+command=$HOME/.local/bin/blocks
+if [ ! -e "$command" ]; then
+    echo "blocks not installed"
+    exit 0
+fi
+
+rm "$command"
+echo "blocks uninstalled"
