@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# sudo goes too, so set a root password first. what other blocks got through mise stays on disk
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+mise=$HOME/.local/bin/mise
+config=$HOME/.config/mise/conf.d/osyx-essentials.toml
+
+if [[ ! -x $mise ]]; then
+    echo "essentials not installed"
+    exit 0
+fi
+
+"$mise" trust --quiet mise.toml
+for tool in uv just; do
+    if "$mise" where "$tool" >/dev/null 2>&1; then
+        "$mise" uninstall "$tool@$("$mise" current "$tool")"
+    fi
+done
+rm -f "$config" "$mise"
+# without the variable sudo refuses to leave when root has no password
+sudo env DEBIAN_FRONTEND=noninteractive SUDO_FORCE_REMOVE=yes \
+    apt-get purge -y git python3 curl ca-certificates sudo
+echo "essentials uninstalled"
