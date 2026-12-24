@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# presets you made go too, thyx keeps them in its own folder
+set -euo pipefail
+
+if [[ ! -x /usr/local/bin/thyx ]]; then
+    echo "thyx not installed"
+    exit 0
+fi
+
+/usr/local/bin/thyx uninstall --yes
+rm -f "$HOME/.local/state/osyx/blocks/thyx"
+echo "thyx uninstalled"
