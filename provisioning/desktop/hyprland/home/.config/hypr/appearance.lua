@@ -1,7 +1,6 @@
 local theme = __require("theme")
 
 hl.config({
-    -- Layout and borders
     general = {
         gaps_in = 6,
         gaps_out = 18,
@@ -15,7 +14,6 @@ hl.config({
         allow_tearing = false,
     },
 
-    -- Window effects
     decoration = {
         rounding = 12,
         active_opacity = 1.0,
@@ -33,7 +31,6 @@ hl.config({
     dwindle = { preserve_split = true },
 })
 
--- Animation curve
 hl.curve("ease", {
     type = "bezier",
     points = {

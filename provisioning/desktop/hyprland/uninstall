@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# no desktop is left after this, install another one before logging out
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+
+if ! compgen -G '/var/lib/osyx-builders/hypr/*.json' >/dev/null; then
+    echo "hyprland not installed"
+    exit 0
+fi
+
+uv sync --quiet --locked --inexact --no-dev --package builders
+env PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m builders destroy hypr --yes
+rm -rf ~/.config/hypr ~/.config/xdg-desktop-portal/hyprland-portals.conf
+echo "hyprland uninstalled"
