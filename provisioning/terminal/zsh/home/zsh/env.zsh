@@ -5,7 +5,7 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-# Shell commands take precedence over the system path.
+# our commands win over the system's
 typeset -U PATH path
 path=("$HOME/.local/bin" "${XDG_CONFIG_HOME:-$HOME/.config}/osyx/bin" $path)
 export PATH
@@ -28,7 +28,7 @@ if [[ -r /etc/zsh_command_not_found ]]; then
   source /etc/zsh_command_not_found
 fi
 
-# put your private env files in ~/.config/osyx/zsh/... and hook them here
+# private env files go in ~/.config/osyx/zsh/... and hook them here
 typeset _osy_env="${XDG_CONFIG_HOME:-$HOME/.config}/osyx/zsh/env.zsh"
 if [[ -r "$_osy_env" ]]; then
   source "$_osy_env"
