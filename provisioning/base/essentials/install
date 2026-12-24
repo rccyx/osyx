@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# what every other block counts on: sudo, git, python3, curl, then uv and just through mise
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+debian=20261220T000000Z
+packages=(sudo git python3 curl ca-certificates)
+# 2026-12-17
+version=2026.12.11
+mise=$HOME/.local/bin/mise
+config=$HOME/.config/mise/conf.d/osyx-essentials.toml
+
+has_packages() {
+    local package
+    for package in "${packages[@]}"; do
+        [[ $(dpkg-query -W -f '${db:Status-Abbrev}' "$package" 2>/dev/null) == ii* ]] || return 1
+    done
+}
+
+has_mise() {
+    [[ -x $mise && $("$mise" --version) == "$version "* ]]
+}
+
+has_tools() {
+    cmp -s mise.toml "$config" && "$mise" where uv >/dev/null 2>&1 && "$mise" where just >/dev/null 2>&1
+}
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o "APT::Snapshot=$debian" \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false \
+        -o APT::Update::Error-Mode=any "$@"
+}
+
+if has_packages && has_mise && has_tools; then
+    echo "essentials already installed"
+    exit 0
+fi
+
+if ! has_packages; then
+    apt update
+    apt install --no-install-recommends "${packages[@]}"
+fi
+
+if ! has_mise; then
+    case $(dpkg --print-architecture) in
+        amd64) machine=x64 sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f ;;
+        arm64) machine=arm64 sha256=18223fcfbae4602e8c3a79c15a35fbe45d289a5fb6a931406b95930b9715f231 ;;
+        *) echo 'OSyx runs on x86 and ARM, 64-bit' >&2; exit 1 ;;
+    esac
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$scratch/mise.tar.gz" \
+        "https://github.com/jdx/mise/releases/download/v$version/mise-v$version-linux-$machine.tar.gz"
+    echo "$sha256  $scratch/mise.tar.gz" | sha256sum --check --quiet
+    tar -xzf "$scratch/mise.tar.gz" -C "$scratch" mise/bin/mise
+    install -Dm755 "$scratch/mise/bin/mise" "$mise"
+fi
+
+"$mise" trust --quiet mise.toml
+"$mise" install uv just
+# mise only sees them everywhere once they're in the global config
+install -Dm644 mise.toml "$config"
+echo "essentials installed"
