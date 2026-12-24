@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# libatomic1 stays, other programs use it
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -f ~/.config/mise/conf.d/osyx-node.toml ]]; then
+    echo "node not installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise uninstall "node@$(mise current node)"
+rm ~/.config/mise/conf.d/osyx-node.toml
+echo "node uninstalled"
