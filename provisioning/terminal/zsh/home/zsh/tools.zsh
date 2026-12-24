@@ -1,15 +1,9 @@
-# ───────────────────────────────
-# Tools — shell integrations
-# Starship prompt and fzf defaults.
-# ───────────────────────────────
-
-# Starship prompt
 export STARSHIP_CONFIG="$HOME/.config/starship.toml"
 if (( $+commands[starship] )); then
   eval "$(starship init zsh)"
 fi
 
-# Debian installs fd as fdfind.
+# Debian calls fd fdfind
 export FZF_DEFAULT_COMMAND='fdfind --type f --hidden --exclude .git'
 export FZF_DEFAULT_OPTS='
   --layout=reverse
