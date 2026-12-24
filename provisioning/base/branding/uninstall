@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# the system calls itself Debian again
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -f /usr/lib/os-release.distrib ]]; then
+    echo "branding not installed"
+    exit 0
+fi
+
+for file in /usr/lib/os-release /etc/issue /etc/issue.net; do
+    sudo rm -f $file
+    sudo dpkg-divert --local --rename --remove $file
+done
+if [[ -f /etc/motd ]]; then
+    sudo sed -i 's|OSyx|Debian GNU/Linux|g' /etc/motd
+fi
+sudo rm -f /usr/share/icons/hicolor/*/apps/osyx{.png,.svg,-symbolic.svg}
+echo "branding uninstalled"
