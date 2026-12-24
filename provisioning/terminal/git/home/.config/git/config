@@ -1,0 +1,4 @@
+[include]
+    path = ../osyx/git/config
+    path = ../osyx/git/user.conf
+    path = ../osyx/git/aliases.conf
