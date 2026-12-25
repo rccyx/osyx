@@ -2,7 +2,28 @@
 set -e
 setopt pipefail
 
-source "${0:A:h:h}/lib/osyx/git.zsh"
+_git_primary_remote() {
+  if git remote | grep -qx upstream; then
+    print upstream
+  else
+    print origin
+  fi
+}
+
+_git_default_base_ref() {
+  local remote=${1:-$(_git_primary_remote)} ref
+  if git symbolic-ref -q --short "refs/remotes/$remote/HEAD" 2>/dev/null; then
+    return 0
+  fi
+  for ref in "remotes/$remote/main" "remotes/$remote/master" heads/main heads/master; do
+    if git show-ref --verify --quiet "refs/$ref"; then
+      print -r -- "${ref#*/}"
+      return 0
+    fi
+  done
+  return 1
+}
+
 _mpr_help() {
   cat <<'EOF'
 mpr - GitHub PR helper
@@ -93,7 +114,7 @@ shift $((OPTIND - 1))
 local branch
 branch=$(git symbolic-ref --quiet --short HEAD) || { echo "Detached HEAD"; exit 1; }
 
-# Forks push to origin and open the pull request against upstream.
+# forks push to origin and open the pull request against upstream
 base_remote=$(_git_primary_remote)
 push_remote=origin
 if [[ -z "$base" ]]; then
@@ -143,7 +164,6 @@ fi
 local out pr_url
 if ! out=$(gh "${args[@]}" 2>&1); then
   if [[ "$out" == *"must provide --title and --body"* ]]; then
-    # Force-fill body and retry
     args+=("--fill-verbose")
     out=$(gh "${args[@]}" 2>&1) || { echo "$out" >&2; exit 1; }
   else
