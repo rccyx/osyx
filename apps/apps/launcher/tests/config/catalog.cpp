@@ -181,8 +181,8 @@ void missing_file_names_its_path()
   const ryx::Result catalog = launcher::config::load_catalog(path);
   check(!catalog.has_value());
   const auto* failure =
-      std::get_if<ryx::Failure<"CatalogReadFailed", launcher::config::ReadError>>(
-          &catalog.error());
+      std::get_if<ryx::Failure<"CatalogReadFailed", launcher::config::ReadError,
+                               "cannot read the app list">>(&catalog.error());
   check(failure != nullptr && failure->cause.message.contains(path));
 }
 

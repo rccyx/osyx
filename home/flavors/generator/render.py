@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from tomllib import TOMLDecodeError
 from typing import Optional
 
 from jinja2 import (
@@ -16,15 +14,14 @@ from jinja2 import (
     Undefined,
 )
 
-from .catalog import palettes, wallpaper
+from .catalog import flavors, palette, texture, wallpaper
 from .config import (
-    NVIM_FLAVORS,
     OUTPUTS,
     ROOT_DIR,
     TEMPLATES_DIR,
     THEME_NAMES_FILE,
 )
-from .palette import build_mapping, load_toml, toml_table
+from .palette import build_mapping, load_toml
 
 
 class ThemeError(Exception):
@@ -39,16 +36,27 @@ class Render:
 
 def generate_theme(theme_name: str, keep: bool = False) -> Optional[Path]:
     """Render a theme. keep leaves outputs that already exist untouched."""
-    theme_file = palettes().get(theme_name)
-    if theme_file is None:
+    folder = flavors().get(theme_name)
+    if folder is None:
         raise ThemeError(f"theme not found: {theme_name}")
 
-    palette = load_toml(theme_file)
-    mapping = build_mapping(palette)
+    for path, content in render_theme(theme_name, folder).items():
+        if not (keep and path.exists()):
+            write_output(path, content)
 
-    background = wallpaper(theme_name)
+    write_output(THEME_NAMES_FILE, f"flavor = {_toml_string(theme_name)}\n")
+    return wallpaper(folder)
+
+
+def render_theme(theme_name: str, folder: Path) -> dict[Path, str]:
+    mapping = build_mapping(load_toml(palette(folder)))
+    mapping["flavor"] = theme_name
+
+    background = wallpaper(folder)
     if background is not None:
         mapping["wallpaper"] = str(background)
+
+    mapping["plate_texture"] = str(texture(folder))
 
     render = Render(env=_jinja_env(TEMPLATES_DIR), mapping=mapping)
 
@@ -64,14 +72,7 @@ def generate_theme(theme_name: str, keep: bool = False) -> Optional[Path]:
             Render(env=env, mapping=mapping), git_theme.name
         )
 
-    names = _theme_names(theme_name, palette)
-
-    for path, content in outputs.items():
-        if not (keep and path.exists()):
-            write_output(path, content)
-
-    write_output(THEME_NAMES_FILE, names)
-    return background
+    return outputs
 
 
 def _render_template(render: Render, template_name: str) -> str:
@@ -79,47 +80,6 @@ def _render_template(render: Render, template_name: str) -> str:
         return render.env.get_template(template_name).render(**render.mapping)
     except TemplateError as exc:
         raise ThemeError(f"failed rendering {template_name}: {exc}") from exc
-
-
-def _theme_names(theme_name: str, palette: dict[str, object]) -> str:
-    current = _read_theme_names()
-    apps = toml_table(current.get("apps")) or {}
-    names = toml_table(palette.get("theme_names"))
-
-    if names is not None:
-        for app, value in names.items():
-            name = str(value).strip()
-            if name and app != "nvim":
-                apps[str(app).strip()] = name
-
-    apps.pop("nvim", None)
-    scheme = _nvim_colorscheme(theme_name)
-    if scheme is not None:
-        apps["nvim"] = scheme
-
-    return _theme_names_toml(theme_name, apps)
-
-
-def _nvim_colorscheme(theme_name: str) -> Optional[str]:
-    try:
-        settings = load_toml(NVIM_FLAVORS)
-    except FileNotFoundError:
-        return None
-    except (TOMLDecodeError, UnicodeError) as error:
-        raise ThemeError(f"invalid Neovim flavor mapping: {NVIM_FLAVORS}") from error
-
-    schemes = toml_table(settings.get("colorschemes", {}))
-    if schemes is None:
-        raise ThemeError(f"{NVIM_FLAVORS}: colorschemes must be a table")
-
-    value = schemes.get(theme_name)
-    if value is None:
-        return None
-
-    if not isinstance(value, str) or re.fullmatch(r"[\w\.-]+", value) is None:
-        raise ThemeError(f"{NVIM_FLAVORS}: invalid colorscheme for {theme_name}")
-
-    return value
 
 
 def write_output(path: Path, content: str) -> None:
@@ -131,31 +91,6 @@ def write_output(path: Path, content: str) -> None:
         staged.write(content)
         staged.flush()
         os.replace(staged.name, path)
-
-
-def _read_theme_names() -> dict[str, object]:
-    try:
-        return load_toml(THEME_NAMES_FILE)
-    except FileNotFoundError:
-        return {}
-    except (TOMLDecodeError, UnicodeError) as error:
-        raise ThemeError(f"invalid theme settings: {THEME_NAMES_FILE}") from error
-
-
-def _theme_names_toml(theme_name: str, apps: dict[str, object]) -> str:
-    lines = [
-        f"flavor = {_toml_string(theme_name)}",
-        "",
-        "[apps]",
-    ]
-
-    for app in sorted(apps):
-        value = str(apps[app]).strip()
-        if value:
-            lines.append(f"{_toml_string(app)} = {_toml_string(value)}")
-
-    lines.append("")
-    return "\n".join(lines)
 
 
 def _toml_string(value: str) -> str:

@@ -16,11 +16,13 @@
 #include <ryx/result.hpp>
 #include <span>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace clock_app {
 namespace {
 using namespace std::chrono_literals;
+using Outcome = ryx::Result<void, std::error_code>;
 
 Milliseconds _until_wall_second()
 {
@@ -70,108 +72,97 @@ public:
   {
   }
 
-  [[nodiscard]] ryx::Result<void, std::error_code> run()
+  [[nodiscard]] Outcome run()
   {
-    if (auto sized = _resize(); !sized) {
-      return sized;
+    auto active = _resize().transform([] { return true; });
+    while (active && *active) {
+      active =
+          _wait_for_events().and_then([this](const std::vector<Event>& events) {
+            return _handle_events(events);
+          });
     }
-    for (;;) {
-      const auto frame = _wait_for_events();
-      if (!frame) {
-        return ryx::err(frame.error());
-      }
-      const auto active = _handle_events(*frame);
-      if (!active) {
-        return ryx::err(active.error());
-      }
-      if (!*active) {
-        return ryx::ok();
-      }
-    }
+    return std::move(active).transform([](bool) {});
   }
 
 private:
-  [[nodiscard]] ryx::Result<void, std::error_code> _resize()
+  [[nodiscard]] Outcome _resize()
   {
-    const auto size = _terminal.get().size();
-    if (!size) {
-      return ryx::err(size.error());
-    }
-    _size = *size;
-    _dirty = true;
-    return ryx::ok();
+    return _terminal.get().size().transform([this](const Size& size) {
+      _size = size;
+      _dirty = true;
+    });
   }
 
-  [[nodiscard]] ryx::Result<void, std::error_code> _maintain(const Stamp& now)
+  [[nodiscard]] Outcome _maintain(const Stamp& now)
   {
-    const auto maintenance = _session.get().maintain(now);
-    if (!maintenance) {
-      return ryx::err(maintenance.error());
-    }
-    _dirty = _dirty || maintenance->modified;
-    if (maintenance->completed) {
-      notify_complete();
-    }
-    return ryx::ok();
+    return _session.get().maintain(now).transform(
+        [this](const Maintenance& change) {
+          _dirty = _dirty || change.modified;
+          if (change.completed) {
+            notify_complete();
+          }
+        });
   }
 
-  [[nodiscard]] ryx::Result<void, std::error_code> _redraw(Milliseconds now)
+  [[nodiscard]] Outcome _present(Milliseconds now)
   {
-    if (_size.width > 0 && _size.height > 0) {
-      auto placements = _renderer.render({.size = _size,
-                                          .theme = _themes.current(),
-                                          .state = _session.get().snapshot(now),
-                                          .wall_time = std::time(nullptr)});
-      if (!placements) {
-        return ryx::err(placements.error());
-      }
-      if (auto shown = _terminal.get().present(_size, *placements); !shown) {
-        return shown;
-      }
+    if (_size.width <= 0 || _size.height <= 0) {
+      return ryx::ok();
     }
-    _dirty = false;
-    const auto after = clock_stamp();
-    if (!after) {
-      return ryx::err(after.error());
-    }
-    const auto delay = _display_delay(_session.get().snapshot(after->boot));
-    _frame_due = delay == Milliseconds::max() ? delay : after->boot + delay;
-    return ryx::ok();
+    return _renderer
+        .render({.size = _size,
+                 .theme = _themes.current(),
+                 .state = _session.get().snapshot(now),
+                 .wall_time = std::time(nullptr)})
+        .and_then([this](std::span<const Placement> placements) {
+          return _terminal.get().present(_size, placements);
+        });
   }
 
-  [[nodiscard]] ryx::Result<void, std::error_code> _event(const Event& event)
+  [[nodiscard]] Outcome _redraw(Milliseconds now)
   {
-    if (event.kind == EventKind::resize) {
-      return _resize();
-    }
-    const auto now = clock_stamp();
-    if (!now) {
-      return ryx::err(now.error());
-    }
-    if (auto maintained = _maintain(*now); !maintained) {
-      return maintained;
-    }
-    const auto command = _input.command(_session.get().snapshot(now->boot), event);
+    return _present(now)
+        .and_then(clock_stamp)
+        .transform([this](const Stamp& after) {
+          _dirty = false;
+          const auto delay = _display_delay(_session.get().snapshot(after.boot));
+          _frame_due = delay == Milliseconds::max() ? delay : after.boot + delay;
+        });
+  }
+
+  [[nodiscard]] Outcome _apply(const Stamp& now, const Event& event)
+  {
+    const auto command = _input.command(_session.get().snapshot(now.boot), event);
     if (!command) {
       return ryx::ok();
     }
     _dirty = true;
-    return _session.get().apply(*now, *command);
+    return _session.get().apply(now, *command);
   }
 
-  [[nodiscard]] ryx::Result<void, std::error_code> _refresh(const Stamp& now)
+  [[nodiscard]] Outcome _event(const Event& event)
   {
-    if (auto maintained = _maintain(now); !maintained) {
-      return maintained;
+    if (event.kind == EventKind::resize) {
+      return _resize();
     }
-    if (now.boot >= _theme_due) {
-      _dirty = _themes.refresh() || _dirty;
-      _theme_due = now.boot + 1000ms;
-    }
-    if (_dirty || now.boot >= _frame_due) {
-      return _redraw(now.boot);
-    }
-    return ryx::ok();
+    return clock_stamp().and_then([this, &event](const Stamp& now) {
+      return _maintain(now).and_then(
+          [this, &now, &event] { return _apply(now, event); });
+    });
+  }
+
+  [[nodiscard]] Outcome _refresh(const Stamp& now)
+  {
+    return _maintain(now).and_then([this, &now]() -> Outcome {
+      if (now.boot >= _theme_due) {
+        _dirty = _themes.refresh() || _dirty;
+        _theme_due = now.boot + 1000ms;
+      }
+      if (_dirty || now.boot >= _frame_due) {
+        return _redraw(now.boot);
+      }
+      return ryx::ok();
+    });
   }
 
   [[nodiscard]] ryx::Result<std::vector<Event>, std::error_code> _wait_for_events()

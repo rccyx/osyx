@@ -99,6 +99,7 @@ jobs:
     with:
       paths: |
         apps
+        brand/svg
         internals/line_limits.py
         provisioning/debian-date
         .github/actions/base-distro
@@ -147,7 +148,7 @@ jobs:
       paths: |
         boot/installer
         brand
-        home/flavors/backgrounds/cinnabar.jpg
+        home/flavors/themes/cinnabar
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-installer.yml

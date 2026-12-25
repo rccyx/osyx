@@ -9,6 +9,7 @@
 #include <cerrno>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <ryx/result.hpp>
 #include <sqlite3.h>
 #include <sys/stat.h>
@@ -17,34 +18,38 @@
 
 namespace clock_app {
 namespace {
-ryx::Result<void, std::error_code> _initialize_schema(sqlite3* db)
+ryx::Result<sqlite3_int64, std::error_code> _schema_version(sqlite3* db)
 {
-  const auto version =
-      sql::Statement::prepare(db, "PRAGMA user_version")
-          .and_then([](const sql::Statement& row)
-                        -> ryx::Result<sqlite3_int64, std::error_code> {
-            const auto found = row.next();
-            if (!found) {
-              return ryx::err(found.error());
-            }
-            if (!*found) {
-              return ryx::err(std::make_error_code(std::errc::no_message));
-            }
-            return ryx::ok(row.number(0));
-          });
-  if (!version) {
-    return ryx::err(version.error());
-  }
-  if (*version == 1) {
-    return ryx::ok();
-  }
-  if (*version != 0) {
-    return ryx::err(std::make_error_code(std::errc::protocol_not_supported));
-  }
+  return sql::first_row(db, "PRAGMA user_version")
+      .and_then([](const std::optional<sql::Statement>& row)
+                    -> ryx::Result<sqlite3_int64, std::error_code> {
+        if (!row) {
+          return ryx::err(std::make_error_code(std::errc::no_message));
+        }
+        return ryx::ok(row->number(0));
+      });
+}
+
+ryx::Result<void, std::error_code> _create_schema(sqlite3* db)
+{
   sql::Transaction transaction(db);
   return transaction.begin()
       .and_then([&] { return sql::exec(db, sql::SCHEMA); })
       .and_then([&] { return transaction.commit(); });
+}
+
+ryx::Result<void, std::error_code> _initialize_schema(sqlite3* db)
+{
+  return _schema_version(db).and_then(
+      [db](sqlite3_int64 version) -> ryx::Result<void, std::error_code> {
+        if (version == 1) {
+          return ryx::ok();
+        }
+        if (version != 0) {
+          return ryx::err(std::make_error_code(std::errc::protocol_not_supported));
+        }
+        return _create_schema(db);
+      });
 }
 
 ryx::Result<void, std::error_code> _configure(sqlite3* db,

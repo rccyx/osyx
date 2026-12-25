@@ -1,16 +1,13 @@
 import os
 import signal
-import stat
 import subprocess
 import sys
 from pathlib import Path
 from shutil import which
-from tempfile import NamedTemporaryFile
 from typing import Optional
 
 from .config import ROOT_DIR
 
-THYX = "/usr/share/sddm/themes/thyx"
 COMMAND_TIMEOUT = 5
 
 
@@ -19,23 +16,23 @@ def reload_desktop(theme: str, wallpaper: Optional[Path]) -> None:
     _sync_bootscreen(ROOT_DIR)
 
     for pid in (
-        _run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
+        run(["pgrep", "-u", str(os.getuid()), "-x", "kitty"], quiet=True) or ""
     ).split():
         _signal(int(pid))
 
-    _run(["hyprctl", "reload"])
-    _run(["makoctl", "reload"])
-    _run(["ya", "emit-to", "0", "app:theme"], quiet=True)
+    run(["hyprctl", "reload"])
+    run(["makoctl", "reload"])
+    run(["ya", "emit-to", "0", "app:theme"], quiet=True)
 
     if wallpaper is not None:
         _apply_wallpaper(wallpaper)
 
-    if _run(["tmux", "list-sessions"], quiet=True):
-        _run(["tmux", "source-file", str(ROOT_DIR / ".tmux.conf")])
+    if run(["tmux", "list-sessions"], quiet=True):
+        run(["tmux", "source-file", str(ROOT_DIR / ".tmux.conf")])
 
 
 def signal_shells() -> None:
-    rows = _run(["ps", "-u", str(os.getuid()), "-o", "pid=,pgid=,tpgid=,tty=,comm="])
+    rows = run(["ps", "-u", str(os.getuid()), "-o", "pid=,pgid=,tpgid=,tty=,comm="])
     if rows is None:
         return
 
@@ -72,7 +69,7 @@ def _signal(pid: int) -> None:
         raise PermissionError(error.errno, message) from error
 
 
-def _run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
+def run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
     try:
         completed = subprocess.run(
             argv,
@@ -101,43 +98,17 @@ def _run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
 
 def _apply_wallpaper(path: Path) -> None:
     if which("wallpaper"):
-        _run(["wallpaper", "set", str(path)])
+        run(["wallpaper", "set", str(path)])
     elif which("waypaper"):
-        _run(["waypaper", "--wallpaper", str(path)])
+        run(["waypaper", "--wallpaper", str(path)])
 
 
 def _apply_thyx(theme: str) -> None:
-    directory = Path(os.environ.get("_OSYX_THYX_DIR", THYX))
-    metadata = directory / "metadata.desktop"
-
-    if not metadata.is_file():
+    if which("thyx") is None:
         return
 
-    preset = theme if (directory / "presets" / f"{theme}.conf").is_file() else "cinder"
-
-    try:
-        metadata = metadata.resolve(strict=True)
-        lines = metadata.read_text(encoding="utf-8").splitlines(keepends=True)
-        mode = stat.S_IMODE(metadata.stat().st_mode)
-
-        content = "".join(
-            f"ConfigFile=presets/{preset}.conf\n"
-            if line.startswith("ConfigFile=")
-            else line
-            for line in lines
-        )
-
-        with NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=metadata.parent, delete_on_close=False
-        ) as staged:
-            staged.write(content)
-            staged.flush()
-            # SDDM reads the theme as its own user
-            os.chmod(staged.name, mode)
-            os.replace(staged.name, metadata)
-
-    except OSError as error:
-        _warn(f"Thyx: {error}")
+    if run(["thyx", "pick", theme], quiet=True) is None:
+        run(["thyx", "pick", "cinder"])
 
 
 def _sync_bootscreen(home: Path) -> None:

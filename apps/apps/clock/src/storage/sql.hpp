@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace clock_app::sql {
 class SqliteCategory final : public std::error_category
@@ -134,6 +135,16 @@ public:
     return ryx::ok();
   }
 };
+
+inline ryx::Result<std::optional<Statement>, std::error_code>
+first_row(sqlite3* db, const char* query)
+{
+  return Statement::prepare(db, query).and_then([](Statement&& row) {
+    return row.next().transform([&row](bool found) {
+      return found ? std::optional(std::move(row)) : std::nullopt;
+    });
+  });
+}
 
 class Transaction final
 {

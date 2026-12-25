@@ -4,8 +4,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def folder(app: str, preset: str) -> Path:
+    return ROOT / "apps" / app / "build" / preset
+
+
 def configure(app: str, preset: str) -> Path:
-    directory = ROOT / "apps" / app / "build" / preset
+    directory = folder(app, preset)
     subprocess.run(
         ["cmake", "--preset", preset, "-B", directory, f"-DAPP={app}"],
         cwd=ROOT,

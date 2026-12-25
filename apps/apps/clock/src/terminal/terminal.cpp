@@ -89,11 +89,10 @@ ryx::Result<std::vector<Event>, std::error_code> Terminal::wait(Ms timeout)
   if (has_events(descriptors[1], POLLIN)) {
     _impl->_read_signals(events);
   }
-  if (auto received = _impl->_receive(descriptors[0], events); !received) {
-    return ryx::err(received.error());
-  }
-  _impl->_expire_input(events);
-  return ryx::ok(std::move(events));
+  return _impl->_receive(descriptors[0], events).transform([this, &events] {
+    _impl->_expire_input(events);
+    return std::move(events);
+  });
 }
 
 void Terminal::Impl::_expire_input(std::vector<Event>& events)

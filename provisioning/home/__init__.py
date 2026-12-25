@@ -9,7 +9,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "home"
 HOME = Path.home()
 
 
-# home files are config. they're copied when missing and never overwritten,
+# home files are config. They're copied when missing and never overwritten,
 # so whatever the user changes stays theirs.
 def install() -> bool:
     changed = _copy(_tracked())
@@ -21,7 +21,9 @@ def install() -> bool:
 
 
 def _tracked() -> list[str]:
-    listed = query("git", "-C", str(SOURCE), "ls-files", "-z", "--", ".")
+    listed = query(
+        "git", "-C", str(SOURCE), "ls-files", "-z", "--", ".", ":!flavors/tests"
+    )
     return [path for path in listed.split("\0") if path]
 
 

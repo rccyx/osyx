@@ -2,71 +2,57 @@
 
 #include <array>
 #include <charconv>
+#include <cstddef>
 #include <cstdlib>
+#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <ryx/result.hpp>
-#include <string>
 #include <string_view>
 #include <system_error>
 #include <toml++/toml.hpp>
 
 namespace clock_app {
 namespace {
-constexpr std::size_t max_theme_bytes = 4096;
+constexpr std::size_t MAX_THEME_BYTES = 4096;
 
-ThemeError _invalid(std::string_view reason)
+std::unexpected<std::error_code> _invalid()
 {
-  return {.reason = std::string(reason)};
+  return ryx::err(std::make_error_code(std::errc::invalid_argument));
 }
 
-ryx::Result<Color, ThemeError> _parse_color(std::string_view value)
+ryx::Result<Color, std::error_code> _parse_color(std::string_view value)
 {
   if (value.size() != 7 || value.front() != '#') {
-    return ryx::err(_invalid(value));
+    return _invalid();
   }
   unsigned int rgb = 0;
   const auto* const end = value.data() + value.size();
   const auto parsed = std::from_chars(value.data() + 1, end, rgb, 16);
   if (parsed.ec != std::errc{} || parsed.ptr != end) {
-    return ryx::err(_invalid(value));
+    return _invalid();
   }
   constexpr double channel_max = 255.0;
   return ryx::ok(Color{.r = static_cast<double>((rgb >> 16U) & 255U) / channel_max,
                        .g = static_cast<double>((rgb >> 8U) & 255U) / channel_max,
                        .b = static_cast<double>(rgb & 255U) / channel_max});
 }
-}
 
-ryx::Result<Theme, ThemeError> parse_theme(std::string_view input)
+ryx::Result<Theme, std::error_code> _read_colors(const toml::table& table)
 {
-  if (input.size() > max_theme_bytes) {
-    return ryx::err(_invalid("file exceeds 4096 bytes"));
-  }
-  const auto parsed = toml::parse(input);
-  if (!parsed) {
-    return ryx::err(_invalid(parsed.error().description()));
-  }
-  const auto& document = parsed.table();
-  const auto* table = document["theme"].as_table();
   constexpr std::array<std::string_view, 6> names{
       "foreground", "accent", "muted", "success", "warning", "error"};
-  if (table == nullptr || document.size() != 1 || table->size() != names.size()) {
-    return ryx::err(
-        _invalid("[theme] requires foreground, accent, muted, success, "
-                 "warning and error"));
+  if (table.size() != names.size()) {
+    return _invalid();
   }
   Theme theme;
   const std::array<Color*, names.size()> colors{&theme.foreground, &theme.accent,
                                                 &theme.muted,      &theme.success,
                                                 &theme.warning,    &theme.error};
   for (std::size_t index = 0; index < names.size(); ++index) {
-    const auto value = (*table)[names.at(index)].value<std::string_view>();
-    if (!value) {
-      return ryx::err(_invalid(names.at(index)));
-    }
-    auto color = _parse_color(*value);
+    const auto color =
+        _parse_color(table[names.at(index)].value_or(std::string_view{}));
     if (!color) {
       return ryx::err(color.error());
     }
@@ -74,17 +60,32 @@ ryx::Result<Theme, ThemeError> parse_theme(std::string_view input)
   }
   return ryx::ok(theme);
 }
+}
 
-ryx::Result<Theme, ThemeError> read_theme(const std::filesystem::path& path)
+ryx::Result<Theme, std::error_code> parse_theme(std::string_view input)
+{
+  if (input.size() > MAX_THEME_BYTES) {
+    return _invalid();
+  }
+  const auto parsed = toml::parse(input);
+  if (!parsed) {
+    return _invalid();
+  }
+  const auto& document = parsed.table();
+  const auto* table = document["theme"].as_table();
+  if (table == nullptr || document.size() != 1) {
+    return _invalid();
+  }
+  return _read_colors(*table);
+}
+
+ryx::Result<Theme, std::error_code> read_theme(const std::filesystem::path& path)
 {
   std::ifstream file(path, std::ios::binary);
-  if (!file) {
-    return ryx::err(ThemeError{.reason = "cannot read theme " + path.string()});
-  }
-  std::array<char, max_theme_bytes + 1> contents{};
+  std::array<char, MAX_THEME_BYTES + 1> contents{};
   file.read(contents.data(), static_cast<std::streamsize>(contents.size()));
   if (file.bad() || (file.fail() && !file.eof())) {
-    return ryx::err(ThemeError{.reason = "cannot read theme " + path.string()});
+    return ryx::err(std::make_error_code(std::errc::io_error));
   }
   return parse_theme(
       std::string_view(contents.data(), static_cast<std::size_t>(file.gcount())));

@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [clock, launcher]
+        app: [clock, launcher, plate]
     defaults:
       run:
         shell: bash
@@ -30,7 +30,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: apps internals/line_limits.py provisioning/debian-date
+          paths: apps brand/svg internals/line_limits.py provisioning/debian-date
           clang-21: true
 
       # the image is a bare machine, so it only gets what `just install` can't
@@ -47,6 +47,8 @@ jobs:
 
       - name: install, a second time
         run: |
+          # plate has no theme of its own, it waits for a flavor
+          .github/scripts/base-distro . mkdir -p "/home/smoke/.config/osyx/$NAME"
           echo '# mine' | .github/scripts/base-distro . tee -a "/home/smoke/.config/osyx/$NAME/theme.toml"
           .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install | tee "$RUNNER_TEMP/again"
           grep -qx "$NAME already installed" "$RUNNER_TEMP/again"

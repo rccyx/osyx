@@ -1,0 +1,6 @@
+libpango1.0-dev  # shapes the text
+libcairo2-dev  # draws it
+libfontconfig-dev  # finds the fonts
+libepoxy-dev  # finds the OpenGL functions
+libegl1  # opens the GPU without a window
+fonts-dejavu-core  # what the text falls back to without Plus Jakarta Sans

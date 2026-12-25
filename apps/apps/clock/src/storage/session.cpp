@@ -129,11 +129,10 @@ ryx::Result<Maintenance, std::error_code> Session::_maintain(const Stamp& now)
   }
   const bool completed = _state.tick(now.boot);
   changes.timer = changes.timer || completed;
-  if (const auto saved = _persist(changes); !saved) {
-    return ryx::err(saved.error());
-  }
-  return ryx::ok(Maintenance{.modified = changes.timer || changes.stopwatch,
-                             .completed = completed});
+  return _persist(changes).transform([&changes, completed] {
+    return Maintenance{.modified = changes.timer || changes.stopwatch,
+                       .completed = completed};
+  });
 }
 
 Milliseconds Session::next_due(Milliseconds now) const

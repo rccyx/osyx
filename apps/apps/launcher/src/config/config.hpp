@@ -46,14 +46,18 @@ parse_catalog(const Document& document);
 {
   return ryx::run<"CatalogReadFailed">(
              [path = std::move(path)] { return read(path); })
-      .next<"CatalogInvalid">(parse_catalog);
+      .msg<"cannot read the app list">()
+      .next<"CatalogInvalid">(parse_catalog)
+      .msg<"cannot use the app list">();
 }
 
 [[nodiscard]] inline auto load_theme(QString path)
 {
   return ryx::run<"ThemeReadFailed">(
              [path = std::move(path)] { return read(path); })
-      .next<"ThemeInvalid">(parse_theme);
+      .msg<"cannot read the theme">()
+      .next<"ThemeInvalid">(parse_theme)
+      .msg<"cannot use the theme">();
 }
 
 }

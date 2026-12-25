@@ -5,11 +5,15 @@ from pathlib import Path
 from . import build, lint, packages
 
 
+# the test build comes first, only it knows the test files
 def _link_editor(app: str) -> None:
-    commands = build.configure(app, "test") / "compile_commands.json"
     link = Path("compile_commands.json")
-    link.unlink(missing_ok=True)
-    link.symlink_to(commands.relative_to(Path.cwd()))
+    for preset in ("test", "release"):
+        commands = build.folder(app, preset) / link
+        if commands.is_file():
+            link.unlink(missing_ok=True)
+            link.symlink_to(commands.relative_to(Path.cwd()))
+            return
 
 
 def main() -> None:
@@ -22,11 +26,14 @@ def main() -> None:
             packages.debian(app, dev=True)
             packages.git()
             packages.tar()
+            build.configure(app, "test")
             _link_editor(app)
         case ["build"]:
             build.build(app, "release")
+            _link_editor(app)
         case ["test"]:
             build.test(app, "test")
+            _link_editor(app)
         case ["sanitizers"]:
             build.test(app, "asan")
             build.test(app, "ubsan")

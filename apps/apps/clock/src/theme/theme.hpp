@@ -4,8 +4,8 @@
 #include <filesystem>
 #include <optional>
 #include <ryx/result.hpp>
-#include <string>
 #include <string_view>
+#include <system_error>
 
 namespace clock_app {
 struct Color
@@ -21,13 +21,10 @@ struct Theme
   Color warning{.r = 1.0, .g = 0.878, .b = 0.604};
   Color error{.r = 1.0, .g = 0.639, .b = 0.639};
 };
-struct ThemeError
-{
-  std::string reason;
-};
 
-[[nodiscard]] ryx::Result<Theme, ThemeError> parse_theme(std::string_view input);
-[[nodiscard]] ryx::Result<Theme, ThemeError>
+[[nodiscard]] ryx::Result<Theme, std::error_code>
+parse_theme(std::string_view input);
+[[nodiscard]] ryx::Result<Theme, std::error_code>
 read_theme(const std::filesystem::path& path);
 [[nodiscard]] std::filesystem::path theme_path();
 

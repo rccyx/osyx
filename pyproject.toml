@@ -8,6 +8,7 @@ dependencies = []
 dev = [
     "mypy==2.4.1",
     "pylint==4.1.4",
+    "pytest==9.2.0",
     "ruff==0.17.6",
 ]
 
@@ -80,6 +81,9 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "lf"
+
+[tool.pytest.ini_options]
+addopts = ["-p", "no:cacheprovider", "--strict-markers", "--strict-config"]
 
 [tool.pylint.main]
 disable = ["all"]

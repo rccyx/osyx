@@ -21,92 +21,92 @@ namespace {
 using namespace std::chrono_literals;
 constexpr auto RETENTION = std::chrono::duration_cast<Milliseconds>(24h);
 
-ryx::Result<void, std::error_code> _read_preferences(sqlite3* db,
-                                                     Snapshot& snapshot)
+void _restore_preferences(const sql::Statement& row, Snapshot& snapshot)
 {
-  const auto row = sql::Statement::prepare(
-      db, "SELECT mode, duration_seconds, unit FROM preferences WHERE id = 1");
-  if (!row) {
-    return ryx::err(row.error());
-  }
-  const auto found = row->next();
-  if (!found) {
-    return ryx::err(found.error());
-  }
-  if (!*found) {
-    return ryx::err(std::make_error_code(std::errc::no_message));
-  }
-  const auto seconds = static_cast<int>(row->number(1));
-  snapshot.mode = static_cast<Mode>(row->number(0));
+  const auto seconds = static_cast<int>(row.number(1));
+  snapshot.mode = static_cast<Mode>(row.number(0));
   snapshot.duration = {.hours = seconds / 3600,
                        .minutes = (seconds / 60) % 60,
                        .seconds = seconds % 60};
-  snapshot.unit = static_cast<Unit>(row->number(2));
-  return ryx::ok();
+  snapshot.unit = static_cast<Unit>(row.number(2));
+}
+
+ryx::Result<void, std::error_code> _read_preferences(sqlite3* db,
+                                                     Snapshot& snapshot)
+{
+  return sql::first_row(
+             db,
+             "SELECT mode, duration_seconds, unit FROM preferences WHERE id = 1")
+      .and_then([&snapshot](const std::optional<sql::Statement>& row)
+                    -> ryx::Result<void, std::error_code> {
+        if (!row) {
+          return ryx::err(std::make_error_code(std::errc::no_message));
+        }
+        _restore_preferences(*row, snapshot);
+        return ryx::ok();
+      });
+}
+
+void _restore_timer(const sql::Statement& row, Loaded& loaded)
+{
+  const auto& now = loaded.now.get();
+  auto& snapshot = loaded.view;
+  snapshot.timer_phase = static_cast<TimerPhase>(row.number(0));
+  snapshot.timer_initial = Milliseconds{row.number(1)};
+  snapshot.remaining = Milliseconds{row.number(2)};
+  const auto elapsed = time_away({.boot = Milliseconds{row.number(3)},
+                                  .wall = Milliseconds{row.number(4)},
+                                  .boot_id = row.text(6)},
+                                 now);
+  loaded.timer_expiry =
+      now.boot + std::max(0ms, Milliseconds{row.number(5)} - elapsed);
+  if (snapshot.timer_phase == TimerPhase::running) {
+    snapshot.remaining = std::max(0ms, snapshot.remaining - elapsed);
+  }
 }
 
 ryx::Result<void, std::error_code> _read_timer(sqlite3* db, Loaded& loaded)
 {
-  const auto& now = loaded.now.get();
-  const auto row = sql::Statement::prepare(db, R"sql(
+  return sql::first_row(db, R"sql(
     SELECT phase, duration_ms, remaining_ms, anchor_boot_ms, anchor_wall_ms,
            ttl_ms, boot_id
     FROM timer WHERE id = 1
-  )sql");
-  if (!row) {
-    return ryx::err(row.error());
+  )sql")
+      .transform([&loaded](const std::optional<sql::Statement>& row) {
+        if (row) {
+          _restore_timer(*row, loaded);
+        }
+      });
+}
+
+void _restore_stopwatch(const sql::Statement& row, Loaded& loaded)
+{
+  const auto& now = loaded.now.get();
+  auto& snapshot = loaded.view;
+  snapshot.stopwatch_running = row.number(0) != 0;
+  snapshot.elapsed = Milliseconds{row.number(1)};
+  const auto elapsed = time_away({.boot = Milliseconds{row.number(2)},
+                                  .wall = Milliseconds{row.number(3)},
+                                  .boot_id = row.text(5)},
+                                 now);
+  loaded.stopwatch_expiry =
+      now.boot + std::max(0ms, Milliseconds{row.number(4)} - elapsed);
+  if (snapshot.stopwatch_running) {
+    snapshot.elapsed += std::min(elapsed, RETENTION);
   }
-  const auto found = row->next();
-  if (!found) {
-    return ryx::err(found.error());
-  }
-  if (*found) {
-    auto& snapshot = loaded.view;
-    snapshot.timer_phase = static_cast<TimerPhase>(row->number(0));
-    snapshot.timer_initial = Milliseconds{row->number(1)};
-    snapshot.remaining = Milliseconds{row->number(2)};
-    const auto elapsed = time_away({.boot = Milliseconds{row->number(3)},
-                                    .wall = Milliseconds{row->number(4)},
-                                    .boot_id = row->text(6)},
-                                   now);
-    loaded.timer_expiry =
-        now.boot + std::max(0ms, Milliseconds{row->number(5)} - elapsed);
-    if (snapshot.timer_phase == TimerPhase::running) {
-      snapshot.remaining = std::max(0ms, snapshot.remaining - elapsed);
-    }
-  }
-  return ryx::ok();
 }
 
 ryx::Result<void, std::error_code> _read_stopwatch(sqlite3* db, Loaded& loaded)
 {
-  const auto& now = loaded.now.get();
-  const auto row = sql::Statement::prepare(db, R"sql(
+  return sql::first_row(db, R"sql(
     SELECT running, elapsed_ms, anchor_boot_ms, anchor_wall_ms, ttl_ms, boot_id
     FROM stopwatch WHERE id = 1
-  )sql");
-  if (!row) {
-    return ryx::err(row.error());
-  }
-  const auto found = row->next();
-  if (!found) {
-    return ryx::err(found.error());
-  }
-  if (*found) {
-    auto& snapshot = loaded.view;
-    snapshot.stopwatch_running = row->number(0) != 0;
-    snapshot.elapsed = Milliseconds{row->number(1)};
-    const auto elapsed = time_away({.boot = Milliseconds{row->number(2)},
-                                    .wall = Milliseconds{row->number(3)},
-                                    .boot_id = row->text(5)},
-                                   now);
-    loaded.stopwatch_expiry =
-        now.boot + std::max(0ms, Milliseconds{row->number(4)} - elapsed);
-    if (snapshot.stopwatch_running) {
-      snapshot.elapsed += std::min(elapsed, RETENTION);
-    }
-  }
-  return ryx::ok();
+  )sql")
+      .transform([&loaded](const std::optional<sql::Statement>& row) {
+        if (row) {
+          _restore_stopwatch(*row, loaded);
+        }
+      });
 }
 
 ryx::Result<void, std::error_code> _read_laps(sqlite3* db, std::vector<Lap>& rows)
@@ -205,14 +205,14 @@ ryx::Result<void, std::error_code> _shift_laps(sqlite3* db, const LapShift& shif
   for (const auto& lap : shift.laps.subspan(shift.first)) {
     const std::array values{number, static_cast<sqlite3_int64>(lap.split.count()),
                             static_cast<sqlite3_int64>(number + 1)};
-    auto shifted = update->bind(values, std::nullopt);
-    if (shifted) {
-      shifted = update->execute();
-    }
-    ++number;
-    if (!shifted) {
+    if (auto shifted = update->bind(values, std::nullopt).and_then([&update] {
+          return update->execute();
+        });
+        !shifted)
+    {
       return shifted;
     }
+    ++number;
   }
   return ryx::ok();
 }
@@ -251,11 +251,13 @@ ryx::Result<void, std::error_code> _save_stopwatch(sqlite3* db, const Saved& sav
   if (!saved.stopwatch) {
     return ryx::ok();
   }
-  auto written = _write_stopwatch(db, saved);
-  if (!written || saved.stopwatch_expiry == 0ms) {
-    return written;
-  }
-  return _write_laps(db, saved);
+  return _write_stopwatch(db, saved).and_then(
+      [db, &saved]() -> ryx::Result<void, std::error_code> {
+        if (saved.stopwatch_expiry == 0ms) {
+          return ryx::ok();
+        }
+        return _write_laps(db, saved);
+      });
 }
 
 ryx::Result<void, std::error_code> _write_preferences(sqlite3* db,

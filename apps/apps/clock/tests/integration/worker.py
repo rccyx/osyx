@@ -71,16 +71,12 @@ def main() -> None:
                 db.commit()
             wait_for(lambda: _first_row(db, "SELECT phase FROM timer") == (3,))
             check(worker.poll() is None, "worker exited before retention deadline")
-            wait_for(
-                lambda: _first_row(db, "SELECT COUNT(*) FROM stopwatch") == (0,)
-            )
+            wait_for(lambda: _first_row(db, "SELECT COUNT(*) FROM stopwatch") == (0,))
             check(
                 _first_row(db, "SELECT COUNT(*) FROM laps") == (0,),
                 "laps did not cascade",
             )
-            wait_for(
-                lambda: _first_row(db, "SELECT COUNT(*) FROM timer") == (0,)
-            )
+            wait_for(lambda: _first_row(db, "SELECT COUNT(*) FROM timer") == (0,))
             check(worker.wait(timeout=5) == 0, "worker failed")
             check(
                 _first_row(db, "SELECT COUNT(*) FROM preferences") == (1,),

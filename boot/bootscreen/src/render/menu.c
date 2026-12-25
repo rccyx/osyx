@@ -26,7 +26,7 @@ static struct status primary_(const struct theme* theme)
 
   const char* const argv[] = {
       "magick",  theme->logo.text, "-trim",  "+repage",   "-resize",
-      "136x136", "-background",    "none",   "-gravity",  "center",
+      "109x109", "-background",    "none",   "-gravity",  "center",
       "-extent", "192x192+0+24",   "-strip", output.text, NULL,
   };
   return command_run(argv);

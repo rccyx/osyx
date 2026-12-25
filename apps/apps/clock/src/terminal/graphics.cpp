@@ -14,7 +14,7 @@
 namespace clock_app::terminal {
 namespace {
 
-constexpr std::string_view alphabet =
+constexpr std::string_view ALPHABET =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 void _append_base64(std::string& out, std::span<const unsigned char> bytes)
@@ -28,10 +28,10 @@ void _append_base64(std::string& out, std::span<const unsigned char> bytes)
     const auto third =
         third_exists ? static_cast<unsigned int>(bytes[i + 2U]) : 0U;
     const unsigned int value = (first << 16U) | (second << 8U) | third;
-    out += alphabet[(value >> 18U) & 63U];
-    out += alphabet[(value >> 12U) & 63U];
-    out += second_exists ? alphabet[(value >> 6U) & 63U] : '=';
-    out += third_exists ? alphabet[value & 63U] : '=';
+    out += ALPHABET[(value >> 18U) & 63U];
+    out += ALPHABET[(value >> 12U) & 63U];
+    out += second_exists ? ALPHABET[(value >> 6U) & 63U] : '=';
+    out += third_exists ? ALPHABET[value & 63U] : '=';
   }
 }
 

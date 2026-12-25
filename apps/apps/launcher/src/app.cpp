@@ -21,55 +21,97 @@
 #include <QtCore/qcontainerfwd.h>
 #include <QtCore/qtenvironmentvariables.h>
 #include <QtLogging>
+#include <QtTypes>
 #include <cstdlib>
 #include <memory>
 #include <ryx/ryx.hpp>
 #include <sysexits.h>
+#include <tuple>
 #include <utility>
 
 namespace launcher {
 namespace {
 
-struct LockError
+QString _text(const QString& cause)
 {
-  QString message;
-  QLockFile::LockError cause;
-};
+  return cause;
+}
 
-int _report(const QString& message, int status)
+QString _text(int cause)
 {
-  qCritical().noquote() << "launcher:" << message;
+  return QString::number(cause);
+}
+
+QString _text(const config::ReadError& cause)
+{
+  return cause.message;
+}
+
+QString _text(QLockFile::LockError cause)
+{
+  return cause == QLockFile::PermissionError ? "permission denied"
+                                             : "unknown lock error";
+}
+
+int _report(const auto& failure, int status)
+{
+  const auto message = failure.msg();
+  auto report = qCritical().noquote();
+  report << "launcher:"
+         << QString::fromUtf8(message.data(),
+                              static_cast<qsizetype>(message.size())) +
+                ":";
+  std::apply(
+      [&report](const auto&... details) { ((report << details + ":"), ...); },
+      failure.ctx);
+  report << _text(failure.cause);
   return status;
 }
 
-ryx::Result<QQuickWindow*, QString> _load_window(QQmlApplicationEngine& engine)
+auto _exits_with(int status)
 {
-  const QUrl source("qrc:/ui/Main.qml");
-  engine.load(source);
-  const auto roots = engine.rootObjects();
-  if (roots.size() != 1) {
-    return ryx::err(source.toString() + ": expected one root object");
-  }
-  auto* window = qobject_cast<QQuickWindow*>(roots.front());
-  if (window == nullptr) {
-    return ryx::err(source.toString() + ": root is not a window");
-  }
-  return ryx::ok(window);
+  return [status](const auto& failure) {
+    return _report(failure, status);
+  };
 }
 
-ryx::Result<void, int> _show(QQuickWindow& window, bool offscreen)
+auto _load_window(QQmlApplicationEngine& engine)
 {
-  if (offscreen) {
-    window.show();
-  }
-  else {
-    window.showFullScreen();
-  }
-  const auto status = QGuiApplication::exec();
-  if (status != EXIT_SUCCESS) {
-    return ryx::err(status);
-  }
-  return ryx::ok();
+  const QUrl source("qrc:/ui/Main.qml");
+  return ryx::run<"WindowLoadFailed">(
+             [&engine, source]() -> ryx::Result<QQuickWindow*, QString> {
+               engine.load(source);
+               const auto roots = engine.rootObjects();
+               if (roots.size() != 1) {
+                 return ryx::err(QStringLiteral("expected one root object"));
+               }
+               auto* window = qobject_cast<QQuickWindow*>(roots.front());
+               if (window == nullptr) {
+                 return ryx::err(QStringLiteral("root is not a window"));
+               }
+               return ryx::ok(window);
+             })
+      .msg<"cannot load the window">()
+      .ctx(source.toString());
+}
+
+auto _show(QQuickWindow& window, bool offscreen)
+{
+  return ryx::run<"EventLoopFailed">(
+             [&window, offscreen]() -> ryx::Result<void, int> {
+               if (offscreen) {
+                 window.show();
+               }
+               else {
+                 window.showFullScreen();
+               }
+               const auto status = QGuiApplication::exec();
+               if (status != EXIT_SUCCESS) {
+                 return ryx::err(status);
+               }
+               return ryx::ok();
+             })
+      .msg<"the Qt event loop exited with status">();
 }
 
 int _display(WorkspaceConfig config, bool offscreen)
@@ -84,18 +126,12 @@ int _display(WorkspaceConfig config, bool offscreen)
       {"backend", QVariant::fromValue(&workspace)}
   });
 
-  return ryx::run<"WindowLoadFailed">([&] { return _load_window(engine); })
-      .next<"EventLoopFailed">(
+  return _load_window(engine)
+      .next(
           [offscreen](QQuickWindow* window) { return _show(*window, offscreen); })
       .match([] { return EX_OK; },
-             ryx::on<"WindowLoadFailed">([](const auto& error) {
-               return _report(error.cause, EX_SOFTWARE);
-             }),
-             ryx::on<"EventLoopFailed">([](const auto& error) {
-               return _report("Qt event loop exited with status " +
-                                  QString::number(error.cause),
-                              EX_SOFTWARE);
-             }));
+             ryx::on<"WindowLoadFailed">(_exits_with(EX_SOFTWARE)),
+             ryx::on<"EventLoopFailed">(_exits_with(EX_SOFTWARE)));
 }
 
 int _open_workspace(bool offscreen)
@@ -108,12 +144,6 @@ int _open_workspace(bool offscreen)
       .theme_path = settings.filePath("theme.toml"),
       .theme = {}
   };
-  const auto unreadable = [](const auto& error) {
-    return _report(error.cause.message, EX_IOERR);
-  };
-  const auto invalid = [](const auto& error) {
-    return _report(error.cause, EX_CONFIG);
-  };
   return config::load_catalog(settings.filePath("config.toml"))
       .next([&workspace](QVector<App>& apps) {
         workspace.apps = std::move(apps);
@@ -124,105 +154,110 @@ int _open_workspace(bool offscreen)
             workspace.theme = theme;
             return _display(std::move(workspace), offscreen);
           },
-          ryx::on<"CatalogReadFailed">(unreadable),
-          ryx::on<"CatalogInvalid">(invalid),
-          ryx::on<"ThemeReadFailed">(unreadable),
-          ryx::on<"ThemeInvalid">(invalid));
+          ryx::on<"CatalogReadFailed">(_exits_with(EX_IOERR)),
+          ryx::on<"CatalogInvalid">(_exits_with(EX_CONFIG)),
+          ryx::on<"ThemeReadFailed">(_exits_with(EX_IOERR)),
+          ryx::on<"ThemeInvalid">(_exits_with(EX_CONFIG)));
 }
 
-ryx::Result<void, QString> _check_platform(bool offscreen)
+auto _check_platform(bool offscreen)
 {
-  if (!offscreen && QGuiApplication::platformName() != "wayland") {
-    return ryx::err(QStringLiteral("Wayland required"));
-  }
-  return ryx::ok();
+  return ryx::run<"UnsupportedPlatform">(
+             [offscreen]() -> ryx::Result<void, QString> {
+               if (!offscreen && QGuiApplication::platformName() != "wayland") {
+                 return ryx::err(QGuiApplication::platformName());
+               }
+               return ryx::ok();
+             })
+      .msg<"Wayland required">();
 }
 
-ryx::Result<QString, QString> _runtime_directory()
+auto _find_runtime()
 {
-  auto path = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-  if (path.isEmpty()) {
-    return ryx::err(QStringLiteral("runtime directory is unavailable"));
-  }
-  return ryx::ok(std::move(path));
+  return ryx::run<"RuntimeUnavailable">([]() -> ryx::Result<QString, QString> {
+           auto path =
+               QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+           if (path.isEmpty()) {
+             return ryx::err(QStringLiteral("check XDG_RUNTIME_DIR"));
+           }
+           return ryx::ok(std::move(path));
+         })
+      .msg<"runtime directory is unavailable">();
 }
 
-ryx::Result<std::unique_ptr<QLockFile>, LockError> _lock(const QString& runtime)
+auto _take_lock(const QString& runtime)
 {
+  using Lock = std::unique_ptr<QLockFile>;
   const auto path = QDir(runtime).filePath("launcher.lock");
-  auto lock = std::make_unique<QLockFile>(path);
-  lock->setStaleLockTime(0);
-  if (lock->tryLock(0)) {
-    return ryx::ok(std::move(lock));
-  }
-
-  const auto cause = lock->error();
-  if (cause == QLockFile::LockFailedError) {
-    return ryx::ok(std::unique_ptr<QLockFile>{});
-  }
-  const QString reason = cause == QLockFile::PermissionError
-                             ? ": permission denied"
-                             : ": unknown lock error";
-  return ryx::err(LockError{.message = "cannot acquire lock at " + path + reason,
-                            .cause = cause});
+  return ryx::run<"LockFailed">(
+             [path]() -> ryx::Result<Lock, QLockFile::LockError> {
+               auto lock = std::make_unique<QLockFile>(path);
+               lock->setStaleLockTime(0);
+               if (lock->tryLock(0)) {
+                 return ryx::ok(std::move(lock));
+               }
+               if (lock->error() == QLockFile::LockFailedError) {
+                 return ryx::ok(Lock{});
+               }
+               return ryx::err(lock->error());
+             })
+      .msg<"cannot acquire the lock">()
+      .ctx(path);
 }
 
 int _open()
 {
   const bool offscreen = qgetenv("QT_QPA_PLATFORM") == "offscreen";
-  const auto unavailable = [](const auto& error) {
-    return _report(error.cause, EX_UNAVAILABLE);
-  };
-  return ryx::run<"UnsupportedPlatform">(
-             [offscreen] { return _check_platform(offscreen); })
-      .next<"RuntimeUnavailable">(_runtime_directory)
-      .next<"LockFailed">(_lock)
+  return _check_platform(offscreen)
+      .next(_find_runtime)
+      .next(_take_lock)
       .match(
           [offscreen](const std::unique_ptr<QLockFile>& lock) {
             return lock ? _open_workspace(offscreen) : EX_OK;
           },
-          ryx::on<"UnsupportedPlatform">(unavailable),
-          ryx::on<"RuntimeUnavailable">(unavailable),
-          ryx::on<"LockFailed">([](const auto& error) {
-            return _report(error.cause.message, EX_IOERR);
-          }));
+          ryx::on<"UnsupportedPlatform">(_exits_with(EX_UNAVAILABLE)),
+          ryx::on<"RuntimeUnavailable">(_exits_with(EX_UNAVAILABLE)),
+          ryx::on<"LockFailed">(_exits_with(EX_IOERR)));
 }
 
-ryx::Result<void, QString> _check_arguments(int argc)
+auto _check_arguments(int argc)
 {
-  if (argc != 1) {
-    return ryx::err(QStringLiteral("usage: launcher"));
-  }
-  return ryx::ok();
+  return ryx::run<"InvalidArguments">([argc]() -> ryx::Result<void, QString> {
+           if (argc != 1) {
+             return ryx::err(QStringLiteral("it takes no arguments"));
+           }
+           return ryx::ok();
+         })
+      .msg<"usage: launcher">();
 }
 
-ryx::Result<void, QString> _select_platform()
+auto _select_platform()
 {
-  if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") &&
-      !qputenv("QT_QPA_PLATFORM", "wayland"))
-  {
-    return ryx::err(QStringLiteral("cannot select Wayland platform"));
-  }
-  return ryx::ok();
+  return ryx::run<"PlatformSelectionFailed">([]() -> ryx::Result<void, QString> {
+           if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") &&
+               !qputenv("QT_QPA_PLATFORM", "wayland"))
+           {
+             return ryx::err(qt_error_string());
+           }
+           return ryx::ok();
+         })
+      .msg<"cannot select the Wayland platform">();
 }
 
 }
 
 int run(int argc, char** argv)
 {
-  return ryx::run<"InvalidArguments">([argc] { return _check_arguments(argc); })
-      .next<"PlatformSelectionFailed">(_select_platform)
+  return _check_arguments(argc)
+      .next(_select_platform)
       .match(
           [&] {
             const QGuiApplication app(argc, argv);
             QCoreApplication::setApplicationName("launcher");
             return _open();
           },
-          ryx::on<"InvalidArguments">(
-              [](const auto& error) { return _report(error.cause, EX_USAGE); }),
-          ryx::on<"PlatformSelectionFailed">([](const auto& error) {
-            return _report(error.cause, EX_UNAVAILABLE);
-          }));
+          ryx::on<"InvalidArguments">(_exits_with(EX_USAGE)),
+          ryx::on<"PlatformSelectionFailed">(_exits_with(EX_UNAVAILABLE)));
 }
 
 }

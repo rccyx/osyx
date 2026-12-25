@@ -1,6 +1,7 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
 alias b := build
+alias r := run
 alias t := test
 alias s := sanitizers
 alias l := lint
@@ -13,25 +14,28 @@ alias u := uninstall
 default:
     @just --list
 
-build: (_every "build")
+build app="*": (_each "build" app)
 
-test: (_every "test")
+run app:
+    @./apps/{{app}}/build/release/{{app}}
 
-sanitizers: (_every "sanitizers")
+test app="*": (_each "test" app)
 
-lint: (_every "lint")
+sanitizers app="*": (_each "sanitizers" app)
 
-format: (_every "format")
+lint app="*": (_each "lint" app)
 
-format-check: (_every "format-check")
+format app="*": (_each "format" app)
 
-install: (_every "install")
+format-check app="*": (_each "format-check" app)
 
-install-dev: (_every "install-dev")
+install app="*": (_each "install" app)
 
-uninstall: (_every "uninstall")
+install-dev app="*": (_each "install-dev" app)
 
-clean: (_every "clean")
+uninstall app="*": (_each "uninstall" app)
 
-_every recipe:
-    @for app in apps/*/justfile; do just --justfile "$app" {{recipe}}; done
+clean app="*": (_each "clean" app)
+
+_each recipe app:
+    @for file in apps/{{app}}/justfile; do just --justfile "$file" {{recipe}}; done
