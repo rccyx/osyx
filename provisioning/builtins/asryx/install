@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# always the newest commit on main, it's ours so it isn't pinned
+set -euo pipefail
+
+url=https://github.com/rccyx/asryx
+installed=$HOME/.local/state/osyx/blocks/asryx
+
+newest=$(git ls-remote --exit-code "$url" refs/heads/main | cut -f1)
+if [[ -x $HOME/.local/bin/asryx && -f $installed && $(<"$installed") == "$newest" ]]; then
+    echo "asryx already installed"
+    exit 0
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+git clone --quiet --depth 1 --branch main "$url" "$scratch/asryx"
+cd "$scratch/asryx"
+./package/install
+mkdir -p "${installed%/*}"
+git rev-parse HEAD > "$installed"
+echo "asryx installed"
