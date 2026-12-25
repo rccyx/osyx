@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+exec just --justfile ../../../apps/apps/plate/justfile install
