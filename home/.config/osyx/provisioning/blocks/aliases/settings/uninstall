@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.config/osyx/zsh/aliases-settings.zsh ]; then
+    echo "settings not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/kb ~/.local/bin/timezone ~/.config/osyx/zsh/aliases-settings.zsh
+echo "settings uninstalled"
