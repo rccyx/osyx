@@ -1,0 +1,13 @@
+#!/bin/sh
+# notes stay where they are. on arm64 the libraries stay too, other apps use them
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' obsidian 2>/dev/null | grep -q '^ii'; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y obsidian
+elif [ -d /opt/obsidian ]; then
+    sudo rm -rf /opt/obsidian /usr/local/bin/obsidian
+else
+    echo "obsidian not installed"
+    exit 0
+fi
+echo "obsidian uninstalled"
