@@ -1,5 +1,0 @@
-#!/usr/bin/zsh -f
-set -e
-setopt pipefail
-
-tmux list-sessions -F '#S' | xargs -r -I {} tmux kill-session -t '={}'

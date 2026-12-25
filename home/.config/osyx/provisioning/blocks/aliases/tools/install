@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ -e ~/.config/osyx/zsh/aliases-tools.zsh ]; then
+    echo "tools already installed"
+    exit 0
+fi
+
+mkdir -p ~/.local/bin
+cp bin/* ~/.local/bin
+# our zsh loads everything in there
+install -Dm644 aliases.zsh ~/.config/osyx/zsh/aliases-tools.zsh
+echo "tools installed"
