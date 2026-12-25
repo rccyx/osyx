@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# its language servers run on Node
+../../runtimes/node/install
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s neovim &>/dev/null && [[ -e ~/.config/nvim ]]; then
+    echo "neovim already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends neovim
+cp -r --update=none home/. ~
+echo "neovim installed"

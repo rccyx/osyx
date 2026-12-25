@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! dpkg -s neovim &>/dev/null; then
+    echo "neovim not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y neovim
+rm -rf ~/.config/nvim
+echo "neovim uninstalled"

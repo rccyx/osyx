@@ -2,52 +2,17 @@ local M = {}
 
 local uv = vim.uv or vim.loop
 
-local registry_file = vim.fn.expand("~/flavors/theme-names.toml")
-local registry_dir = vim.fn.fnamemodify(registry_file, ":h")
-local registry_name = vim.fn.fnamemodify(registry_file, ":t")
+local theme_file = vim.fn.expand("~/.local/state/osyx/nvim/theme")
+local theme_dir = vim.fn.fnamemodify(theme_file, ":h")
+local theme_name = vim.fn.fnamemodify(theme_file, ":t")
 
 local watcher = nil
 local reload_timer = nil
 
-local function _trim(value)
-  return (value:gsub("^%s+", ""):gsub("%s+$", ""))
-end
+local function _read_theme()
+  local ok, lines = pcall(vim.fn.readfile, theme_file)
 
-local function _escape_pattern(value)
-  return value:gsub("([^%w])", "%%%1")
-end
-
-local function _read_app_theme(app)
-  local ok, lines = pcall(vim.fn.readfile, registry_file)
-
-  if not ok or #lines == 0 then
-    return nil
-  end
-
-  local key = _escape_pattern(app)
-  local in_apps = false
-
-  for _, raw in ipairs(lines) do
-    local line = _trim(raw)
-
-    if line ~= "" and not line:match("^#") then
-      local section = line:match("^%[([^%]]+)%]$")
-
-      if section then
-        in_apps = section == "apps"
-      elseif in_apps then
-        local quoted = line:match('^"' .. key .. '"%s*=%s*"([^"]+)"%s*$')
-        local bare = line:match("^" .. key .. '%s*=%s*"([^"]+)"%s*$')
-        local value = quoted or bare
-
-        if value and _trim(value) ~= "" then
-          return _trim(value)
-        end
-      end
-    end
-  end
-
-  return nil
+  return ok and lines[1] or nil
 end
 
 _G.ForceTransparent = function()
@@ -231,7 +196,7 @@ local function _setup_scheme(scheme)
 end
 
 function M.apply()
-  local scheme = _read_app_theme("nvim")
+  local scheme = _read_theme()
   if not scheme then
     return
   end
@@ -281,7 +246,7 @@ local function _queue_reload()
   end))
 end
 
-local function _watch_registry()
+local function _watch_theme()
   _stop_watcher()
 
   watcher = uv.new_fs_event()
@@ -296,7 +261,9 @@ local function _watch_registry()
   watcher:unref()
   reload_timer:unref()
 
-  local ok, error_message = watcher:start(registry_dir, {}, function(error, filename)
+  vim.fn.mkdir(theme_dir, "p")
+
+  local ok, error_message = watcher:start(theme_dir, {}, function(error, filename)
     if error then
       vim.schedule(function()
         vim.notify("OSyx theme watcher failed: " .. error, vim.log.levels.ERROR)
@@ -306,14 +273,14 @@ local function _watch_registry()
 
     local changed_name = filename and filename:match("([^/]+)$") or nil
 
-    if changed_name == nil or changed_name == registry_name then
+    if changed_name == nil or changed_name == theme_name then
       _queue_reload()
     end
   end)
 
   if not ok then
     _stop_watcher()
-    vim.notify("failed to watch OSyx theme registry: " .. tostring(error_message), vim.log.levels.ERROR)
+    vim.notify("failed to watch the OSyx theme: " .. tostring(error_message), vim.log.levels.ERROR)
   end
 end
 
@@ -361,18 +328,18 @@ function M.setup()
 
   vim.api.nvim_create_user_command("OsyxFlip", function()
     M.reload()
-  end, { desc = "Reload OSyx app theme registry" })
+  end, { desc = "Reload the OSyx theme" })
 
   vim.api.nvim_create_user_command("OsyxReloadTheme", function()
     M.reload()
-  end, { desc = "Reload OSyx app theme registry" })
+  end, { desc = "Reload the OSyx theme" })
 
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = group,
     callback = _stop_watcher,
   })
 
-  _watch_registry()
+  _watch_theme()
 end
 
 return M
