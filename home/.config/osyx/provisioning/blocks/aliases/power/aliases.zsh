@@ -1,0 +1,5 @@
+alias suspend="systemctl suspend"
+alias hibernate="systemctl hibernate"
+alias reboot="systemctl reboot"
+alias sdn="systemctl poweroff"
+alias logout="hyprshutdown -t 'Logging out...'"
