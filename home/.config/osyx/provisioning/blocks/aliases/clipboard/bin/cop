@@ -8,7 +8,7 @@ if [[ -z ${WAYLAND_DISPLAY:-} && $TERM == *kitty* && -z ${CLIP_BACKEND:-} ]] && 
   CLIP_BACKEND=kitty
 fi
 
-# Capture first. A failed reader must leave the existing clipboard alone.
+# capture first, so a failed read leaves the clipboard alone
 if [[ -n ${TMUX:-} ]]; then
   target=()
   if [[ -n ${TMUX_PANE:-} ]]; then
