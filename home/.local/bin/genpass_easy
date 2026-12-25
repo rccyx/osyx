@@ -1,2 +1,0 @@
-#!/bin/sh
-exec openssl rand -hex 16
