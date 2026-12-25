@@ -1,4 +1,9 @@
+#include "harness/check.hpp"
+#include "model/model.hpp"
+#include "model/snapshot.hpp"
+#include "terminal/terminal.hpp"
 #include "ui/scene.hpp"
+#include "ui/ui.hpp"
 
 #include <algorithm>
 #include <cairo.h>
@@ -7,6 +12,7 @@
 #include <cstdint>
 #include <cstring>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace {
@@ -82,8 +88,9 @@ bool _rows_are_clear(const Snapshot& state, Rows rows)
 {
   Renderer renderer;
   const auto pixels = _pixels(render(renderer, state));
-  return std::all_of(pixels.begin() + (rows.first * WINDOW.width),
-                     pixels.begin() + (rows.last * WINDOW.width), _clear);
+  return std::all_of(pixels.begin() + (std::ptrdiff_t{rows.first} * WINDOW.width),
+                     pixels.begin() + (std::ptrdiff_t{rows.last} * WINDOW.width),
+                     _clear);
 }
 
 void clock_leaves_kittys_background_alone()

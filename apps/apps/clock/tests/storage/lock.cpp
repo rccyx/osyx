@@ -1,4 +1,8 @@
+#include "storage/lock.hpp"
+
+#include "harness/check.hpp"
 #include "storage/scenario.hpp"
+#include "storage/storage.hpp"
 
 namespace {
 using namespace clock_app;

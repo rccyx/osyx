@@ -1,6 +1,7 @@
 #include "terminal/graphics.hpp"
 
 #include "harness/check.hpp"
+#include "terminal/terminal.hpp"
 
 #include <array>
 #include <string>

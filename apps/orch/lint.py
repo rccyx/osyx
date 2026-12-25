@@ -2,14 +2,14 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .build import ROOT, configure
+from .build import ROOT, build
 
 JOBS = 2
 
 
 def lint(app: str) -> None:
     source = ROOT / "apps" / app
-    directory = configure(app, "test")
+    directory = build(app, "test")
 
     commands: list[list[str | Path]] = [
         ["python3", ROOT.parent / "internals/line_limits.py", source],

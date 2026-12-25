@@ -46,6 +46,9 @@ private:
   [[nodiscard]] Region _region(const Placement& placement) const;
   [[nodiscard]] std::uint32_t _upload(const Texture& texture);
   void _place(const Position& position, std::size_t index);
+  void _drop_positions(std::size_t count);
+  void _move(const Placement& placement, std::size_t index);
+  void _forget_images();
 
 public:
   void seed(std::uint32_t id);

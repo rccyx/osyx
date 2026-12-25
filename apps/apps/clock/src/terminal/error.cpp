@@ -1,6 +1,7 @@
 #include "terminal/error.hpp"
 
 #include <string>
+#include <system_error>
 
 namespace clock_app::terminal {
 namespace {

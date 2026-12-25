@@ -1,8 +1,10 @@
+#include "harness/check.hpp"
 #include "window/overlay.hpp"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QPoint>
+#include <QTest>
 #include <QWheelEvent>
 #include <Qt>
 #include <QtNumeric>

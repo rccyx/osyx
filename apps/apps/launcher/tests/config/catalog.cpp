@@ -1,4 +1,5 @@
 #include "config/config.hpp"
+#include "config/document.hpp"
 #include "harness/check.hpp"
 #include "icons.hpp"
 

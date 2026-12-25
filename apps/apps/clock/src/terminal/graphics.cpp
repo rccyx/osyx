@@ -1,9 +1,14 @@
 #include "terminal/graphics.hpp"
 
+#include "terminal/terminal.hpp"
+
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <iterator>
+#include <span>
+#include <string>
 #include <string_view>
 
 namespace clock_app::terminal {
@@ -88,8 +93,8 @@ Graphics::Region Graphics::_region(const Placement& placement) const
       std::min(cell_width * _size.cols, placement.x + texture.width) - x;
   const auto height =
       std::min(cell_height * _size.rows, placement.y + texture.height) - y;
-  return {.col = x / cell_width + 1,
-          .row = y / cell_height + 1,
+  return {.col = (x / cell_width) + 1,
+          .row = (y / cell_height) + 1,
           .offset_x = x % cell_width,
           .offset_y = y % cell_height,
           .x = x - placement.x,
@@ -124,38 +129,38 @@ void Graphics::_place(const Position& position, std::size_t index)
                  region.width, region.height);
 }
 
-std::string_view Graphics::frame(Size size, std::span<const Placement> placements)
+void Graphics::_drop_positions(std::size_t count)
 {
-  _output.assign("\x1b[?2026h");
-  if (_size != size) {
-    clear(_output);
-    _size = size;
-  }
-  ++_frame;
-  for (std::size_t i = placements.size(); i < _positions.size(); ++i) {
+  for (auto i = count; i < _positions.size(); ++i) {
     if (_positions[i].image != 0) {
       _delete(_output, _positions[i].image, i + 1);
     }
   }
-  _positions.resize(placements.size());
-  for (std::size_t i = 0; i < placements.size(); ++i) {
-    const auto& placement = placements[i];
-    const auto region = _region(placement);
-    Position next{};
-    if (region.width > 0 && region.height > 0) {
-      next = {.image = _upload(placement.texture.get()), .region = region};
-    }
-    auto& previous = _positions[i];
-    if (previous != next) {
-      if (previous.image != 0 && previous.image != next.image) {
-        _delete(_output, previous.image, i + 1);
-      }
-      if (next.image != 0) {
-        _place(next, i + 1);
-      }
-      previous = next;
-    }
+  _positions.resize(count);
+}
+
+void Graphics::_move(const Placement& placement, std::size_t index)
+{
+  const auto region = _region(placement);
+  Position next{};
+  if (region.width > 0 && region.height > 0) {
+    next = {.image = _upload(placement.texture.get()), .region = region};
   }
+  auto& previous = _positions[index];
+  if (previous == next) {
+    return;
+  }
+  if (previous.image != 0 && previous.image != next.image) {
+    _delete(_output, previous.image, index + 1);
+  }
+  if (next.image != 0) {
+    _place(next, index + 1);
+  }
+  previous = next;
+}
+
+void Graphics::_forget_images()
+{
   std::erase_if(_images, [this](const auto& entry) {
     const auto& image = entry.second;
     if (_frame - image.last_used <= IMAGE_LIFETIME) {
@@ -164,6 +169,21 @@ std::string_view Graphics::frame(Size size, std::span<const Placement> placement
     _delete(_output, image.id);
     return true;
   });
+}
+
+std::string_view Graphics::frame(Size size, std::span<const Placement> placements)
+{
+  _output.assign("\x1b[?2026h");
+  if (_size != size) {
+    clear(_output);
+    _size = size;
+  }
+  ++_frame;
+  _drop_positions(placements.size());
+  for (std::size_t i = 0; i < placements.size(); ++i) {
+    _move(placements[i], i);
+  }
+  _forget_images();
   _output += "\x1b[H\x1b[?2026l";
   return _output;
 }

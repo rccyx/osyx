@@ -1,10 +1,16 @@
 #include "storage/session.hpp"
 
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
 #include "storage/database.hpp"
+#include "storage/stamp.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <optional>
+#include <ryx/result.hpp>
+#include <system_error>
 #include <utility>
 #include <variant>
 

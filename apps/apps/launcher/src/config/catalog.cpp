@@ -1,4 +1,5 @@
 #include "config/config.hpp"
+#include "config/document.hpp"
 #include "config/table.hpp"
 #include "icons.hpp"
 

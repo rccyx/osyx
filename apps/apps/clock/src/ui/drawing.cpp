@@ -1,5 +1,7 @@
 #include "ui/drawing.hpp"
 
+#include "terminal/terminal.hpp"
+
 #include <algorithm>
 
 namespace clock_app::ui {

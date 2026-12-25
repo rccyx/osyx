@@ -1,6 +1,9 @@
 #include "model/timer.hpp"
 
+#include "model/snapshot.hpp"
+
 #include <algorithm>
+#include <chrono>
 
 namespace clock_app {
 namespace {

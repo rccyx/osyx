@@ -1,12 +1,12 @@
-from collections.abc import Callable
 import fcntl
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
+from pathlib import Path
 
 
 def check(condition: bool, message: str) -> None:
@@ -23,20 +23,24 @@ def wait_for(predicate: Callable[[], bool], timeout: float = 10.0) -> None:
     raise RuntimeError("worker deadline not observed")
 
 
+def _first_row(db: sqlite3.Connection, query: str) -> object:
+    row: object = db.execute(query).fetchone()
+    return row
+
+
 def main() -> None:
     binary = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory(prefix="clock-worker-") as directory:
         env = dict(
-            os.environ, XDG_STATE_HOME=directory,
+            os.environ,
+            XDG_STATE_HOME=directory,
             DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent",
         )
         state = Path(directory) / "osyx/clock"
         state.mkdir(mode=0o700, parents=True)
         file = state / "clock.db"
         file.touch(mode=0o600)
-        subprocess.run(
-            [binary, "--internal-worker"], env=env, check=True, timeout=10
-        )
+        subprocess.run([binary, "--internal-worker"], env=env, check=True, timeout=10)
         boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         boot = time.clock_gettime_ns(time.CLOCK_BOOTTIME) // 1_000_000
         wall = time.time_ns() // 1_000_000
@@ -65,29 +69,25 @@ def main() -> None:
                     (boot, wall),
                 )
                 db.commit()
-            wait_for(
-                lambda: db.execute("SELECT phase FROM timer").fetchone() == (3,)
-            )
+            wait_for(lambda: _first_row(db, "SELECT phase FROM timer") == (3,))
             check(worker.poll() is None, "worker exited before retention deadline")
             wait_for(
-                lambda: db.execute(
-                    "SELECT COUNT(*) FROM stopwatch"
-                ).fetchone() == (0,)
+                lambda: _first_row(db, "SELECT COUNT(*) FROM stopwatch") == (0,)
             )
             check(
-                db.execute("SELECT COUNT(*) FROM laps").fetchone() == (0,),
+                _first_row(db, "SELECT COUNT(*) FROM laps") == (0,),
                 "laps did not cascade",
             )
             wait_for(
-                lambda: db.execute("SELECT COUNT(*) FROM timer").fetchone() == (0,)
+                lambda: _first_row(db, "SELECT COUNT(*) FROM timer") == (0,)
             )
             check(worker.wait(timeout=5) == 0, "worker failed")
             check(
-                db.execute("SELECT COUNT(*) FROM preferences").fetchone() == (1,),
+                _first_row(db, "SELECT COUNT(*) FROM preferences") == (1,),
                 "preferences expired",
             )
             check(
-                db.execute("PRAGMA journal_mode").fetchone() == ("delete",),
+                _first_row(db, "PRAGMA journal_mode") == ("delete",),
                 "unexpected journal mode",
             )
         finally:

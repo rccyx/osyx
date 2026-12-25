@@ -1,4 +1,8 @@
+#include "harness/check.hpp"
+#include "model/model.hpp"
+#include "model/snapshot.hpp"
 #include "ui/scene.hpp"
+#include "ui/ui.hpp"
 
 #include <chrono>
 

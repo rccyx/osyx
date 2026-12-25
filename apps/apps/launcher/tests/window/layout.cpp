@@ -1,7 +1,9 @@
+#include "harness/check.hpp"
 #include "window/overlay.hpp"
 
 #include <QGuiApplication>
 #include <QSize>
+#include <QTest>
 #include <QtNumeric>
 #include <QtTypes>
 #include <cmath>

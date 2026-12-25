@@ -1,8 +1,13 @@
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+#include "theme/theme.hpp"
+#include "ui/canvas.hpp"
 #include "ui/drawing.hpp"
 #include "ui/text.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace clock_app::ui {
 namespace {
@@ -97,6 +102,25 @@ void _draw_lap_row(const Drawing& drawing, const LapRow& row)
   });
 }
 
+struct SplitRange
+{
+  Milliseconds split;
+  Milliseconds fastest;
+  Milliseconds slowest;
+  Color ordinary;
+};
+
+Color _split_color(const Theme& theme, const SplitRange& range)
+{
+  if (range.fastest == range.slowest) {
+    return range.ordinary;
+  }
+  if (range.split == range.fastest) {
+    return theme.success;
+  }
+  return range.split == range.slowest ? theme.error : range.ordinary;
+}
+
 void _draw_laps(const Drawing& drawing, const LapTable& table)
 {
   const auto& state = drawing.state;
@@ -115,22 +139,16 @@ void _draw_laps(const Drawing& drawing, const LapTable& table)
   _lap_heading(drawing, grid);
   const double header = area.y + (14.0 * scale);
   const auto [fastest, slowest] = std::ranges::minmax(state.laps, {}, &Lap::split);
-  const auto contrast = [&](Milliseconds split, const Color& fallback) {
-    if (fastest.split == slowest.split) {
-      return fallback;
-    }
-    if (split == fastest.split) {
-      return theme.success;
-    }
-    return split == slowest.split ? theme.error : fallback;
-  };
   const auto offset = std::min(state.lap_scroll, state.laps.size() - 1);
   for (std::size_t row = 0; row < count; ++row) {
     const auto visible = offset + row;
     const auto index = state.laps.size() - 1 - visible;
     const auto& lap = state.laps[index];
     const auto ordinary = visible == 0 ? theme.foreground : theme.muted;
-    const auto color = contrast(lap.split, ordinary);
+    const auto color = _split_color(theme, {.split = lap.split,
+                                            .fastest = fastest.split,
+                                            .slowest = slowest.split,
+                                            .ordinary = ordinary});
     _draw_lap_row(
         drawing,
         {.grid = grid,

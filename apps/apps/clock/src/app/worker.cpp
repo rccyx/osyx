@@ -1,6 +1,9 @@
 #include "app/app.hpp"
 #include "app/diagnostic.hpp"
 #include "app/notification.hpp"
+#include "model/snapshot.hpp"
+#include "storage/session.hpp"
+#include "storage/stamp.hpp"
 #include "storage/storage.hpp"
 
 #include <algorithm>
@@ -8,12 +11,14 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdint>
+#include <ctime>
 #include <filesystem>
 #include <optional>
 #include <poll.h>
 #include <ryx/ryx.hpp>
 #include <sys/inotify.h>
 #include <sys/timerfd.h>
+#include <sys/types.h>
 #include <system_error>
 #include <unistd.h>
 #include <utility>

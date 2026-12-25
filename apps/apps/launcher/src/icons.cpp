@@ -17,13 +17,21 @@
 namespace launcher {
 namespace {
 
+bool _row_visible(const QImage& image, int y)
+{
+  for (int x = 0; x < image.width(); ++x) {
+    if (qAlpha(image.pixel(x, y)) != 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool _visible(const QImage& image)
 {
   for (int y = 0; y < image.height(); ++y) {
-    for (int x = 0; x < image.width(); ++x) {
-      if (qAlpha(image.pixel(x, y)) != 0) {
-        return true;
-      }
+    if (_row_visible(image, y)) {
+      return true;
     }
   }
   return false;

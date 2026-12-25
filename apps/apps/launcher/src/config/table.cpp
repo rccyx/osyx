@@ -1,8 +1,11 @@
 #include "config/table.hpp"
 
+#include "config/document.hpp"
+
 #include <QString>
 #include <QtTypes>
 #include <cstddef>
+#include <ryx/result.hpp>
 #include <string>
 #include <string_view>
 #include <utility>

@@ -1,7 +1,10 @@
+#include "harness/check.hpp"
 #include "window/overlay.hpp"
+#include "workspace.hpp"
 
 #include <QGuiApplication>
 #include <QSignalSpy>
+#include <QTest>
 #include <Qt>
 
 namespace {

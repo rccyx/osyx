@@ -1,6 +1,12 @@
 #include "model/model.hpp"
 
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+
+#include <chrono>
+#include <cstddef>
 #include <functional>
+#include <variant>
 
 namespace clock_app {
 namespace {

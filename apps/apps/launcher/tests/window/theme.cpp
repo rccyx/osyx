@@ -1,7 +1,11 @@
+#include "harness/check.hpp"
+#include "harness/file.hpp"
 #include "window/overlay.hpp"
 
+#include <QColor>
 #include <QFile>
 #include <QGuiApplication>
+#include <QTest>
 
 namespace {
 bool _turns(Overlay& overlay, const QColor& color)

@@ -1,11 +1,23 @@
 #include "ui/ui.hpp"
 
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+#include "terminal/terminal.hpp"
+#include "ui/canvas.hpp"
 #include "ui/drawing.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <fontconfig/fontconfig.h>
+#include <memory>
+#include <optional>
+#include <ryx/result.hpp>
+#include <span>
 #include <string_view>
+#include <system_error>
+#include <utility>
+#include <variant>
 #include <vector>
 
 namespace clock_app {

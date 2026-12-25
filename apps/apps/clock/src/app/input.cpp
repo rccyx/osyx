@@ -1,5 +1,12 @@
 #include "app/input.hpp"
 
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+#include "terminal/terminal.hpp"
+#include "ui/ui.hpp"
+
+#include <optional>
+
 namespace clock_app {
 namespace {
 std::optional<Command> _timer_key(const Snapshot& state, const Event& event)

@@ -60,9 +60,14 @@ HeaderFilterRegex: "(^|/)(src|tests)/.*"
 FormatStyle: file
 
 CheckOptions:
-  # toml++ is one public header, the check wants its insides
+  # libraries are used through their public headers, the check wants the ones
+  # inside: libstdc++ keeps 5s in bits/chrono.h, glibc keeps poll in sys/poll.h
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'toml\+\+/impl/.*'
+    value: 'toml\+\+/impl/.*;qt6/.*;pango-1.0/.*;glib-2.0/.*;libnotify/.*;bits/.*;asm-generic/.*;sys/poll\.h;(c?stdlib|c?signal|c?time|chrono)(\.h)?'
+
+  # a struct where everything is public is plain data, even with an operator==
+  - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: "true"
 
   # past these a function does too much: branches, lines, arguments, nesting, statements
   - key: readability-function-cognitive-complexity.Threshold

@@ -7,10 +7,14 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <memory>
 #include <poll.h>
+#include <ryx/result.hpp>
+#include <span>
 #include <sys/ioctl.h>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace clock_app {
 namespace {

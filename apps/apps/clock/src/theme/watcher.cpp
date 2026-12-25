@@ -1,5 +1,8 @@
 #include "theme/theme.hpp"
 
+#include <filesystem>
+#include <system_error>
+
 namespace clock_app {
 const Theme& ThemeWatcher::current() const
 {

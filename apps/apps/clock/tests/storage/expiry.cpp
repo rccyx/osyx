@@ -1,6 +1,11 @@
+#include "harness/check.hpp"
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+#include "storage/database.hpp"
 #include "storage/scenario.hpp"
 
 #include <chrono>
+#include <filesystem>
 #include <sqlite3.h>
 
 namespace {

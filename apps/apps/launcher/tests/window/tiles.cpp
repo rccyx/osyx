@@ -1,3 +1,6 @@
+#include "config/config.hpp"
+#include "harness/check.hpp"
+#include "harness/file.hpp"
 #include "window/overlay.hpp"
 
 #include <QDir>
@@ -5,9 +8,14 @@
 #include <QGuiApplication>
 #include <QList>
 #include <QPoint>
+#include <QQuickItem>
+#include <QString>
+#include <QTest>
+#include <QVector>
 #include <Qt>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 const QString ICONS = QStringLiteral(LAUNCHER_SOURCE_DIR "/icons");

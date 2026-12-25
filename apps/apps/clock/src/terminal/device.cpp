@@ -2,16 +2,25 @@
 
 #include "terminal/error.hpp"
 #include "terminal/io.hpp"
+#include "terminal/terminal.hpp"
 
 #include <array>
 #include <cerrno>
+#include <csignal>
+#include <cstdint>
 #include <cstdlib>
 #include <fcntl.h>
+#include <ryx/result.hpp>
+#include <string>
+#include <string_view>
 #include <sys/random.h>
 #include <sys/signalfd.h>
+#include <sys/types.h>
 #include <system_error>
+#include <termios.h>
 #include <unistd.h>
 #include <utility>
+#include <vector>
 
 namespace clock_app {
 namespace {

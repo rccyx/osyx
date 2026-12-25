@@ -2,12 +2,17 @@
 #include "terminal/error.hpp"
 #include "terminal/graphics.hpp"
 #include "terminal/io.hpp"
+#include "terminal/terminal.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <cstddef>
 #include <poll.h>
+#include <ryx/result.hpp>
 #include <span>
+#include <string>
+#include <string_view>
 #include <system_error>
 #include <unistd.h>
 #include <utility>

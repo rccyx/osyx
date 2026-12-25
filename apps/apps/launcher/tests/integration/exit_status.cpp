@@ -1,7 +1,10 @@
+#include "harness/check.hpp"
 #include "integration/launcher.hpp"
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QProcess>
+#include <QStringList>
 #include <sysexits.h>
 
 namespace {

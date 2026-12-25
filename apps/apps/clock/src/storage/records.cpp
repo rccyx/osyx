@@ -1,13 +1,20 @@
 #include "storage/records.hpp"
 
+#include "model/snapshot.hpp"
 #include "storage/sql.hpp"
+#include "storage/stamp.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
+#include <optional>
+#include <ryx/result.hpp>
 #include <span>
 #include <sqlite3.h>
+#include <system_error>
 #include <utility>
+#include <vector>
 
 namespace clock_app::records {
 namespace {

@@ -4,6 +4,7 @@
 #include <QFileDevice>
 #include <QIODevice>
 #include <QString>
+#include <ryx/result.hpp>
 #include <utility>
 
 namespace launcher::config {

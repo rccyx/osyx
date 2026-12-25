@@ -4,7 +4,14 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <climits>
+#include <cstddef>
+#include <poll.h>
+#include <ryx/result.hpp>
+#include <string_view>
+#include <sys/types.h>
+#include <system_error>
 #include <unistd.h>
 
 namespace clock_app::terminal {

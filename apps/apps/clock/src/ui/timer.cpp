@@ -1,9 +1,15 @@
+#include "model/command.hpp"
+#include "model/snapshot.hpp"
+#include "ui/canvas.hpp"
 #include "ui/drawing.hpp"
 #include "ui/text.hpp"
 
 #include <array>
 #include <chrono>
+#include <cstddef>
+#include <ctime>
 #include <string>
+#include <string_view>
 
 namespace clock_app::ui {
 namespace {

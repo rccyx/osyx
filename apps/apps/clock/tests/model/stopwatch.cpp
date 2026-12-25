@@ -1,5 +1,6 @@
 #include "harness/check.hpp"
 #include "model/model.hpp"
+#include "model/snapshot.hpp"
 
 #include <chrono>
 

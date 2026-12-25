@@ -1,5 +1,6 @@
 #include "app/notification.hpp"
 
+#include <glib-object.h>
 #include <libnotify/notify.h>
 
 namespace clock_app {

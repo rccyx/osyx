@@ -1,8 +1,13 @@
 #include "ui/text.hpp"
 
+#include "model/snapshot.hpp"
+#include "ui/canvas.hpp"
+
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <ctime>
+#include <string>
 
 namespace clock_app::ui {
 std::string padded(long long n)

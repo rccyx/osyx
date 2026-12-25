@@ -1,3 +1,4 @@
+#include "harness/check.hpp"
 #include "integration/launcher.hpp"
 
 #include <QCoreApplication>

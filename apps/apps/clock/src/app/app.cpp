@@ -2,11 +2,11 @@
 
 #include "app/diagnostic.hpp"
 #include "app/loop.hpp"
+#include "storage/session.hpp"
 #include "storage/storage.hpp"
 #include "terminal/terminal.hpp"
 
 #include <filesystem>
-#include <functional>
 #include <ryx/ryx.hpp>
 
 namespace clock_app {

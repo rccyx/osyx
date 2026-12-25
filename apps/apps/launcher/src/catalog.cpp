@@ -4,6 +4,7 @@
 
 #include <QChar>
 #include <QPoint>
+#include <QPointF>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -51,49 +52,62 @@ struct Query
   QStringList terms;
 };
 
-Rank _rank(const App& app, const Query& query)
+Rank _name_rank(const App& app, const Query& query)
 {
   const auto name = app.name.simplified().toCaseFolded();
   if (name == query.text) {
     return Rank::exact_name;
   }
-  const auto words = name.split(QChar(' '), Qt::SkipEmptyParts);
-  auto rank = Rank::no_match;
   if (name.startsWith(query.text)) {
-    rank = Rank::name_prefix;
+    return Rank::name_prefix;
   }
-  else if (std::ranges::all_of(query.terms,
-                               [&words](const QString& term) {
-                                 return std::ranges::any_of(
-                                     words, [&term](const QString& word) {
-                                       return word.startsWith(term);
-                                     });
-                               }))
-  {
-    rank = Rank::word_prefix;
+  const auto words = name.split(QChar(' '), Qt::SkipEmptyParts);
+  const auto starts_a_word = [&words](const QString& term) {
+    return std::ranges::any_of(
+        words, [&term](const QString& word) { return word.startsWith(term); });
+  };
+  if (std::ranges::all_of(query.terms, starts_a_word)) {
+    return Rank::word_prefix;
   }
-  else if (std::ranges::all_of(
-               query.terms,
-               [&name](const QString& term) { return name.contains(term); }))
-  {
-    rank = Rank::name_contains;
+  const auto in_name = [&name](const QString& term) {
+    return name.contains(term);
+  };
+  return std::ranges::all_of(query.terms, in_name) ? Rank::name_contains
+                                                   : Rank::no_match;
+}
+
+Rank _alias_rank(const QString& value, const Query& query)
+{
+  const auto alias = value.simplified().toCaseFolded();
+  if (alias == query.text) {
+    return Rank::exact_alias;
   }
-  for (const auto& value : app.aliases) {
-    const auto alias = value.simplified().toCaseFolded();
-    if (alias == query.text) {
-      return Rank::exact_alias;
-    }
-    if (alias.startsWith(query.text)) {
-      rank = std::min(rank, Rank::alias_prefix);
-    }
-    else if (std::ranges::all_of(
-                 query.terms,
-                 [&alias](const QString& term) { return alias.contains(term); }))
-    {
-      rank = std::min(rank, Rank::alias_contains);
-    }
+  if (alias.startsWith(query.text)) {
+    return Rank::alias_prefix;
+  }
+  const auto in_alias = [&alias](const QString& term) {
+    return alias.contains(term);
+  };
+  return std::ranges::all_of(query.terms, in_alias) ? Rank::alias_contains
+                                                    : Rank::no_match;
+}
+
+Rank _rank(const App& app, const Query& query)
+{
+  auto rank = _name_rank(app, query);
+  for (const auto& alias : app.aliases) {
+    rank = std::min(rank, _alias_rank(alias, query));
   }
   return rank;
+}
+
+qreal _distance(QPointF offset, QPoint direction)
+{
+  const auto forward = (offset.x() * direction.x()) + (offset.y() * direction.y());
+  const auto lateral =
+      std::abs((offset.x() * direction.y()) - (offset.y() * direction.x()));
+  return forward <= 0.0001 ? std::numeric_limits<qreal>::infinity()
+                           : forward + (lateral * 2.0);
 }
 
 }
@@ -198,18 +212,9 @@ int Catalog::neighbor(int selected, QPoint direction) const
   auto best = std::numeric_limits<qreal>::infinity();
   auto next = selected;
   for (int i = 0; i < visible_count(); ++i) {
-    if (i == selected) {
-      continue;
-    }
-    const auto point = tile(i).center();
-    const auto x = (point.x() - origin.x()) / cols;
-    const auto y = (point.y() - origin.y()) / rows;
-    const auto forward = (x * direction.x()) + (y * direction.y());
-    const auto lateral = std::abs((x * direction.y()) - (y * direction.x()));
-    if (forward <= 0.0001) {
-      continue;
-    }
-    const auto score = forward + (lateral * 2.0);
+    const auto offset = tile(i).center() - origin;
+    const auto score =
+        _distance({offset.x() / cols, offset.y() / rows}, direction);
     if (score < best) {
       best = score;
       next = i;

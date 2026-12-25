@@ -1,3 +1,4 @@
+#include "ui/canvas.hpp"
 #include "ui/drawing.hpp"
 #include "ui/text.hpp"
 
@@ -138,35 +139,47 @@ public:
   }
 };
 
+Caption _heading(const Drawing& drawing, const FaceLayout& face)
+{
+  const auto scale = drawing.frame.scale;
+  return {
+      drawing.canvas,
+      {.text = face.heading,
+               .fit = {.style = {.size = 12.0 * scale,
+                         .color = drawing.theme.muted,
+                         .opacity = 0.94,
+                         .spacing = 0.22,
+                         .weight = 500},
+               .width = face.region.width},
+               .gap = 15.0 * scale}
+  };
+}
+
+Caption _detail(const Drawing& drawing, const FaceLayout& face)
+{
+  const auto scale = drawing.frame.scale;
+  return {
+      drawing.canvas,
+      {.text = face.detail,
+               .fit = {.style = {.size = 13.0 * scale,
+                         .color = drawing.theme.muted,
+                         .opacity = 0.9,
+                         .spacing = 0.10},
+               .width = face.region.width},
+               .gap = 13.0 * scale}
+  };
+}
+
 }
 
 void draw_face(const Drawing& drawing, const FaceLayout& face)
 {
   auto& canvas = drawing.canvas.get();
-  const auto& frame = drawing.frame;
-  const auto& theme = drawing.theme;
   const auto& region = face.region;
-  const auto scale = frame.scale;
+  const auto scale = drawing.frame.scale;
   const double center = region.x + (region.width / 2.0);
-  const Caption heading(canvas, {
-                                    .text = face.heading,
-                                    .fit = {.style = {.size = 12.0 * scale,
-                                                      .color = theme.muted,
-                                                      .opacity = 0.94,
-                                                      .spacing = 0.22,
-                                                      .weight = 500},
-                                            .width = region.width},
-                                    .gap = 15.0 * scale
-  });
-  const Caption detail(canvas, {
-                                   .text = face.detail,
-                                   .fit = {.style = {.size = 13.0 * scale,
-                                                     .color = theme.muted,
-                                                     .opacity = 0.9,
-                                                     .spacing = 0.10},
-                                           .width = region.width},
-                                   .gap = 13.0 * scale
-  });
+  const auto heading = _heading(drawing, face);
+  const auto detail = _detail(drawing, face);
   const auto progress_gap = face.progress ? 16.0 * scale : 0.0;
   const auto fixed_height = heading.height() + detail.height() + progress_gap;
   auto fitted = face;

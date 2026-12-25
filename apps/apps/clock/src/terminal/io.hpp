@@ -14,7 +14,7 @@ using Ms = std::chrono::milliseconds;
 [[nodiscard]] int timeout_ms(Steady::time_point deadline);
 [[nodiscard]] bool has_events(const pollfd& descriptor, short mask);
 [[nodiscard]] ryx::Result<void, std::error_code> write_all(int tty,
-                                                           std::string_view text);
+                                                           std::string_view data);
 }
 
 #endif

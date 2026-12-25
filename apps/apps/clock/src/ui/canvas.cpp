@@ -1,15 +1,28 @@
 #include "ui/canvas.hpp"
 
+#include "terminal/terminal.hpp"
+#include "theme/theme.hpp"
 #include "ui/cairo.hpp"
 
 #include <algorithm>
 #include <array>
+#include <cairo.h>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <glib-object.h>
+#include <glib.h>
 #include <limits>
 #include <map>
-#include <string>
+#include <memory>
+#include <pango/pangocairo.h>
+#include <ryx/result.hpp>
+#include <span>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace clock_app::ui {
 namespace {
@@ -17,8 +30,6 @@ namespace {
 constexpr double SCALE = PANGO_SCALE;
 constexpr std::uint64_t TEXTURE_LIFETIME = 96;
 
-using Surface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
-using Context = std::unique_ptr<cairo_t, decltype(&cairo_destroy)>;
 using Layout = std::unique_ptr<PangoLayout, decltype(&g_object_unref)>;
 using Font = std::unique_ptr<PangoFont, decltype(&g_object_unref)>;
 using Ink = std::array<double, 4>;
@@ -30,7 +41,7 @@ struct Bounds
 
 struct GlyphImage
 {
-  std::uintptr_t font{};
+  PangoFont* font{};
   PangoGlyph glyph{};
   Ink ink{};
   auto operator<=>(const GlyphImage&) const = default;
@@ -65,20 +76,6 @@ struct CachedImage
   std::uint64_t last_used{};
 };
 
-[[nodiscard]] Context _context(int width, int height)
-{
-  const Surface surface(
-      cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height),
-      cairo_surface_destroy);
-  Context context(cairo_create(surface.get()), cairo_destroy);
-  cairo_set_antialias(context.get(), CAIRO_ANTIALIAS_BEST);
-  auto* options = cairo_font_options_create();
-  cairo_font_options_set_antialias(options, CAIRO_ANTIALIAS_GRAY);
-  cairo_set_font_options(context.get(), options);
-  cairo_font_options_destroy(options);
-  return context;
-}
-
 [[nodiscard]] Ink _ink(Color color, double opacity)
 {
   return {color.r, color.g, color.b, opacity};
@@ -111,7 +108,7 @@ bool Rect::contains(int px, int py) const
 
 struct Canvas::Impl final
 {
-  Context layout_context = _context(1, 1);
+  CairoContext layout_context = cairo_context(1, 1);
   std::unique_ptr<PangoContext, decltype(&g_object_unref)> pango{
       pango_cairo_create_context(layout_context.get()), g_object_unref};
   std::map<ImageKey, CachedImage> images;
@@ -127,7 +124,7 @@ struct Canvas::Impl final
     auto& asset = entry->second;
     asset.last_used = frame;
     if (inserted) {
-      auto context = _context(bounds.width, bounds.height);
+      auto context = cairo_context(bounds.width, bounds.height);
       draw(context.get(), asset);
       asset.texture = {.id = ++next_id,
                        .width = bounds.width,
@@ -174,7 +171,7 @@ struct Canvas::Impl final
                         .top = extents.y - 1,
                         .width = extents.width + 2,
                         .height = extents.height + 2};
-    const GlyphImage key{.font = reinterpret_cast<std::uintptr_t>(glyph.font),
+    const GlyphImage key{.font = glyph.font,
                          .glyph = glyph.shape.glyph,
                          .ink = pen.ink};
     const auto& asset =

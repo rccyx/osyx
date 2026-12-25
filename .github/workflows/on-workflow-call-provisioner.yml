@@ -28,7 +28,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
 
-      # gcc and hyprland are in the builders workflow
+      # gcc and hyprland are in the builders workflow. the apps share one slot, or
+      # every new one makes the list longer
       - name: list the blocks
         id: list
         run: |
@@ -36,17 +37,25 @@ jobs:
           blocks="$(uv run --locked --all-packages python -c '
           import json
           from provisioning.blocks import BLOCKS
-          print(json.dumps([
+          blocks = [b for b in BLOCKS if b.name not in ("gcc", "hyprland")]
+          apps = [b.name for b in blocks if b.app]
+          slots = [
               {
-                  "name": block.name,
+                  "names": [block.name],
                   "label": " / ".join(dict.fromkeys((block.folder, block.name))),
                   "steps": "install / reinstall" + ("" if block.stays else " / uninstall"),
               }
-              for block in BLOCKS
-              if block.name not in ("gcc", "hyprland")
-          ]))')"
+              for block in blocks
+              if not block.app
+          ]
+          slots.append({
+              "names": apps,
+              "label": "apps / " + ", ".join(apps),
+              "steps": "install / reinstall / uninstall",
+          })
+          print(json.dumps(slots))')"
           echo "blocks=$blocks" >> "$GITHUB_OUTPUT"
-          echo "count=$(jq length <<< "$blocks")" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq '[.[].names[]] | length' <<< "$blocks")" >> "$GITHUB_OUTPUT"
 
   block:
     name: ${{ matrix.block.label }} (${{ matrix.block.steps }})
@@ -72,8 +81,20 @@ jobs:
 
       - name: install / reinstall / uninstall
         env:
-          BLOCK: ${{ matrix.block.name }}
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh "$BLOCK"
+          BLOCKS: ${{ join(matrix.block.names, ' ') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=()
+          for block in $BLOCKS; do
+            echo "::group::$block"
+            .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh "$block" || failed+=("$block")
+            echo "::endgroup::"
+          done
+          if (( ${#failed[@]} )); then
+            echo "::error::failed: ${failed[*]}"
+            exit 1
+          fi
 
   full:
     name: full install / ${{ needs.list.outputs.count }} blocks (${{ matrix.arch }})

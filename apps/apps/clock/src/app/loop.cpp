@@ -2,6 +2,10 @@
 
 #include "app/input.hpp"
 #include "app/notification.hpp"
+#include "model/snapshot.hpp"
+#include "storage/session.hpp"
+#include "storage/stamp.hpp"
+#include "terminal/terminal.hpp"
 #include "theme/theme.hpp"
 #include "ui/ui.hpp"
 
@@ -9,6 +13,10 @@
 #include <chrono>
 #include <ctime>
 #include <functional>
+#include <ryx/result.hpp>
+#include <span>
+#include <system_error>
+#include <vector>
 
 namespace clock_app {
 namespace {

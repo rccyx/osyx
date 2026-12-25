@@ -1,7 +1,12 @@
 #include "model/stopwatch.hpp"
 
+#include "model/snapshot.hpp"
+
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <cstdint>
+#include <vector>
 
 namespace clock_app {
 using namespace std::chrono_literals;

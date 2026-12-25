@@ -1,9 +1,14 @@
 #include "storage/stamp.hpp"
 
+#include "model/snapshot.hpp"
+
 #include <cerrno>
 #include <chrono>
 #include <ctime>
 #include <fstream>
+#include <ryx/result.hpp>
+#include <string>
+#include <system_error>
 #include <utility>
 
 namespace clock_app {

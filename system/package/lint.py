@@ -36,7 +36,10 @@ def main() -> None:
     )
     sources = sorted({entry["file"] for entry in entries})
     limits = ROOT.parent / "internals/line_limits.py"
-    folders = {str(ROOT / "common"), *(str(COMPONENTS[name]) for name in members(scope))}
+    folders = {
+        str(ROOT / "common"),
+        *(str(COMPONENTS[name]) for name in members(scope)),
+    }
     commands = [
         ["python3", str(limits), *sorted(folders)],
         *(["clang-tidy", "-p", str(directory), source] for source in sources),

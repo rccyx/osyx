@@ -1,10 +1,12 @@
 #include "terminal/input.hpp"
 
 #include "harness/check.hpp"
+#include "terminal/terminal.hpp"
 
 #include <algorithm>
 #include <array>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {

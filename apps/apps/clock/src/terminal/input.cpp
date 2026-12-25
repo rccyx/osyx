@@ -1,11 +1,15 @@
 #include "terminal/input.hpp"
 
+#include "terminal/terminal.hpp"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstddef>
 #include <optional>
 #include <string_view>
+#include <system_error>
+#include <vector>
 
 namespace clock_app::terminal {
 namespace {
