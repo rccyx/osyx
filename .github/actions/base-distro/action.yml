@@ -40,6 +40,10 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
+        # the same Debian day provisioning ships
+        day=$(grep -v '^#' provisioning/debian-date)
+        printf '%s\n' "APT::Snapshot \"$day\";" 'Acquire::Check-Valid-Until "false";' |
+          .github/scripts/base-distro . sudo tee /etc/apt/apt.conf.d/99osyx-day
         .github/scripts/base-distro . sudo apt-get update
         .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends ca-certificates just
         echo 'deb https://deb.debian.org/debian trixie-backports main' |

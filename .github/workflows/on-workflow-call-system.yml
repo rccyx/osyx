@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.component.name }} / install / uninstall / analysis / tests (C17, clang-21, gcc-14, Debian 13)
+    name: ${{ matrix.component.name }} / install / uninstall / clang-tidy / cppcheck / gcc -fanalyzer / ctest / ASan / UBSan (C17, gcc-14, clang-21)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -39,7 +39,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: system
+          paths: system internals/line_limits.py
           clang-21: true
 
       # the image is a bare machine, so it only gets what `just setup` can't

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from provisioning.engine.command import root
-from provisioning.engine.receipt import read, save
+from provisioning.engine.receipt import read, record
 from provisioning.engine.release import Release, fetch
 
 __all__ = ["App", "install", "uninstall"]
@@ -28,7 +28,7 @@ class App:
 
 
 def install(app: App) -> bool:
-    known = read(app.name).get("release", [])[-1:] == [app.release.sha256]
+    known = read(app.name).get("release", []) == [app.release.sha256]
     if known and app.command.is_file():
         return False
     with tempfile.TemporaryDirectory() as scratch:
@@ -36,7 +36,7 @@ def install(app: App) -> bool:
         root("rm", "-rf", "--", str(app.folder))
         root("cp", "-rT", "--", str(unpacked), str(app.folder))
     root("install", "-Dm755", str(app.launcher), str(app.command))
-    save(app.name, {"release": [app.release.sha256]})
+    record(app.name, {"release": [app.release.sha256]})
     return True
 
 

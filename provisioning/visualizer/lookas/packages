@@ -1,0 +1,2 @@
+libasound2-dev  # ALSA headers, lookas captures audio through them
+pkgconf  # finds those headers

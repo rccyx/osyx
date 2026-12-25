@@ -15,8 +15,8 @@ FAILURES = (
     subprocess.CalledProcessError,
     tarfile.TarError,
 )
-# tells the installer that the OS is fine and only extras are missing
-EXTRAS_FAILED = 3
+# tells the installer that the OS is fine and only apps are missing
+APPS_FAILED = 3
 
 
 class Arguments(argparse.Namespace):
@@ -29,13 +29,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="osyx provisioning blocks")
     parser.add_argument("action", choices=("install", "uninstall"))
     parser.add_argument(
-        "blocks", nargs="*", help="block names, every block on install if none"
+        "blocks", nargs="*", help="blocks or folders, everything on install if none"
     )
     parser.add_argument(
         "--without",
         nargs="+",
         default=list[str](),
-        help="blocks to leave out of an install",
+        help="blocks or folders to leave out of an install",
     )
     args = cast(Arguments, parser.parse_args())
     if args.without and args.action != "install":
@@ -57,18 +57,18 @@ def main() -> None:
 
 def _install(selected: tuple[blocks.Block, ...], strict: bool) -> None:
     failed: list[blocks.Block] = []
-    for number, block in enumerate(selected, 1):
+    for block, place in zip(selected, blocks.places(selected), strict=True):
         try:
-            blocks.install(block, f"{number}/{len(selected)}")
+            blocks.install(block, place)
         except FAILURES as error:
-            if strict or not block.extra:
+            if strict or not block.app:
                 raise
             console.info(f"{block.name}: {error}")
             failed.append(block)
     if failed:
         for block in failed:
             console.info(f"skipped {block.title}: just install {block.name}")
-        raise SystemExit(EXTRAS_FAILED)
+        raise SystemExit(APPS_FAILED)
 
 
 def _check_host() -> None:

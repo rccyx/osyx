@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, cast
 
-from provisioning.engine import apt
 from provisioning.engine.command import probe, root, run
 from provisioning.engine.receipt import Receipt, read, save
 
@@ -16,9 +15,7 @@ __all__ = ["install", "uninstall"]
 
 @dataclass(frozen=True, slots=True)
 class Declaration:
-    packages: tuple[str, ...]
     tools: tuple[str, ...]
-    services: tuple[str, ...]
     repos: tuple[Path, ...]
     shell: Optional[str]
 
@@ -28,9 +25,11 @@ CONFIG = (
     / "mise"
     / "conf.d"
 )
-# a tool's leftovers, like ~/.cargo for Rust, go with the tool. these hold mise
-# itself and the blocks' wiring, so they stay until bootstrap removes mise.
-MISE = {".config", ".local", ".cache", ".config/mise"}
+# the folders our tools make in a home. uninstall never touches any other,
+# because someone else can make one while an install runs
+HOMES = tuple(
+    Path.home() / name for name in (".cargo", ".rustup", ".npm", ".bun", ".config/go")
+)
 
 
 def install(directory: Path) -> bool:
@@ -44,13 +43,11 @@ def install(directory: Path) -> bool:
         return False
     # recorded before applying, so a failed apply can still be reversed.
     save(directory.name, missing)
-    before = apt.sources()
-    homes = _homes()
+    absent = [home for home in HOMES if not home.exists()]
     try:
         run("mise", "-C", str(directory), "bootstrap", "--update")
     finally:
-        save(directory.name, {"homes": sorted(map(str, _homes() - homes))})
-    save(directory.name, {"sources": apt.unowned(apt.sources() - before)})
+        save(directory.name, {"homes": [str(home) for home in absent if home.exists()]})
     return True
 
 
@@ -64,42 +61,22 @@ def uninstall(directory: Path) -> None:
     _remove_homes(receipt)
     _remove_repos(receipt)
     _restore_shell(receipt)
-    for service in receipt.get("services", []):
-        if _enabled(service):
-            root("systemctl", "disable", "--now", service)
-    apt.release(receipt.get("packages", []))
-    if sources := receipt.get("sources", []):
-        root("rm", "-f", "--", *sources)
-
-
-def _homes() -> set[Path]:
-    """What sits directly in ~ and ~/.config, where tools drop their own homes."""
-    home = Path.home()
-    config = home / ".config"
-    found = set(home.iterdir())
-    if config.is_dir():
-        found |= set(config.iterdir())
-    return {path for path in found if path.relative_to(home).as_posix() not in MISE}
 
 
 def _missing(directory: Path, declared: Declaration) -> Receipt:
-    present = apt.installed(declared.packages)
     current = _account().pw_shell
     return {
-        "packages": [name for name in declared.packages if name not in present],
         "tools": [tool for tool in declared.tools if not _has(directory, tool)],
-        "services": [service for service in declared.services if not _enabled(service)],
         "repos": [str(repo) for repo in declared.repos if not repo.exists()],
         "shell": [current] if declared.shell not in (None, current) else [],
     }
 
 
 def _remove_homes(receipt: Receipt) -> None:
-    for home in map(Path, receipt.get("homes", [])):
-        if home.is_dir() and not home.is_symlink():
+    made = receipt.get("homes", [])
+    for home in HOMES:
+        if str(home) in made and home.is_dir() and not home.is_symlink():
             shutil.rmtree(home)
-        else:
-            home.unlink(missing_ok=True)
 
 
 def _remove_repos(receipt: Receipt) -> None:
@@ -134,10 +111,6 @@ def _expose(directory: Path) -> Optional[Path]:
     return target
 
 
-def _enabled(service: str) -> bool:
-    return probe("systemctl", "is-enabled", service).stdout.strip() == "enabled"
-
-
 def _has(directory: Path, tool: str) -> bool:
     return probe("mise", "-C", str(directory), "where", tool).returncode == 0
 
@@ -151,13 +124,7 @@ def _declaration(directory: Path) -> Declaration:
     document = cast(dict[str, object], tomllib.loads(text))
     bootstrap = _table(document.get("bootstrap"))
     return Declaration(
-        packages=tuple(
-            name.removeprefix("apt:")
-            for name in _table(bootstrap.get("packages"))
-            if name.startswith("apt:")
-        ),
         tools=tuple(_tools(_table(document.get("tools")))),
-        services=tuple(_table(bootstrap.get("services"))),
         repos=tuple(Path(repo).expanduser() for repo in _table(bootstrap.get("repos"))),
         shell=_text(_table(bootstrap.get("user")).get("login_shell")),
     )

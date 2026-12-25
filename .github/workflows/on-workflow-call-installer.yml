@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   verify:
-    name: build / analysis / load install steps (C++23, clang-19, Debian 13)
+    name: build / clang-tidy / qmllint / shellcheck (C++23, clang-19)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container: debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c # 2026-12-18
@@ -45,7 +45,7 @@ jobs:
         run: just format-check
 
   iso:
-    name: iso / build (${{ matrix.machine }}, Debian 13)
+    name: iso / build (${{ matrix.machine }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:

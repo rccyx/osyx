@@ -1,4 +1,4 @@
--- Empty output matches monitors without their own rule.
+-- an empty output matches every monitor without its own rule
 hl.monitor({
     output = "",
     mode = "preferred",

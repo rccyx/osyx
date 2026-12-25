@@ -266,10 +266,7 @@ void Stage::_follow(const QString& line)
   if (match.hasMatch()) {
     const double at = match.captured(2).toDouble();
     const double total = match.captured(3).toDouble();
-    _progress->enter(tr("Installing %1 (%2 of %3)")
-                         .arg(match.captured(1))
-                         .arg(at)
-                         .arg(total));
+    _progress->enter(tr("Setting up %1").arg(match.captured(1)));
     emit progress((at - 1) / total);
   }
 }

@@ -1,0 +1,86 @@
+name: apps
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.app }} / install / uninstall / clang-tidy / cppcheck / ctest / ASan / UBSan (C++23, gcc-14, clang-21)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [clock, launcher]
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP: apps/apps/${{ matrix.app }}
+      NAME: ${{ matrix.app }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: apps internals/line_limits.py provisioning/debian-date
+          clang-21: true
+
+      # the image is a bare machine, so it only gets what `just install` can't
+      # install for itself. everything else comes from the packages.deb files.
+      - name: prepare machine
+        run: |
+          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
+          # lingering gives smoke a user manager, which install and uninstall drive
+          docker exec base-distro loginctl enable-linger smoke
+          docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
+
+      - name: install
+        run: .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install
+
+      - name: install, a second time
+        run: |
+          echo '# mine' | .github/scripts/base-distro . tee -a "/home/smoke/.config/osyx/$NAME/theme.toml"
+          .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install | tee "$RUNNER_TEMP/again"
+          grep -qx "$NAME already installed" "$RUNNER_TEMP/again"
+
+      - name: uninstall
+        run: |
+          settings="/home/smoke/.config/osyx/$NAME"
+          .github/scripts/base-distro . mkdir -p "$settings/icons"
+          echo '<svg/>' | .github/scripts/base-distro . tee "$settings/icons/mine.svg"
+          .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just uninstall
+          .github/scripts/base-distro . test ! -e "/home/smoke/.local/bin/$NAME"
+          .github/scripts/base-distro . test ! -e "/home/smoke/.local/share/osyx/$NAME"
+          .github/scripts/base-distro . test ! -e "/home/smoke/.local/state/osyx/$NAME"
+          # settings and icons belong to the user, uninstall never touches them
+          .github/scripts/base-distro . grep -qx '# mine' "$settings/theme.toml"
+          .github/scripts/base-distro . test -s "$settings/icons/mine.svg"
+
+      - name: install-dev
+        run: .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install-dev
+
+      - name: clang-format / clang-tidy / Cppcheck / QML / line limit
+        run: |
+          .github/scripts/base-distro "$APP" just format-check
+          .github/scripts/base-distro "$APP" just lint
+
+      - name: CTest / ASan / UBSan
+        run: |
+          .github/scripts/base-distro "$APP" just test
+          .github/scripts/base-distro "$APP" just sanitizers
+
+      # cmake keeps the compiler a tree was first configured with, so clang
+      # gets a clean one
+      - name: clang-21 build
+        run: |
+          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21
+          .github/scripts/base-distro "$APP" just clean
+          .github/scripts/base-distro "$APP" env CXX=clang++-21 just build

@@ -1,54 +1,5 @@
-[tool.mypy]
-python_version = "3.12"
-strict = true
-pretty = true
-explicit_package_bases = true
-disallow_any_explicit = true
-disallow_any_expr = true
-disallow_any_unimported = true
-warn_unreachable = true
-
-enable_error_code = [
-    "ignore-without-code", # require specific error codes in type ignores
-    "redundant-expr",       # reject unnecessary expressions
-    "exhaustive-match",     # enforce exhaustive pattern matching
-    "possibly-undefined",  # detect potentially uninitialized variables
-]
-
-[tool.ruff]
-target-version = "py312"
-line-length = 88
-indent-width = 4
-
-[tool.ruff.lint]
-ignore = ["UP045"] # Keep typing.Optional[T] (skimming reasons).
-select = [
-    "E4",      # import conventions
-    "E7",      # statement conventions
-    "E9",      # file-reading errors
-    "F",       # undefined names and unused imports
-    "I",       # import sorting
-    "B",       # bug-prone constructs
-    "UP",      # obsolete Python syntax
-    "C4",      # unnecessary comprehension constructs
-    "RUF",     # Ruff-specific correctness checks
-    "ANN401",  # explicit Any annotations in function signatures
-    "C901",    # cyclomatic complexity
-    "PLR0912", # excessive branches
-    "PLR0913", # excessive function arguments
-    "PLR0915", # excessive statements
-]
-
-[tool.ruff.lint.mccabe]
-max-complexity = 8
-
-[tool.ruff.lint.pylint]
-max-args = 2
-max-branches = 8
-max-statements = 40
-
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-skip-magic-trailing-comma = false
-line-ending = "lf"
+[project]
+name = "system"
+version = "0"
+requires-python = ">=3.12"
+dependencies = []

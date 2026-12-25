@@ -1,7 +1,6 @@
 let mapleader = ","
 nnoremap c "_c
 
-" Custom mapping for quick text placeholder navigation
 nnoremap ,, :keepp /<++><CR>ca<
 inoremap ,, <esc>:keepp /<++><CR>ca<
 
@@ -15,7 +14,6 @@ function! ToggleBufferTabs()
 endfunction
 nnoremap <silent> <leader>bt :call ToggleBufferTabs()<CR>
 
-" Undo / Save / Quit overrides
 silent! nunmap <C-r> | silent! vunmap <C-r> | silent! iunmap <C-r>
 silent! nunmap <C-u> | silent! vunmap <C-u> | silent! iunmap <C-u>
 silent! nunmap <C-z> | silent! vunmap <C-z> | silent! iunmap <C-z>
@@ -59,7 +57,6 @@ inoremap <silent> <C-x> <C-o>:bd<CR>
 vnoremap <silent> <C-x> <Esc>:bd<CR>
 nnoremap <silent> <C-x> :bd<CR>
 
-" File Path Helpers
 nnoremap <leader>fa :echo expand('%:p')<CR>
 nnoremap <leader>ft :echo expand('%:t')<CR>
 nnoremap <leader>fr :echo fnamemodify(expand('%'), ':.')<CR>
@@ -73,13 +70,11 @@ function! s:rel_to_git_root()
 endfunction
 nnoremap <leader>fg :echo <SID>rel_to_git_root()<CR>
 
-" Quickfix
 nnoremap <silent> <leader>qo :copen<CR>
 nnoremap <silent> <leader>qc :cclose<CR>
 nnoremap <silent> ]q :cnext<CR>
 nnoremap <silent> [q :cprev<CR>
 
-" Splits
 nnoremap <C-h> <C-w>h
 nnoremap <C-j> <C-w>j
 nnoremap <C-k> <C-w>k
@@ -87,15 +82,12 @@ nnoremap <C-l> <C-w>l
 
 map <leader>o :setlocal spell! spelllang=en_us<CR>
 
-" FZF & Telescope Fallback
 cnoreabbrev ff FZF!
 nnoremap S :%s//g<Left><Left>
 
-" Suda write
 let g:suda_smart_edit = 1
 cnoreabbrev w!! SudaWrite
 
-" File operations
 function! s:NewFilePrompt() abort
   let base = expand('%:p:h')
   let path = input('New file path: ', base.'/','file')
@@ -115,5 +107,4 @@ endfunction
 
 nnoremap <leader>nf :call <SID>NewFilePrompt()<CR>
 
-" Theme switcher
 nnoremap <leader>th :lua if _G.CycleTheme then _G.CycleTheme() else print("Please restart Neovim to load the theme switcher") end<CR>

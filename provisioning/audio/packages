@@ -1,0 +1,8 @@
+pipewire  # sound and screen sharing
+pipewire-alsa  # ALSA apps play through PipeWire
+pipewire-pulse  # PulseAudio apps play through PipeWire
+wireplumber  # picks the speaker and microphone
+libspa-0.2-bluetooth  # Bluetooth headphones
+alsa-utils  # hardware mixers, the Vocaster needs it
+pulseaudio-utils  # pactl
+playerctl  # play and pause keys

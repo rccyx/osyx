@@ -1,0 +1,5 @@
+fontconfig  # finds fonts
+fonts-noto-color-emoji  # emoji
+fonts-noto-core  # every script the other fonts don't cover
+pango1.0-tools  # previews fonts
+rsync  # copy the release into /usr/share/fonts/osyx

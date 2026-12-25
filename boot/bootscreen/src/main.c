@@ -83,7 +83,7 @@ static bool same_(const struct text* left, const struct text* right)
          memcmp(left->bytes, right->bytes, left->length) == 0;
 }
 
-// Re-render if the theme changes while a synchronization is running.
+// the theme can change while a sync is running, so render again
 static struct status round_(const struct path* cache, bool* done)
 {
   struct text rendered;

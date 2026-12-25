@@ -4,7 +4,7 @@ mdd() {
   mkdir -p -- "$1" && cd -- "$1"
 }
 
-# deep inside monorepo/package/lib/something/other/thing/deep/more don't know where .git root is? 
+# deep inside monorepo/package/lib/something/other/thing/deep/more don't know where .git root is?
 # this snaps you right back
 groot() {
   local root
@@ -18,7 +18,7 @@ please() {
   sudo "${(@Q)${(z)previous}}"
 }
 
-# the reason is we need GNU install available to scripts and the interactive shortcut to users.
+# only an alias, because scripts still need GNU install
 alias install=osyx-install
 alias logout='"$HOME/.local/bin/logout"'
 alias suspend='"$HOME/.local/bin/suspend"'

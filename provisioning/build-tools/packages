@@ -1,0 +1,9 @@
+build-essential  # Debian's gcc, g++ and make
+pkgconf  # finds installed libraries
+cmake  # builds C and C++ projects
+ninja-build  # fast backend for CMake and Meson
+meson  # builds Meson projects
+clang  # bindgen and some builds want it over gcc
+libclang-dev  # Rust's bindgen reads C headers with it
+shellcheck  # shell linter
+bats  # shell tests

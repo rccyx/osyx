@@ -7,7 +7,7 @@ from time import monotonic
 from tomllib import TOMLDecodeError, loads
 from typing import Optional
 
-__all__ = ["Theme", "ThemeError", "ThemeFile", "load_theme", "theme_path"]
+__all__ = ["Theme", "ThemeFile", "theme_path"]
 
 _REFRESH_INTERVAL = 0.25
 
@@ -28,14 +28,13 @@ class Theme:
     error: str
 
 
-def theme_path(home: Optional[Path] = None) -> Path:
+def theme_path() -> Path:
     config = os.environ.get("XDG_CONFIG_HOME", "")
-    if home is None and config.startswith("/"):
-        return Path(config) / "osyx/tui/theme.toml"
-    return (Path.home() if home is None else home) / ".config/osyx/tui/theme.toml"
+    base = Path(config) if config.startswith("/") else Path.home() / ".config"
+    return base / "osyx/tui/theme.toml"
 
 
-def load_theme(path: Path) -> Theme:
+def _load_theme(path: Path) -> Theme:
     try:
         document: Mapping[str, object] = loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, TOMLDecodeError) as error:
@@ -69,6 +68,6 @@ class ThemeFile:
 
     def current(self) -> Theme:
         if self._theme is None or monotonic() - self._checked >= _REFRESH_INTERVAL:
-            self._theme = load_theme(self._path)
+            self._theme = _load_theme(self._path)
             self._checked = monotonic()
         return self._theme

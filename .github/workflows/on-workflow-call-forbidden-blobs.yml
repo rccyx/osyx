@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   blobs:
-    name: (forbidden / size / binary)
+    name: (keys and databases / over 2 MiB / binaries)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -26,35 +26,28 @@ jobs:
 
           MAX_BYTES="${MAX_BYTES:-2097152}"
 
-          # Allowed buckets for binaries / assets
           allow_dir_re='^(\.github/images/|assets/|boot/bootscreen/assets/|brand/|home/(flavors|\.config/osyx/(flavors|themes))/backgrounds/|config/\.local/share/fonts/)'
 
-          # Hard-forbidden sensitive blobs (unencrypted)
           forbid_re='(^|/)(id_rsa|id_ed25519|.*\.pem|.*\.key|.*\.p12|.*\.pfx|.*\.kdbx|.*\.sqlite|.*\.db|.*\.ovpn|.*\.env(\..*)?|.*\.dump|.*\.bak|.*\.swp|.*\.secrets?)$'
 
           fail=0
 
-          # the loop reads from process substitution, a pipe would run it in a
-          # subshell and every fail=1 would vanish when the loop ends
+          # a pipe would run this loop in a subshell and lose every fail=1
           while IFS= read -r -d '' f; do
-            # 0. skip directories
             if [[ -d "$f" ]]; then
               continue
             fi
 
-            # 1. skip encrypted files
             if [[ "$f" == *.gpg ]]; then
               continue
             fi
 
-            # 2. forbidden sensitive blobs
             if [[ ! "$f" =~ $allow_dir_re ]] && [[ "$f" =~ $forbid_re ]]; then
               echo "FORBIDDEN FILE: $f"
               fail=1
               continue
             fi
 
-            # 3. size gate (outside allowed dirs)
             if [[ ! "$f" =~ $allow_dir_re ]]; then
               sz="$(stat -c '%s' "$f" 2>/dev/null || echo 0)"
               if [[ "$sz" -gt "$MAX_BYTES" ]]; then
@@ -63,12 +56,11 @@ jobs:
               fi
             fi
 
-            # 4. empty files are fine (.gitkeep etc)
+            # grep calls an empty file binary, and .gitkeep is fine
             if [[ ! -s "$f" ]]; then
               continue
             fi
 
-            # 5. binary detection (outside allowed dirs)
             if [[ ! "$f" =~ $allow_dir_re ]]; then
               if grep -Iq . "$f"; then
                 :

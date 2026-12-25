@@ -63,3 +63,6 @@ home/.config/osyx/bootscreen/theme.toml
 home/.config/osyx/git/theme
 home/flavors/theme-names.toml
 home/.cache/
+
+# the plan stays local
+design.md

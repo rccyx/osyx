@@ -1,0 +1,5 @@
+singleton Style 1.0 Style.qml
+singleton Typography 1.0 Typography.qml
+singleton Spacing 1.0 Spacing.qml
+singleton Motion 1.0 Motion.qml
+singleton Effects 1.0 Effects.qml

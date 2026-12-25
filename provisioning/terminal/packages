@@ -1,0 +1,19 @@
+tmux  # splits and sessions
+kitty  # the terminal
+neovim  # the editor
+fzf  # fuzzy picker, several commands use it
+ripgrep  # searches file contents
+fd-find  # finds files
+bat  # cat with colors
+jq  # reads JSON in scripts
+tree  # folder trees
+btop  # what's using the CPU and memory
+psmisc  # killall
+less  # pager
+bc  # math in scripts
+man-db  # man
+manpages  # the man pages themselves
+util-linux  # findmnt and lsblk for cmd
+direnv  # environment per project
+strace  # shows what a program asks the kernel
+lsof  # who has a file or port open

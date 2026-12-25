@@ -1,5 +1,0 @@
-fontconfig  # discover fonts and refresh font caches
-fonts-noto-color-emoji  # emoji fallback
-fonts-noto-core  # broad text glyph fallback
-pango1.0-tools  # render font previews
-rsync  # copy the release into /usr/share/fonts/osyx

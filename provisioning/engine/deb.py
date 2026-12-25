@@ -5,12 +5,10 @@ from pathlib import Path
 
 from provisioning.engine import apt
 from provisioning.engine.command import root
-from provisioning.engine.receipt import read, save
+from provisioning.engine.receipt import read, record, save
 from provisioning.engine.release import Release, download
 
 __all__ = ["App", "install", "uninstall"]
-
-APT = ("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y")
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +23,7 @@ class App:
 def install(app: App) -> bool:
     pins = [release.sha256 for release in app.releases]
     known = read(app.block).get("release", [])
-    if set(pins) <= set(known) and apt.installed(app.packages) == set(app.packages):
+    if pins == known and apt.installed(app.packages) == set(app.packages):
         return False
     before = apt.sources()
     with tempfile.TemporaryDirectory() as scratch:
@@ -33,18 +31,15 @@ def install(app: App) -> bool:
         Path(scratch).chmod(0o755)
         files = _download(app.releases, Path(scratch))
         # apt only fetches the libraries these need, the app is in the files.
-        root(*APT, "install", "--no-install-recommends", *files)
-    save(
-        app.block,
-        {"release": pins, "sources": apt.unowned(apt.sources() - before)},
-    )
+        apt.get("install", "--no-install-recommends", "--allow-downgrades", *files)
+    save(app.block, {"sources": apt.unowned(apt.sources() - before)})
+    record(app.block, {"release": pins})
     return True
 
 
 def uninstall(app: App) -> None:
     sources = read(app.block).get("sources", [])
-    root(*APT, "purge", *app.packages)
-    root(*APT, "autoremove", "--purge")
+    apt.purge(*app.packages)
     if sources:
         root("rm", "-f", "--", *sources)
 

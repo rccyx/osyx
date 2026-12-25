@@ -21,7 +21,7 @@ jobs:
           - recipe: lint-python
             label: ruff check / mypy / pylint
           - recipe: test-python
-            label: test
+            label: tests
 
     steps:
       - name: checkout
@@ -32,7 +32,7 @@ jobs:
       - name: setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2, 2026-12-02
         with:
-          version: "0.13.10"
+          version: "0.13.17"
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: uv.lock

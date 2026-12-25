@@ -1,63 +1,70 @@
-# analyzer: path-sensitive null, lifetime, allocation and logic defects.
-# bugprone/cert: common correctness and security defects.
-# cppcoreguidelines/hicpp: ownership, casts, special members and type safety.
-# misc/modernize: API misuse, dead code and modern C++ idioms.
-# performance/portability: unnecessary copies and non-portable constructs.
-# readability: consistency, redundant expressions and naming.
-#
-# exclusions are inherited from the powyx/asryx policy:
-# - intentional low-level arrays, pointer arithmetic, macros and varargs
-# - allow do-while, compact control flow, short identifiers and literals
-# - avoid forcing ranges, trailing return types or any_of/all_of
-# - ambiguous-parameter, const-correctness and function shape checks are
-#   disabled in the reference policy. thresholds below aren't enforced.
-# - the Qt-specific include-cleaner exception belongs in powyx, not here.
-Checks: >
-  -*,
-  clang-analyzer-*,
-  bugprone-*,
-  cert-*,
-  cppcoreguidelines-*,
-  hicpp-*,
-  misc-*,
-  modernize-*,
-  performance-*,
-  portability-*,
-  readability-*,
-  -bugprone-easily-swappable-parameters,
-  -cppcoreguidelines-avoid-do-while,
-  -cppcoreguidelines-avoid-magic-numbers,
-  -cppcoreguidelines-macro-usage,
-  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
-  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
-  -cppcoreguidelines-pro-type-vararg,
-  -hicpp-avoid-c-arrays,
-  -hicpp-braces-around-statements,
-  -hicpp-no-array-decay,
-  -hicpp-vararg,
-  -misc-const-correctness,
-  -modernize-use-ranges,
-  -modernize-use-trailing-return-type,
-  -readability-braces-around-statements,
-  -readability-function-cognitive-complexity,
-  -readability-function-size,
-  -readability-identifier-length,
-  -readability-implicit-bool-conversion,
-  -readability-magic-numbers,
-  -readability-uppercase-literal-suffix,
-  -readability-use-anyofallof
+Checks:
+  # start from nothing, then add whole groups
+  - "-*"
+  # follows a value through a function: null, leaks, use after free
+  - clang-analyzer-*
+  # code that compiles and does the wrong thing
+  - bugprone-*
+  - cert-*
+  # the C++ core guidelines, and hicpp is mostly the same rules again
+  - cppcoreguidelines-*
+  - hicpp-*
+  # unused includes, unused parameters and the like
+  - misc-*
+  # old ways with a C++23 replacement
+  - modernize-*
+  # copies that could be moves or references
+  - performance-*
+  - portability-*
+  - readability-*
 
-# lint warnings fail the gate.
+  # off, two ints next to each other are fine
+  - -bugprone-easily-swappable-parameters
+  # off, a do while is sometimes the clean loop
+  - -cppcoreguidelines-avoid-do-while
+  # off, pixels and timings are numbers
+  - -cppcoreguidelines-avoid-magic-numbers
+  - -readability-magic-numbers
+  # off, the terminal, SQLite and Linux are C, so arrays, pointers and varargs stay
+  - -cppcoreguidelines-macro-usage
+  - -cppcoreguidelines-pro-bounds-array-to-pointer-decay
+  - -cppcoreguidelines-pro-bounds-pointer-arithmetic
+  - -cppcoreguidelines-pro-type-vararg
+  - -hicpp-avoid-c-arrays
+  - -hicpp-no-array-decay
+  - -hicpp-vararg
+  # off, short ifs go without braces
+  - -hicpp-braces-around-statements
+  - -readability-braces-around-statements
+  # off, wants const on every local
+  - -misc-const-correctness
+  # off, a plain loop is often easier to read
+  - -modernize-use-ranges
+  - -readability-use-anyofallof
+  # off, auto main() -> int
+  - -modernize-use-trailing-return-type
+  # off, x, y and i are good names
+  - -readability-identifier-length
+  # off, if (pointer) is fine
+  - -readability-implicit-bool-conversion
+  # off, 1u and 1U are the same
+  - -readability-uppercase-literal-suffix
+
+# a warning nobody has to fix never gets fixed
 WarningsAsErrors: "*"
 
-# lint only project code and tests, not system headers.
-HeaderFilterRegex: "(^|/)(src|include|tests|benchmarks|ui)/.*"
+# our headers, never the ones from Qt or ryx
+HeaderFilterRegex: "(^|/)(src|tests)/.*"
 
-# use .clang-format for any tidy-driven fixes.
+# fixes come out formatted
 FormatStyle: file
 
 CheckOptions:
-  # kept as policy values even while the matching checks are disabled.
+  # toml++ is one public header, the check wants its insides
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'toml\+\+/impl/.*'
+
+  # past these a function does too much: branches, lines, arguments, nesting, statements
   - key: readability-function-cognitive-complexity.Threshold
     value: "10"
   - key: readability-function-size.LineThreshold
@@ -69,21 +76,22 @@ CheckOptions:
   - key: readability-function-size.StatementThreshold
     value: "30"
 
+  # no else after a return, even when it can't fix it alone
   - key: readability-else-after-return.WarnOnUnfixable
     value: "true"
 
-  # treat legacy NULL as nullptr migration input.
+  # NULL becomes nullptr
   - key: modernize-use-nullptr.NullMacros
     value: "NULL"
 
-  # catch useless moves even when the type is cheap to copy.
+  # a move that does nothing is noise
   - key: performance-move-const-arg.CheckTriviallyCopyableMove
     value: "true"
 
-  # require argument comments to match parameter names exactly when used.
+  # f(/*wrap=*/true) has to name the real parameter
   - key: bugprone-argument-comment.StrictMode
     value: "true"
 
-  # allow classes with only an explicitly defaulted destructor.
+  # a class with only a default destructor doesn't need the other four
   - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor
     value: "true"

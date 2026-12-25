@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   bootscreen:
-    name: build / analysis / tests (C17, clang-21, gcc-14, Debian 13)
+    name: build / clang-tidy / ctest / ASan / UBSan (C17, gcc-14, clang-21)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

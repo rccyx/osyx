@@ -7,8 +7,77 @@ permissions:
   contents: read
 
 jobs:
-  lifecycle:
-    name: (install / reinstall / uninstall, ${{ matrix.arch }})
+  list:
+    name: blocks / (read blocks.py)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      blocks: ${{ steps.list.outputs.blocks }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2, 2026-12-02
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # gcc and hyprland are in the builders workflow
+      - name: list the blocks
+        id: list
+        run: |
+          set -euo pipefail
+          blocks="$(uv run --locked --all-packages python -c '
+          import json
+          from provisioning.blocks import BLOCKS
+          print(json.dumps([
+              {
+                  "name": block.name,
+                  "label": " / ".join(dict.fromkeys((block.folder, block.name))),
+                  "steps": "install / reinstall" + ("" if block.stays else " / uninstall"),
+              }
+              for block in BLOCKS
+              if block.name not in ("gcc", "hyprland")
+          ]))')"
+          echo "blocks=$blocks" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq length <<< "$blocks")" >> "$GITHUB_OUTPUT"
+
+  block:
+    name: ${{ matrix.block.label }} (${{ matrix.block.steps }})
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        block: ${{ fromJSON(needs.list.outputs.blocks) }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: &paths >-
+            provisioning home brand builders internals packages/syncer
+            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
+
+      - name: install / reinstall / uninstall
+        env:
+          BLOCK: ${{ matrix.block.name }}
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh "$BLOCK"
+
+  full:
+    name: full install / ${{ needs.list.outputs.count }} blocks (${{ matrix.arch }})
+    needs: list
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     strategy:
@@ -29,9 +98,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: >-
-            provisioning home brand builders internals packages/syncer
-            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
+          paths: *paths
 
       - name: test provisioning lifecycle
         shell: bash

@@ -2,7 +2,7 @@
 set -e
 setopt pipefail
 
-# Refuse detached HEAD so there is always a branch to preserve.
+# fails on a detached HEAD, or every branch would go
 current=$(git symbolic-ref --short HEAD)
 git for-each-ref --format='%(refname:strip=2)' refs/heads | while IFS= read -r branch; do
   [[ $branch == "$current" ]] || git branch -D -- "$branch"

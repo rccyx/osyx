@@ -3,7 +3,7 @@ from pathlib import Path
 
 from provisioning.engine.command import probe, root
 
-__all__ = ["installed", "release", "sources", "unowned"]
+__all__ = ["get", "installed", "purge", "sources", "unowned"]
 
 # where an apt source declaration can leave its list and signing key.
 WATCHED = (
@@ -28,20 +28,13 @@ def installed(packages: Iterable[str]) -> set[str]:
     return {row[0] for row in rows if len(row) == 2 and row[1].startswith("ii")}
 
 
-def release(packages: Iterable[str]) -> None:
-    """Hand packages back to apt so it removes them once nothing needs them."""
-    present = sorted(installed(packages))
-    if not present:
-        return
-    root("apt-mark", "auto", *present)
-    root(
-        "env",
-        "DEBIAN_FRONTEND=noninteractive",
-        "apt-get",
-        "-y",
-        "autoremove",
-        "--purge",
-    )
+def get(*argv: str) -> None:
+    root("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y", *argv)
+
+
+def purge(*packages: str) -> None:
+    get("purge", *packages)
+    get("autoremove", "--purge")
 
 
 def sources() -> set[str]:

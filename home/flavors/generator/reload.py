@@ -132,7 +132,7 @@ def _apply_thyx(theme: str) -> None:
         ) as staged:
             staged.write(content)
             staged.flush()
-            # SDDM reads the theme as its own user.
+            # SDDM reads the theme as its own user
             os.chmod(staged.name, mode)
             os.replace(staged.name, metadata)
 
@@ -150,7 +150,7 @@ def _sync_bootscreen(home: Path) -> None:
         log.parent.mkdir(parents=True, exist_ok=True)
 
         with log.open("ab") as output:
-            # A sync rebuilds the initramfs and outlives the theme switch.
+            # a sync rebuilds the initramfs and outlives the theme switch
             subprocess.Popen(
                 ["bootscreen", "sync"],
                 stdin=subprocess.DEVNULL,

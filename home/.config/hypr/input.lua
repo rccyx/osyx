@@ -1,4 +1,4 @@
--- The layout picked in the OSyx installer comes first, the other one is on Super + Space.
+-- the layout picked in the installer comes first, Super + Space switches to the other one
 local function system_keyboard()
     local file = io.open("/etc/default/keyboard", "r")
     if not file then

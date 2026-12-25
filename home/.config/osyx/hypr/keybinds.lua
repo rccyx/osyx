@@ -1,7 +1,7 @@
--- Your own shortcuts go here. They load after the shared ones.
+-- extra shortcuts, loaded after the shared ones
 -- hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
 
--- Sound and brightness on the function keys, for keyboards that send plain F1 to F12.
+-- sound and brightness for keyboards that send plain F1 to F12
 hl.bind("F1", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), {
     locked = true,
 })

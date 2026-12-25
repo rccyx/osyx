@@ -2,7 +2,6 @@ let s:config_dir = stdpath('config')
 let s:plug_path = s:config_dir . '/autoload/plug.vim'
 let s:is_ci = !empty($CI) || !empty($GITHUB_ACTIONS)
 
-" Auto setup all the plugins on first launch (vim-plug bootstrap)
 if !s:is_ci && !filereadable(s:plug_path)
   echo "Downloading junegunn/vim-plug to manage plugins..."
   call mkdir(fnamemodify(s:plug_path, ':h'), 'p')
@@ -12,7 +11,6 @@ endif
 
 call plug#begin(stdpath('config') . '/plugged')
 
-" ----- Theme Plugins -----
 Plug 'sainnhe/everforest'
 Plug 'morhetz/gruvbox'
 Plug 'ficcdaf/ashen.nvim'
@@ -26,7 +24,6 @@ Plug 'EdenEast/nightfox.nvim'
 Plug 'ramojus/mellifluous.nvim'
 Plug 'EdenEast/nightfox.nvim'
 
-" ----- Helper Plugins -----
 Plug 'nvim-lua/plenary.nvim'
 Plug 'tpope/vim-surround'
 Plug 'junegunn/goyo.vim'
@@ -54,7 +51,6 @@ Plug 'dinhhuy258/git.nvim'
 Plug 'folke/zen-mode.nvim'
 Plug 'iamcco/markdown-preview.nvim'
 
-" ----- Language-specific Plugins -----
 Plug 'ap/vim-css-color'
 Plug 'prisma/vim-prisma'
 Plug 'pangloss/vim-javascript'
@@ -66,17 +62,15 @@ Plug 'cespare/vim-toml', {'branch': 'main'}
 Plug 'stephpy/vim-yaml'
 Plug 'plasticboy/vim-markdown'
 
-" ----- LSP/Autocomplete -----
 Plug 'neoclide/coc.nvim', {'branch': 'release'}
 
-" ----- Added: file ops + sudo + project replace -----
 Plug 'tpope/vim-eunuch'
 Plug 'lambdalisue/suda.vim'
 Plug 'nvim-pack/nvim-spectre'
 
 call plug#end()
 
-" Bridge Treesitter parser names to filetypes used by plugins
+" plugins look these parsers up by filetype
 lua << EOF
 pcall(function()
   vim.treesitter.language.register('tsx', 'typescriptreact')

@@ -21,7 +21,7 @@ _zsh_load_exported_env() {
 _zsh_load_exported_env
 unfunction _zsh_load_exported_env
 
-# Environment and completion must precede integrations and function definitions.
+# env and completion first, the rest depends on them
 source "$_zsh_config_root/zsh/env.zsh"
 source "$ZSH/oh-my-zsh.sh"
 source "$_zsh_config_root/zsh/core.zsh"
@@ -34,7 +34,7 @@ for _zsh_file in "$_zsh_config_root"/*/themes.zsh(N.); do
 done
 
 for _zsh_file in "$_osy_config_root"/zsh/*.zsh(N.); do
-  # env.zsh is loaded earlier, before Oh My Zsh.
+  # zsh/env.zsh already loaded it, before Oh My Zsh
   [[ "${_zsh_file:t}" == env.zsh || ! -r "$_zsh_file" ]] && continue
   source "$_zsh_file"
 done

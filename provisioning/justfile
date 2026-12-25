@@ -8,10 +8,10 @@ alias u := uninstall
 default:
     @just --list
 
-# every block, only the ones you name, or all but some: just install --without gcc hyprland
+# every block, only the blocks or folders you name, or all but some: just install --without apps
 install *blocks:
     @{{python}} install {{blocks}}
 
-# only optional blocks come off, name them: just uninstall audio docker
+# the OS itself stays, name what comes off or their folder: just uninstall thyx runtimes
 uninstall *blocks:
     @{{python}} uninstall {{blocks}}

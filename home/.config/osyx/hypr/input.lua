@@ -1,4 +1,4 @@
--- Your own keyboard, mouse and touchpad settings go here. They load after the shared ones.
+-- keyboard, mouse and touchpad. this loads after the shared settings, so it wins
 -- hl.config({
 --     input = { sensitivity = 0.2, repeat_rate = 50 },
 -- })

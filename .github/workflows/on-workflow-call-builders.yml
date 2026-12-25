@@ -6,11 +6,6 @@ on:
 permissions:
   contents: read
 
-env:
-  IMAGE: builders-base-distro
-  CONTAINER: builders
-  INTEGRATION: builders.images.trixie.integration
-
 jobs:
   versions:
     name: versions / (read manifests)
@@ -36,8 +31,8 @@ jobs:
 
   gcc:
     name: >-
-      gcc ${{ needs.versions.outputs.gcc }}
-      / (compile from source with gcc-14 / install / uninstall, Debian 13)
+      compiler / gcc ${{ needs.versions.outputs.gcc }}
+      / (compile from source with gcc-14 / install / uninstall)
     needs: versions
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -49,9 +44,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: build the image
-        run: docker build -t "$IMAGE" -f builders/images/trixie/Dockerfile .
-
       # the builder keys its stages on the manifest, its own code and Debian's
       # package versions, so it decides whether a restored stage is reusable
       - name: restore the gcc build
@@ -62,47 +54,46 @@ jobs:
           key: builders-gcc-${{ runner.arch }}-
           restore-keys: builders-gcc-${{ runner.arch }}-
 
-      - name: start the container
-        run: &start |
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: >-
+            provisioning home brand builders internals packages/syncer
+            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
+
+      - name: put the restored build where the builder looks
+        run: &load |
           set -euo pipefail
-          stages="$RUNNER_TEMP/stages"
-          mkdir -p "$stages"
-          sudo chown -R 1000:1000 "$stages"
-          docker run --detach --name "$CONTAINER" \
-            --env "BUILDER_JOBS=$(nproc)" \
-            --mount "type=bind,source=$stages,target=/home/builder/.local/share/builders-stage-cache" \
-            "$IMAGE"
+          for stages in "$RUNNER_TEMP"/stages/*/; do
+            [[ -d $stages ]] || continue
+            cache="/home/smoke/.cache/osyx-builders/$(basename "$stages")/stage"
+            .github/scripts/base-distro . mkdir -p "$cache"
+            tar -C "$stages" -cf - . | .github/scripts/base-distro . tar -xpf - -C "$cache"
+          done
 
-      - name: compile gcc ${{ needs.versions.outputs.gcc }} from source and install it
+      - name: compile gcc ${{ needs.versions.outputs.gcc }} from source, install and reinstall it
         id: install
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" install gcc
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh gcc install
 
-      - name: verify the toolchain
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" verify gcc
-
-      - name: rerun from cache
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" rerun gcc
-
-      # completed stages need keeping even when a later step fails
+      # completed stages need keeping even when a later step fails. keyed on the
+      # builder's own stage markers, so only a different build makes a new entry
       - name: save the gcc build
-        if: ${{ !cancelled() && steps.install.outcome != 'skipped' }}
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" save gcc
-
-      - name: uninstall
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" uninstall gcc
-
-      # keyed on the builder's own stage markers, so a new entry is saved only
-      # when the builder actually produced a different gcc build
-      - name: key the gcc build
         id: key
         if: ${{ !cancelled() && steps.install.outcome != 'skipped' }}
-        run: &key |
-          set -euo pipefail
-          target="${STEP_TARGET:?}"
-          digest="$(cat "$RUNNER_TEMP/stages/$target"/*.key | sha256sum | cut -d' ' -f1)"
-          echo "key=builders-$target-$RUNNER_ARCH-$digest" >> "$GITHUB_OUTPUT"
         env:
-          STEP_TARGET: gcc
+          TARGET: gcc
+        run: &save |
+          set -euo pipefail
+          stages="$RUNNER_TEMP/stages/$TARGET"
+          rm -rf "$stages"
+          mkdir -p "$stages"
+          .github/scripts/base-distro . tar -C "/home/smoke/.cache/osyx-builders/$TARGET/stage" -cf - . |
+            tar -xpf - -C "$stages"
+          digest="$(cat "$stages"/*.key | sha256sum | cut -d' ' -f1)"
+          echo "key=builders-$TARGET-$RUNNER_ARCH-$digest" >> "$GITHUB_OUTPUT"
+
+      - name: uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh gcc uninstall
 
       - name: cache the gcc build
         if: >-
@@ -115,9 +106,9 @@ jobs:
 
   hypr:
     name: >-
-      hyprland ${{ needs.versions.outputs.hyprland }}, hyprlock, hypridle, hyprpaper,
+      compositor / hyprland ${{ needs.versions.outputs.hyprland }}, hyprlock, hypridle, hyprpaper,
       hyprsunset, hyprshutdown, xdg-desktop-portal-hyprland
-      / (compile from source with gcc ${{ needs.versions.outputs.gcc }}, C++26 / install / uninstall, Debian 13)
+      / (compile from source with gcc ${{ needs.versions.outputs.gcc }}, C++26 / install / uninstall)
     needs: [versions, gcc]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -126,9 +117,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
-
-      - name: build the image
-        run: docker build -t "$IMAGE" -f builders/images/trixie/Dockerfile .
 
       # the exact build the gcc job just produced, so gcc installs without compiling
       - name: restore the gcc build
@@ -146,39 +134,29 @@ jobs:
           key: builders-hypr-${{ runner.arch }}-
           restore-keys: builders-hypr-${{ runner.arch }}-
 
-      - name: start the container
-        run: *start
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: >-
+            provisioning home brand builders internals packages/syncer
+            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
 
-      # select_compiler() prefers /usr/local/bin, which is where gcc lands
-      - name: install gcc ${{ needs.versions.outputs.gcc }} from cache
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" install gcc
+      - name: put the restored build where the builder looks
+        run: *load
 
-      - name: compile the hypr stack from source and install it
+      - name: compile the hypr stack from source, install and reinstall it
         id: install
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" install hypr
-
-      - name: verify the session
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" verify hypr
-
-      - name: rerun from cache
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" rerun hypr
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh hyprland install
 
       - name: save the hypr build
-        if: ${{ !cancelled() && steps.install.outcome != 'skipped' }}
-        run: docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" save hypr
-
-      - name: uninstall hypr, then gcc
-        run: |
-          set -euo pipefail
-          docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" uninstall hypr
-          docker exec "$CONTAINER" python3 -u -m "$INTEGRATION" uninstall gcc
-
-      - name: key the hypr build
         id: key
         if: ${{ !cancelled() && steps.install.outcome != 'skipped' }}
-        run: *key
         env:
-          STEP_TARGET: hypr
+          TARGET: hypr
+        run: *save
+
+      - name: uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh hyprland uninstall
 
       - name: cache the hypr build
         if: >-

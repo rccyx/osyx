@@ -25,8 +25,7 @@ case "$(dpkg --print-architecture)" in
 esac
 export PATH="$HOME/.local/bin:$PATH"
 
-# every Debian package comes from this day, so we know what we ship. move it to ship newer ones
-debian=20261220T000000Z
+debian=$(grep -v '^#' debian-date)
 dated=/etc/apt/apt.conf.d/99osyx-provisioning
 undate() {
     sudo rm -f -- "$dated"
@@ -40,8 +39,8 @@ printf '%s\n' "APT::Snapshot \"$debian\";" 'Acquire::Check-Valid-Until "false";'
 # without the error mode apt says all good when nothing downloaded
 sudo apt-get -y -o APT::Update::Error-Mode=any update
 
-# osyx-essentials pulls in what the blocks need to run, built the same way as provisioning/engine/meta.py.
-depends=$(sed 's/#.*//' core/essentials/packages | xargs | sed 's/ /, /g')
+# built the same way as provisioning/engine/meta.py, so keep both in step
+depends=$(sed 's/#.*//' essentials/packages | xargs | sed 's/ /, /g')
 essentials="$(<../brand/VERSION)+$(printf '%s\n' "$depends" | sha256sum | cut -c1-8)"
 if [[ $(dpkg-query -W -f '${db:Status-Abbrev}|${Version}' osyx-essentials 2>/dev/null) != "ii |$essentials" ]]; then
     (
@@ -81,7 +80,7 @@ if [[ ! -x "$HOME/.local/bin/mise" || $(mise --version) != "$version "* ]]; then
         install -Dm755 mise/bin/mise "$HOME/.local/bin/mise"
     )
 fi
-# uv and just run the blocks, so they come before everything else.
-mise trust --quiet "$PWD/core/essentials/mise.toml"
-mise -C core/essentials install --quiet
-mise -C core/essentials exec -- just install "$@"
+# uv and just run the blocks, so they come first
+mise trust --quiet "$PWD/essentials/mise.toml"
+mise -C essentials install --quiet
+mise -C essentials exec -- just install "$@"

@@ -1,34 +1,36 @@
+# every line below is where it differs from LLVM or pins its default
 BasedOnStyle: LLVM
 
 Language: Cpp
-Standard: Latest
+# the newest it can name, C++23 parses fine
+Standard: c++20
 
-# hard wrap target for readable diffs.
-ColumnLimit: 89
+# two files side by side fit on a screen
+ColumnLimit: 83
 
-# two-space project indentation. no tabs in c++ files.
+# two spaces, a wrapped line gets four
 IndentWidth: 2
 ContinuationIndentWidth: 4
 TabWidth: 2
 UseTab: Never
 
-# keep pointers/references attached to the type: std::string* p, const T& v.
+# int* p, the star belongs to the type. off, or it copies whatever a file does
 DerivePointerAlignment: false
 PointerAlignment: Left
 ReferenceAlignment: Left
 
-# align wrapped calls and expressions instead of creating ragged continuation blocks.
+# wrapped arguments line up under the first one, but no columns of = signs
 AlignAfterOpenBracket: Align
 AlignArrayOfStructures: Left
 AlignConsecutiveAssignments: false
 AlignConsecutiveDeclarations: false
 AlignOperands: Align
 
-# avoid compressed function calls/declarations when they wrap.
+# a call that doesn't fit starts next to its name
 AllowAllArgumentsOnNextLine: false
 AllowAllParametersOfDeclarationOnNextLine: false
 
-# short constructs stay expanded, except empty functions and inline lambdas.
+# one thing per line, so a debugger can stop on it. {} and lambdas can stay short
 AllowShortBlocksOnASingleLine: Never
 AllowShortCaseLabelsOnASingleLine: false
 AllowShortEnumsOnASingleLine: false
@@ -37,10 +39,11 @@ AllowShortIfStatementsOnASingleLine: Never
 AllowShortLambdasOnASingleLine: Inline
 AllowShortLoopsOnASingleLine: false
 
+# the return type stays with the name
 AlwaysBreakAfterReturnType: None
 AlwaysBreakBeforeMultilineStrings: true
 
-# custom brace layout keeps functions/classes visually heavy without indenting namespace bodies.
+# functions and types open on their own line, an if keeps its brace unless it wraps
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterCaseLabel: true
@@ -55,16 +58,17 @@ BraceWrapping:
   BeforeElse: true
   IndentBraces: false
 
-# constructor initializer lists become one item per line when they wrap.
+# one member per line with the comma in front, a new one is a one line diff
 BreakConstructorInitializers: BeforeComma
 ConstructorInitializerAllOnOneLineOrOnePerLine: false
 PackConstructorInitializers: Never
 
+# no // namespace comment at the end
 CompactNamespaces: false
 Cpp11BracedListStyle: true
-FixNamespaceComments: true
+FixNamespaceComments: false
 
-# local project includes first, system includes second.
+# our headers first, so one that forgot an include breaks right away
 IncludeBlocks: Regroup
 IncludeCategories:
   - Regex: '^".*"'
@@ -72,22 +76,26 @@ IncludeCategories:
   - Regex: "^<.*>$"
     Priority: 2
 
+# cases sit inside the switch, nested #if gets indented
 IndentCaseBlocks: false
 IndentCaseLabels: true
 IndentPPDirectives: AfterHash
 
-# keep files tight without destroying intentional paragraph breaks.
+# one blank line at most, none after a brace
 KeepEmptyLinesAtTheStartOfBlocks: false
 MaxEmptyLinesToKeep: 1
 
+# a whole file inside a namespace shouldn't shift right
 NamespaceIndentation: None
 
+# long comments wrap, includes and usings sort
 ReflowComments: true
 SortIncludes: CaseSensitive
 SortUsingDeclarations: true
 
-# `if (` not `if(`. function calls stay tight.
+# if (x) but call(x)
 SpaceBeforeParens: ControlStatements
 
+# vector<int>, not vector< int >
 SpacesInAngles: Never
 SpacesInContainerLiterals: false

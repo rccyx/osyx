@@ -65,7 +65,7 @@ format-check:
     for file in $({{qml}}); do qmlformat "$file" | diff -u "$file" - || exit 1; done
 
 lint: format-check && modules
-    {{cpp}} -o -name '*.qml' | xargs wc -l | awk '$2 != "total" && $1 > 350 { print; long = 1 } END { exit long }'
+    python3 ../../internals/line_limits.py
     shellcheck -x {{shell}}
     cmake --preset debug
     cmake --build --preset debug

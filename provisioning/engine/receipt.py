@@ -4,7 +4,7 @@ from typing import TypeGuard, cast
 
 from provisioning.engine.command import root, write
 
-__all__ = ["STATE", "Receipt", "exists", "forget", "read", "save"]
+__all__ = ["STATE", "Receipt", "exists", "forget", "read", "record", "save"]
 
 type Receipt = dict[str, list[str]]
 
@@ -32,7 +32,12 @@ def save(block: str, receipt: Receipt) -> None:
         if added:
             merged[key] = known + added
     if merged:
-        write(_path(block), json.dumps(merged, indent=2, sort_keys=True) + "\n")
+        _write(block, merged)
+
+
+def record(block: str, receipt: Receipt) -> None:
+    """Replace what the receipt says, for what's true now, like a pinned release."""
+    _write(block, read(block) | receipt)
 
 
 def exists(block: str) -> bool:
@@ -43,6 +48,10 @@ def forget(block: str) -> None:
     root("rm", "-rf", "--", str(STATE / block))
     if STATE.is_dir() and not any(STATE.iterdir()):
         root("rmdir", "--", str(STATE))
+
+
+def _write(block: str, receipt: Receipt) -> None:
+    write(_path(block), json.dumps(receipt, indent=2, sort_keys=True) + "\n")
 
 
 def _path(block: str) -> Path:

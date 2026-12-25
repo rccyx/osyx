@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   checks:
-    name: (build / smoke)
+    name: (build / smoke test)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -21,7 +21,7 @@ jobs:
       - name: set up uv and Python
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2, 2026-12-02
         with:
-          version: "0.13.10"
+          version: "0.13.17"
           python-version: "3.12"
           enable-cache: true
           cache-dependency-glob: uv.lock

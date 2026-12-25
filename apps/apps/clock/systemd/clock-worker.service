@@ -1,0 +1,12 @@
+[Unit]
+Description=Clock session deadline and expiry worker
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/clock --internal-worker
+Environment=XDG_STATE_HOME=%S
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target

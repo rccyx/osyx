@@ -93,7 +93,7 @@ shift $((OPTIND - 1))
 local branch
 branch=$(git symbolic-ref --quiet --short HEAD) || { echo "Detached HEAD"; exit 1; }
 
-# Forks push to origin and open the pull request against upstream.
+# forks push to origin and open the pull request against upstream
 base_remote=$(_git_primary_remote)
 push_remote=origin
 if [[ -z "$base" ]]; then
@@ -143,7 +143,6 @@ fi
 local out pr_url
 if ! out=$(gh "${args[@]}" 2>&1); then
   if [[ "$out" == *"must provide --title and --body"* ]]; then
-    # Force-fill body and retry
     args+=("--fill-verbose")
     out=$(gh "${args[@]}" 2>&1) || { echo "$out" >&2; exit 1; }
   else

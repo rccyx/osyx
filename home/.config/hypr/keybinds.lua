@@ -1,8 +1,6 @@
--- Keybinds
 local variables = __require("variables")
 local mod = variables.mod
 
--- Theme rotation
 hl.bind("ALT + R", hl.dsp.exec_cmd([[python3 "$HOME/flavors/generate.py" apply rotate]]))
 
 local shot_full = [["$HOME/.local/bin/shot" full]]
@@ -16,24 +14,20 @@ hl.bind("Sys_Req", hl.dsp.exec_cmd(shot_region), capture_options)
 
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(shot_region), capture_options)
 
--- Apps
 hl.bind("ALT + C", hl.dsp.exec_cmd("clipb-hud")) -- clipboard
 hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control center
 hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
-hl.bind("ALT + G", hl.dsp.exec_cmd("chromium")) -- browser
 hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
-hl.bind("ALT + W", hl.dsp.exec_cmd("asryx")) -- Speech to text
+hl.bind("ALT + W", hl.dsp.exec_cmd("asryx")) -- speech to text
 hl.bind("ALT + A", hl.dsp.exec_cmd("launcher")) -- apps launcher
 hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term)) -- terminal (kitty)
 
--- Window state
 hl.bind(mod .. " + Q", hl.dsp.window.close()) -- quit
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })) -- full screen
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" })) -- idk what this does, but it's cool
 hl.bind(mod .. " + P", hl.dsp.window.pseudo({ action = "toggle" })) -- compact and float
 hl.bind(mod .. " + S", hl.dsp.layout("togglesplit")) -- split on sides
 
--- Arrows focus windows. Shift + arrows moves them.
 local directions = {
     left = "l",
     right = "r",
@@ -47,24 +41,21 @@ for key, direction in pairs(directions) do
     hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = direction }))
 end
 
--- Previous and next workspace
 hl.bind("CTRL + ALT + left", hl.dsp.focus({ workspace = "r-1" }))
 hl.bind("CTRL + ALT + right", hl.dsp.focus({ workspace = "r+1" }))
 
--- Window cycling
 hl.bind("ALT + TAB", hl.dsp.window.cycle_next())
 
 hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
 
--- XKB AE01 through AE10 are the top row above the letters on US and French layouts.
+-- keycodes, because the number row types symbols on a French layout
 for workspace = 1, 10 do
     local key = "code:" .. (workspace + 9)
     hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = workspace }))
     hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = workspace }))
 end
 
--- Hold volume or brightness to repeat. Mute toggles once per press.
--- These binds require the keyboard to emit XF86 media keysyms and a usable audio or backlight device.
+-- mute doesn't repeat, holding it would flip it on and off
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, repeating = false })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
@@ -72,7 +63,6 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURC
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set +5%"), { locked = true, repeating = true })
 
--- Modifier + left drag moves. Modifier + right drag resizes.
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })

@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -61,7 +62,7 @@ jobs:
     uses: ./.github/workflows/on-workflow-call-lua.yml
 
   python:
-    name: py
+    name: python
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-python.yml
@@ -74,6 +75,8 @@ jobs:
     with:
       paths: |
         system
+        internals/line_limits.py
+        provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro
@@ -87,6 +90,30 @@ jobs:
     needs: system-changes
     if: needs.system-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-system.yml
+
+  apps-changes:
+    name: apps / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        apps
+        internals/line_limits.py
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-apps.yml
+      ignore_docs: true
+
+  apps:
+    name: apps
+    needs: apps-changes
+    if: needs.apps-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-apps.yml
 
   boot-changes:
     name: boot / bootscreen / changes
@@ -155,23 +182,6 @@ jobs:
     if: needs.syncer-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-syncer.yml
 
-  builders-changes:
-    name: builders / changes
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      paths: |
-        builders
-        internals
-      ignore_docs: true
-
-  builders:
-    name: builders
-    needs: builders-changes
-    if: needs.builders-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-builders.yml
-
   provisioner-changes:
     name: provisioning / changes
     needs: changes
@@ -180,6 +190,7 @@ jobs:
     with:
       paths: |
         provisioning
+        builders
         home
         brand
         internals
@@ -188,14 +199,23 @@ jobs:
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro
+        .github/scripts/builders-manifest
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-builders.yml
         .github/workflows/on-workflow-call-provisioner.yml
       ignore_docs: true
 
+  # compiling takes hours without a cache, so these two have their own jobs
+  builders:
+    name: provisioning
+    needs: provisioner-changes
+    if: needs.provisioner-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-builders.yml
+
   provisioner:
-    name: provisioning / Debian 13
+    name: provisioning
     needs: provisioner-changes
     if: needs.provisioner-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-provisioner.yml
@@ -212,15 +232,16 @@ jobs:
       - python
       - system-changes
       - system
+      - apps-changes
+      - apps
       - boot-changes
       - boot
       - installer-changes
       - installer
       - syncer-changes
       - syncer
-      - builders-changes
-      - builders
       - provisioner-changes
+      - builders
       - provisioner
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -231,11 +252,13 @@ jobs:
           allowed-skips: >-
             ${{ needs.changes.outputs.changed == 'false' && 'system-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'apps-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.apps-changes.outputs.changed == 'false') && 'apps,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'boot-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.boot-changes.outputs.changed == 'false') && 'boot,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'installer-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.installer-changes.outputs.changed == 'false') && 'installer,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
-            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'provisioner,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'builders, provisioner,' || '' }}
             secrets, forbidden, duplicates, shell, lua, python,
-            syncer-changes, syncer, builders-changes, builders
+            syncer-changes, syncer

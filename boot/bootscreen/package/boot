@@ -54,7 +54,7 @@ _write_menu() {
 }
 
 _hold_order() {
-    # A GRUB upgrade runs grub-install, which would move Debian back in front.
+    # a GRUB upgrade runs grub-install, which would move Debian back in front
     debconf-show "$grub_package" 2>/dev/null | sed -n "s|^[* ] $nvram: ||p" > "$state/update-nvram"
     printf '%s %s boolean false\n' "$grub_package" "$nvram" | debconf-set-selections
 }
@@ -84,7 +84,7 @@ _select_theme() {
     local input=/dev/null temporary
     [[ ! -f "$plymouth" ]] || input="$plymouth"
     temporary="$(mktemp "${plymouth}.bootscreen-XXXXXX")"
-    # Keep the existing default.plymouth symlink and every unrelated setting.
+    # keep the default.plymouth symlink and every other setting
     if ! awk '
         /^[[:space:]]*\[/ {
             daemon = ($0 ~ /^[[:space:]]*\[Daemon\][[:space:]]*$/)
@@ -188,7 +188,7 @@ _install() {
     local stage="$1"
     _preflight
     [[ -f "$stage/refind_$efi_arch.efi" ]] || _fail "missing rEFInd for $efi_arch"
-    # No boot files are changed until the checkpoint is complete.
+    # no boot file changes until the checkpoint is complete
     _prepare
     trap _rollback EXIT
     mkdir -p "$menu/icons" "$splash" "$share/assets/icons" "${initramfs_hook%/*}" "${kernel_hook%/*}"

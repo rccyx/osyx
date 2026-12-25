@@ -1,0 +1,17 @@
+[tools]
+starship = "1.23.0" # the prompt
+
+[bootstrap.user]
+login_shell = "/usr/bin/zsh"
+
+[bootstrap.repos."~/.oh-my-zsh"]
+url = "https://github.com/ohmyzsh/ohmyzsh"
+ref = "c0140703a53eb0d22be44f7bac318d0baacc927c" # 2026-11-16
+
+[bootstrap.repos."~/.oh-my-zsh/custom/plugins/zsh-autosuggestions"]
+url = "https://github.com/zsh-users/zsh-autosuggestions"
+ref = "e52ee8ca55bcc56a17c828767a3f98f22a68d4eb" # 0.7.1, 2024-11-15
+
+[bootstrap.repos."~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
+url = "https://github.com/zsh-users/zsh-syntax-highlighting"
+ref = "db085e4661f6aafd24e5acb5b2e17e4dd5dddf3e" # 0.8.0, 2023-12-18

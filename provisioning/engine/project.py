@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from provisioning.engine.command import query, run
-from provisioning.engine.receipt import read, save
+from provisioning.engine.receipt import read, record
 
 __all__ = ["Project", "install", "uninstall"]
 
@@ -23,10 +23,10 @@ class Project:
 
 def install(project: Project) -> bool:
     commit = _commit(project)
-    if read(project.name).get("commit", [])[-1:] == [commit]:
+    if read(project.name).get("commit", []) == [commit]:
         return False
     _inside(project, project.installer)
-    save(project.name, {"commit": [commit]})
+    record(project.name, {"commit": [commit]})
     return True
 
 

@@ -3,12 +3,12 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from provisioning.engine.command import probe, root, run
+from provisioning.engine import apt
+from provisioning.engine.command import probe, run
 
 __all__ = ["install", "uninstall"]
 
 BRAND = Path(__file__).resolve().parents[2] / "brand"
-APT = ("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y")
 
 
 def install(directory: Path) -> bool:
@@ -36,8 +36,8 @@ def install(directory: Path) -> bool:
         deb = stage / f"{name}.deb"
         run("dpkg-deb", "--root-owner-group", "--build", str(stage / "root"), str(deb))
         deb.chmod(0o644)
-        root(*APT, "update")
-        root(*APT, "install", "--no-install-recommends", "--allow-downgrades", str(deb))
+        apt.get("update")
+        apt.get("install", "--no-install-recommends", "--allow-downgrades", str(deb))
     return True
 
 
@@ -45,8 +45,7 @@ def uninstall(directory: Path) -> bool:
     name = f"osyx-{directory.name}"
     if _installed(name) is None:
         return False
-    root(*APT, "purge", name)
-    root(*APT, "autoremove", "--purge")
+    apt.purge(name)
     return True
 
 

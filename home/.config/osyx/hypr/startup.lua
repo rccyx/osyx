@@ -1,4 +1,4 @@
--- Apps that open when you log in, and the workspace each one lands on.
+-- apps that open at login, and the workspace each one lands on
 local variables = __require("variables")
 
 -- silent keeps the current workspace on screen.
@@ -8,14 +8,14 @@ local function start_on(workspace, command)
     })
 end
 
--- These hand over to another process, so Hyprland can only tell them by window class.
+-- these hand over to another process, so Hyprland can only tell them by window class
 local placed = {
     {
         class = "chromium",
         workspace = 2,
         command = "chromium --no-first-run --no-default-browser-check --new-window",
     },
-    { class = "code", workspace = 4, command = [[code "$HOME/osyx"]] },
+    { class = "code", workspace = 4, command = "code" },
     {
         class = "brave-youtube.com__-default",
         workspace = 9,
@@ -33,7 +33,7 @@ for _, app in ipairs(placed) do
     app.rule:set_enabled(false)
 end
 
--- The first window has landed. Later ones open where you are.
+-- the first window has landed, later ones open on the current workspace
 hl.on("window.open", function(window)
     if window == nil then
         return
@@ -46,7 +46,7 @@ hl.on("window.open", function(window)
     end
 end)
 
--- Runs at login only, not on reload.
+-- only fires at login, a reload doesn't reopen everything
 hl.on("hyprland.start", function()
     start_on(1, "obsidian")
     for _ = 1, 3 do

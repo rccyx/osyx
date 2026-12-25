@@ -1,46 +1,103 @@
-# require cmake 3.25+ for c++23 and preset v6 support.
-cmake_minimum_required(VERSION 3.25)
+# 3.29 is the first that knows mold by name
+cmake_minimum_required(VERSION 3.29)
+project(osyx_apps LANGUAGES CXX)
 
-# the presets select one application, no other application is configured.
-set(OSYX_PACKAGE "" CACHE STRING "Application directory")
-if(NOT OSYX_PACKAGE MATCHES "^[a-z][a-z0-9_-]*$" OR
-   NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${OSYX_PACKAGE}/CMakeLists.txt")
-  message(FATAL_ERROR "select an application with just <recipe> <package> or package=<name> cmake --preset <preset>")
+# Wayland, systemd and /proc, none of it exists anywhere else
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  message(FATAL_ERROR "OSyx apps require Linux")
 endif()
 
-project(osyx LANGUAGES CXX)
-
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR
-   NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
-  message(FATAL_ERROR "OSyx requires Linux and GCC or Clang")
+# ryx uses C++23 features older compilers don't have. this says so in one line,
+# instead of a page of template errors
+if(NOT ((CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 14)
+    OR (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 19)))
+  message(FATAL_ERROR "OSyx apps require GCC 14+ or Clang 19+")
 endif()
 
-# strict C++23 without gnu extensions.
 set(CMAKE_CXX_STANDARD 23)
+# fail when the compiler can't do C++23, cmake quietly picks an older one otherwise
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# plain C++, no GNU extras, so GCC and Clang agree on the code
 set(CMAKE_CXX_EXTENSIONS OFF)
-
-# compilation database stays inside the selected package's build directory.
+# compile_commands.json, clangd and the linters read the flags from it
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-# keep the executable at <package>/build/<preset>/<binary> for package installers.
+# nothing here uses C++ modules, and clangd can't read the flags GCC adds for them
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+# programs land at the top of the build folder, clock/build/release/clock
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
-# use ccache if available, without overriding an explicit compiler launcher.
-find_program(CCACHE_PATH ccache)
-if(CCACHE_PATH AND NOT DEFINED CMAKE_CXX_COMPILER_LAUNCHER)
-  set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PATH}")
-  message(STATUS "ccache found ===> enabling compiler cache")
-endif()
-
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-include(Warnings)
-include(Hardening)
-include(Sanitizers)
-
+# the test preset turns it on. an install doesn't need to compile tests
 option(BUILD_TESTS "Build tests" OFF)
 if(BUILD_TESTS)
+  # ctest only sees tests when this runs up here
   enable_testing()
 endif()
 
-# the package owns its dependencies, targets, Qt resources and install rules.
-add_subdirectory("${OSYX_PACKAGE}" _app)
+# lets the includes below find the files in cmake/
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+include(Warnings)
+include(Hardening)
+include(Sanitizers)
+include(Dependencies)
+
+# what every program, library and test of ours is compiled with. a function and
+# not global flags, so ryx and Qt don't get our warnings
+function(configure_target target)
+  target_compile_options(${target} PRIVATE
+    # errors go through ryx, so exceptions and runtime type info are dead weight
+    -fno-exceptions -fno-rtti
+    # each function and variable apart, so the linker can drop the unused ones
+    -ffunction-sections -fdata-sections)
+  target_link_options(${target} PRIVATE -Wl,--gc-sections)
+  enable_warnings(${target})
+  enable_hardening(${target})
+  enable_sanitizers(${target})
+endfunction()
+
+# add_app(clock) builds clock from src/ and a test from every .cpp in tests/.
+# an app only adds the libraries it needs
+function(add_app name)
+  # finds the files itself, CONFIGURE_DEPENDS looks again on every build. the
+  # headers are for Qt, it generates code from some of them
+  file(GLOB_RECURSE sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp")
+
+  # everything but main.cpp is a library, so tests use the app's real code and
+  # it compiles once. a second main() wouldn't link
+  list(REMOVE_ITEM sources "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
+  add_library(${name}_core STATIC ${sources})
+  # includes start at src/, like "ui/ui.hpp"
+  target_include_directories(${name}_core PUBLIC src)
+  # ryx shows up in our headers, so whoever uses the library needs it too.
+  # toml stays inside
+  target_link_libraries(${name}_core PUBLIC ryx::ryx PRIVATE toml)
+  configure_target(${name}_core)
+
+  add_executable(${name} src/main.cpp)
+  target_link_libraries(${name} PRIVATE ${name}_core)
+  configure_target(${name})
+
+  if(BUILD_TESTS)
+    set(tests "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    file(GLOB_RECURSE suites CONFIGURE_DEPENDS RELATIVE "${tests}" "${tests}/*.cpp")
+    foreach(suite IN LISTS suites)
+      # tests/model/timer.cpp is clock.model.timer
+      string(REGEX REPLACE "\\.cpp$" "" target "${name}.${suite}")
+      string(REPLACE "/" "." target "${target}")
+      add_executable(${target} "${tests}/${suite}")
+      target_include_directories(${target} PRIVATE "${tests}")
+      target_link_libraries(${target} PRIVATE ${name}_core)
+      configure_target(${target})
+      add_test(NAME ${target} COMMAND ${target})
+      # a test that hangs fails, it doesn't hold up CI for hours
+      set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+    endforeach()
+  endif()
+endfunction()
+
+# one app at a time, so it builds without the libraries of the others
+set(APP "" CACHE STRING "App to build")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/src/main.cpp")
+  message(FATAL_ERROR "Unknown app: ${APP}")
+endif()
+add_subdirectory("apps/${APP}")
