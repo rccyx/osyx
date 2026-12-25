@@ -1,0 +1,18 @@
+#!/bin/sh
+# the folder's name is the tool and mise.toml pins it
+set -eu
+cd "$(dirname "$0")"
+tool=$(basename "$PWD")
+config=${XDG_CONFIG_HOME:-$HOME/.config}/mise/conf.d/osyx-$tool.toml
+
+mise trust --quiet mise.toml
+if cmp -s mise.toml "$config" && mise where "$tool" >/dev/null 2>&1; then
+    echo "$tool already installed"
+    exit 0
+fi
+
+mise install "$tool"
+# mise only sees the tool everywhere once it's in the global config
+mkdir -p "${config%/*}"
+cp mise.toml "$config"
+echo "$tool installed"

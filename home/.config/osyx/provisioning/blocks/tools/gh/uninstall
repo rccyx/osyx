@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+tool=$(basename "$PWD")
+config=${XDG_CONFIG_HOME:-$HOME/.config}/mise/conf.d/osyx-$tool.toml
+
+if [ ! -f "$config" ]; then
+    echo "$tool not installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+if mise where "$tool" >/dev/null 2>&1; then
+    mise uninstall "$tool@$(mise current "$tool")"
+fi
+rm "$config"
+echo "$tool uninstalled"
