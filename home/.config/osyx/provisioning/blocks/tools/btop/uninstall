@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf
+if cmp -s btop.conf "$config"; then
+    rm "$config"
+    rmdir --ignore-fail-on-non-empty "${config%/*}"
+elif [ -e "$config" ]; then
+    echo "$config has changes, so it stays"
+fi
+
+if ! dpkg-query -W -f '${db:Status-Abbrev}' btop 2>/dev/null | grep -q '^ii'; then
+    echo "btop not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y btop
+echo "btop uninstalled"
