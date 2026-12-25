@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s "${packages[@]}" &>/dev/null && cmp -s mise.toml ~/.config/mise/conf.d/osyx-tools.toml; then
+    echo "tools already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends "${packages[@]}"
+mise trust --quiet mise.toml
+mise install dua
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-tools.toml
+echo "tools installed"
