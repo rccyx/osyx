@@ -1,12 +1,7 @@
-hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
-hl.bind("ALT + C", hl.dsp.exec_cmd("Cap"))
-hl.bind("ALT + V", hl.dsp.exec_cmd([["${XDG_CONFIG_HOME:-$HOME/.config}/osyx/bin/vocaster"]]))
+-- extra shortcuts, loaded after the shared ones
+-- hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
 
--- My keyboard sends these keys with Fn Lock enabled.
-hl.bind("XF86Launch2", hl.dsp.exec_cmd([["$HOME/.local/bin/shot" full]]), {
-    dont_inhibit = true,
-    transparent = true,
-})
+-- sound and brightness for keyboards that send plain F1 to F12
 hl.bind("F1", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), {
     locked = true,
 })
