@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# your profile stays, and so do the libraries, other apps use them
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -d /opt/chromium ]]; then
+    echo "chromium not installed"
+    exit 0
+fi
+
+sudo rm -rf /opt/chromium /usr/local/bin/chromium
+rm -f ~/.config/chrome-flags.conf
+echo "chromium uninstalled"
