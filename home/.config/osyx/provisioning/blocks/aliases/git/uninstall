@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.config/osyx/zsh/aliases-git.zsh ]; then
+    echo "git not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/dlb ~/.local/bin/mpr ~/.config/osyx/zsh/aliases-git.zsh
+echo "git uninstalled"

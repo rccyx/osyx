@@ -1,5 +1,0 @@
-#!/usr/bin/zsh -f
-set -e
-setopt pipefail
-
-exec gh issue list --web
