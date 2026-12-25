@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# VSCodium 1.143.17232, 2026-10-28. their .deb adds Microsoft's apt repository, the archive doesn't
+set -euo pipefail
+cd "$(dirname "$0")"
+
+version=1.143.17232
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if [[ $(cat /opt/codium/.version 2>/dev/null) == "$version" ]]; then
+    echo "codium already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64) machine=x64 sha256=ca1895aa040bd91a09c709d79eac7862d8c1aa0237fdc25b503deeb8bcd87efd ;;
+    arm64) machine=arm64 sha256=9f270ae242561812acd02be9cf5c13c848da359b356327adfe44b815a9532309 ;;
+esac
+apt update
+apt install --no-install-recommends "${packages[@]}"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --silent --show-error --location --retry 5 --output "$scratch/codium.tar.gz" \
+    "https://github.com/VSCodium/vscodium/releases/download/$version/VSCodium-linux-$machine-$version.tar.gz"
+echo "$sha256  $scratch/codium.tar.gz" | sha256sum --check --quiet
+sudo rm -rf /opt/codium
+sudo mkdir -p /opt/codium
+sudo tar -xzf "$scratch/codium.tar.gz" --no-same-owner -C /opt/codium
+sudo install -Dm755 codium /usr/local/bin/codium
+cp -r --update=none home/. ~
+echo "$version" | sudo tee /opt/codium/.version >/dev/null
+echo "codium installed"

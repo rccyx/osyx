@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# the libraries stay, other apps use them
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -d /opt/codium ]]; then
+    echo "codium not installed"
+    exit 0
+fi
+
+sudo rm -rf /opt/codium /usr/local/bin/codium
+rm -rf ~/.config/VSCodium
+echo "codium uninstalled"
