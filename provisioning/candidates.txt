@@ -1,3 +1,2 @@
-zoxide
 https://github.com/tldr-pages/tldr
 https://github.com/yt-dlp/yt-dlp (support IG, YT, etc aliases)
