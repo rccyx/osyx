@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# ungoogled-chromium 159.0.8154.112-1, 2026-12-18
+set -euo pipefail
+cd "$(dirname "$0")"
+
+version=159.0.8154.112-1
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if [[ $(cat /opt/chromium/.version 2>/dev/null) == "$version" ]]; then
+    echo "chromium already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64) machine=x86_64 sha256=d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c ;;
+    arm64) machine=arm64 sha256=e9f0e5a44392b911ab0a09c5d495cc36f937665fc0351cfdb438ed379b609b6c ;;
+esac
+apt update
+apt install --no-install-recommends "${packages[@]}"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --silent --show-error --location --retry 5 --output "$scratch/chromium.tar.xz" \
+    "https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/$version/ungoogled-chromium-$version-${machine}_linux.tar.xz"
+echo "$sha256  $scratch/chromium.tar.xz" | sha256sum --check --quiet
+sudo rm -rf /opt/chromium
+sudo mkdir -p /opt/chromium
+sudo tar -xJf "$scratch/chromium.tar.xz" --strip-components=1 --no-same-owner -C /opt/chromium
+sudo install -Dm755 chromium /usr/local/bin/chromium
+mkdir -p ~/.config
+cp --update=none chrome-flags.conf ~/.config
+echo "$version" | sudo tee /opt/chromium/.version >/dev/null
+echo "chromium installed"
