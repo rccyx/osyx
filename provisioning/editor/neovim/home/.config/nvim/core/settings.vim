@@ -30,7 +30,7 @@ endif
 
 set termguicolors
 
-" Bridge Treesitter parser names to filetypes used by plugins
+" plugins look these parsers up by filetype
 lua << EOF
 pcall(function()
   vim.treesitter.language.register('tsx', 'typescriptreact')
@@ -38,13 +38,11 @@ pcall(function()
 end)
 EOF
 
-" Auto-format
 augroup CoCAutoFormat
   autocmd!
   autocmd BufWritePre *.ts,*.tsx,*.js,*.jsx,*.json,*.css,*.md,*.py,*.rs,*.go,*.prisma,*.c,*.cc,*.cpp,*.cxx,*.h,*.hh,*.hpp,*.hxx silent! call CocActionAsync('format')
 augroup END
 
-" Python venv activator
 function! s:project_root() abort
   let l:gitdir = finddir('.git', expand('%:p:h').';')
   return empty(l:gitdir) ? getcwd() : fnamemodify(l:gitdir, ':h')
