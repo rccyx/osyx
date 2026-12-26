@@ -1,0 +1,17 @@
+# only Debian itself, so a machine's own repos can't change what gets built.
+# provisioning/debian-date picks the day
+Types: deb
+URIs: http://deb.debian.org/debian
+# backports is where clang 21 comes from
+Suites: trixie trixie-updates trixie-backports
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+# an old day counts as expired after a week
+Check-Valid-Until: no
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Check-Valid-Until: no

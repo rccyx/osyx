@@ -6,6 +6,10 @@ if [[ -r "$_OSYX_RELOAD_FILE" ]]; then
 fi
 
 themes() {
+  if [[ "$1" == (add|remove|rm) ]]; then
+    themes-pick "$@"
+    return
+  fi
   python3 "$_OSYX_THEME_ROOT/generate.py" apply "$@" || return
   _osyx_restart_zsh
 }

@@ -7,13 +7,18 @@ SCRIPT_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = SCRIPT_DIR.parent
 FLAVORS_DIR = ROOT_DIR / "flavors"
 TEMPLATES_DIR = FLAVORS_DIR / "templates"
-BACKGROUNDS_DIR = FLAVORS_DIR / "backgrounds"
-PALETTES_DIR = FLAVORS_DIR / "palettes"
+THEMES_DIR = FLAVORS_DIR / "themes"
+DEFAULT_TEXTURE = THEMES_DIR / "cinnabar/texture.glsl"
 THEME_NAMES_FILE = FLAVORS_DIR / "theme-names.toml"
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or ROOT_DIR / ".config")
+
+CONFIG_DIR = Path(
+    os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+).expanduser()
+
 OSYX_DIR = CONFIG_DIR / "osyx"
-USER_FLAVORS = OSYX_DIR / "flavors"
-NVIM_FLAVORS = CONFIG_DIR / "nvim/flavors.toml"
+THEMING_DIR = OSYX_DIR / "theming"
+USER_THEMES_DIR = THEMING_DIR / "flavors"
+HOOKS_DIR = THEMING_DIR / "hooks"
 
 OUTPUTS = {
     "mako.conf.j2": ".config/mako/config",
@@ -25,8 +30,9 @@ OUTPUTS = {
     "launcher.toml.j2": ".config/osyx/launcher/theme.toml",
     "powyx.toml.j2": ".config/osyx/powyx/theme.toml",
     "clock.theme.j2": ".config/osyx/clock/theme.toml",
+    "plate.toml.j2": ".config/osyx/plate/theme.toml",
     "ctrlyx.toml.j2": ".config/osyx/ctrlyx/theme.toml",
     "lookas.toml.j2": ".config/lookas.toml",
     "tui.toml.j2": ".config/osyx/tui/theme.toml",
-    "bootyx.toml.j2": ".config/osyx/bootscreen/theme.toml",
+    "bootscreen.toml.j2": ".config/osyx/bootscreen/theme.toml",
 }

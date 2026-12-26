@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 10
 
     container:
-      image: debian:trixie
+      image: debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c # 2026-12-18
 
     steps:
       - name: install dependencies
@@ -23,7 +23,7 @@ jobs:
             ca-certificates git bash just shellcheck zsh
 
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 

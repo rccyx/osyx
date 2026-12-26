@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# mise compiles it with Cargo
+set -euo pipefail
+cd "$(dirname "$0")"
+
+../../runtimes/rust/install
+
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s "${packages[@]}" &>/dev/null && cmp -s mise.toml ~/.config/mise/conf.d/osyx-lookas.toml; then
+    echo "lookas already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends "${packages[@]}"
+mise trust --quiet mise.toml
+mise install lookas
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-lookas.toml
+echo "lookas installed"

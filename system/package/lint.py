@@ -4,7 +4,15 @@ import subprocess
 import sys
 from typing import TypedDict
 
-from .workspace import ROOT, cli, compilation_database, configure, select
+from .workspace import (
+    COMPONENTS,
+    ROOT,
+    cli,
+    compilation_database,
+    configure,
+    members,
+    select,
+)
 
 
 class Compilation(TypedDict):
@@ -27,7 +35,13 @@ def main() -> None:
         (directory / "compile_commands.json").read_text()
     )
     sources = sorted({entry["file"] for entry in entries})
+    limits = ROOT.parent / "internals/line_limits.py"
+    folders = {
+        str(ROOT / "common"),
+        *(str(COMPONENTS[name]) for name in members(scope)),
+    }
     commands = [
+        ["python3", str(limits), *sorted(folders)],
         *(["clang-tidy", "-p", str(directory), source] for source in sources),
         [
             "cppcheck",
@@ -38,21 +52,6 @@ def main() -> None:
             f"--project={directory / 'compile_commands.json'}",
         ],
     ]
-    if scope == "all":
-        commands.extend(
-            [
-                ["ruff", "check", "package"],
-                ["ruff", "format", "--check", "package"],
-                [
-                    "mypy",
-                    "--strict",
-                    "--no-namespace-packages",
-                    "--no-explicit-package-bases",
-                    "--cache-dir=.cache/mypy",
-                    "package",
-                ],
-            ]
-        )
     checks = [(command, str(ROOT)) for command in commands]
     checks.extend((analyze(entry), entry["directory"]) for entry in entries)
     errors: list[Exception] = []

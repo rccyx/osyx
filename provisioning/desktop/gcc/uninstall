@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# the builder refuses while Hyprland is there, it runs on GCC's libraries
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+
+if ! compgen -G '/var/lib/osyx-builders/gcc/*.json' >/dev/null; then
+    echo "gcc not installed"
+    exit 0
+fi
+
+uv sync --quiet --locked --inexact --no-dev --package builders
+env PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m builders destroy gcc --yes
+echo "gcc uninstalled"

@@ -1,0 +1,10 @@
+ccache  # skips what's already compiled
+curl  # downloads what is in dev-packages.tar
+just  # runs the commands
+clang-format-21  # formats C++, pinned so every machine formats the same
+clang-tidy-21  # checks C++
+libclang-rt-21-dev  # the sanitizers, for apps built with clang
+cppcheck  # checks C++ a second way
+qt6-declarative-dev-tools  # formats and checks QML
+qml6-module-qtquick-controls  # apps/design uses it, and every app checks that folder
+fonts-dejavu-core  # the tests draw text

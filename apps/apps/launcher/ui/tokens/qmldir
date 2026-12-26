@@ -1,0 +1,4 @@
+singleton Backdrop 1.0 Backdrop.qml
+singleton Paging 1.0 Paging.qml
+singleton Sizes 1.0 Sizes.qml
+singleton Spacing 1.0 Spacing.qml

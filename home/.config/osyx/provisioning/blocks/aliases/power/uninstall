@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.config/osyx/zsh/aliases-power.zsh ]; then
+    echo "power not installed"
+    exit 0
+fi
+
+rm -f ~/.config/osyx/zsh/aliases-power.zsh
+echo "power uninstalled"

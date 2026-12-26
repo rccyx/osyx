@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# compiles Hyprland and its tools, builders/hypr_builder/manifest.toml picks the versions
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+../gcc/install
+cp -r --update=none home/. ~
+cd ../../..
+
+debian=20261220T000000Z
+pin=/etc/apt/apt.conf.d/99osyx-hyprland
+# Hyprland can't even print its version without a runtime folder, and the OS
+# installer has no login session to make one
+runtime=$(mktemp -d)
+trap 'rm -rf "$runtime"' EXIT
+
+# uv and mise put their own tools first in PATH, a compile shouldn't see them
+builders() {
+    env PATH=/usr/local/bin:/usr/bin:/bin XDG_RUNTIME_DIR="$runtime" /usr/bin/python3 -m builders "$@"
+}
+
+if builders doctor hypr >/dev/null 2>&1; then
+    echo "hyprland already installed"
+    exit 0
+fi
+
+# the builder calls apt itself, so the day has to sit where apt finds it
+trap 'sudo rm -f "$pin"; rm -rf "$runtime"' EXIT
+printf '%s\n' "APT::Snapshot \"$debian\";" 'Acquire::Check-Valid-Until "false";' | sudo tee "$pin" >/dev/null
+builders apply hypr --yes
+echo "hyprland installed"

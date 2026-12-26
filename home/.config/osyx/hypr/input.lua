@@ -1,4 +1,4 @@
--- Start in French and keep US QWERTY available with Super + Space.
-hl.config({
-    input = { kb_layout = "fr,us" },
-})
+-- keyboard, mouse and touchpad. this loads after the shared settings, so it wins
+-- hl.config({
+--     input = { sensitivity = 0.2, repeat_rate = 50 },
+-- })

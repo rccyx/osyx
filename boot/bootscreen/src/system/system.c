@@ -18,6 +18,7 @@
 #define STATE "/var/lib/bootscreen"
 #define ROLLBACK STATE "/rollback"
 #define MENU "/boot/efi/EFI/bootscreen"
+#define SIGNED "/usr/local/sbin/osyx-boot"
 #define SPLASH "/usr/share/plymouth/themes/bootscreen"
 
 struct placement
@@ -154,6 +155,11 @@ static struct status backup_(const struct bundle* previous)
 
 static struct status rebuild_(void)
 {
+  // where the installer signed the boot files, the splash lives inside one
+  if (access(SIGNED, X_OK) == 0) {
+    const char* const sign[] = {SIGNED, NULL};
+    return command_run(sign);
+  }
   const char* const argv[] = {"/usr/sbin/update-initramfs", "-u", "-k", "all",
                               NULL};
   return command_run(argv);

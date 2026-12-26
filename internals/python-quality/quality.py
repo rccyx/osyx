@@ -75,7 +75,7 @@ def _test_commands(scope: Scope) -> list[list[str]]:
         if parent.name == "tests" and parent.is_relative_to(scope.root)
     }
     return [
-        [sys.executable, "-B", "-m", "unittest", "discover", "-s", str(path), "-v"]
+        [sys.executable, "-B", "-m", "pytest", "-c", str(CONFIG), str(path)]
         for path in sorted(directories)
     ]
 

@@ -1,2 +1,0 @@
--- Workspace rules
--- User startup app placement belongs in osyx/hypr/startup.lua.

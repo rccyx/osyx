@@ -1,6 +1,0 @@
-nwg-look  # select GTK appearance in a Wayland session
-adwaita-icon-theme  # GTK icon and cursor assets
-hicolor-icon-theme  # application icon fallback
-librsvg2-common  # render SVG icons in GTK
-libglib2.0-bin  # edit desktop font settings with gsettings
-gsettings-desktop-schemas  # define GTK font preferences

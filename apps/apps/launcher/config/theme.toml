@@ -1,0 +1,7 @@
+[theme]
+background = "#101417"
+surface = "#363b40"
+foreground = "#f2f2f2"
+muted = "#c3c5c8"
+accent = "#d7dce0"
+border = "#9da4ab"

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# fontconfig stays, nothing draws text without it. the thyx folder belongs to thyx
+set -euo pipefail
+cd "$(dirname "$0")"
+
+fonts=/usr/share/fonts/osyx
+if [[ ! -f $fonts/.release ]]; then
+    echo "fonts not installed"
+    exit 0
+fi
+
+sudo find $fonts -mindepth 1 -maxdepth 1 ! -name thyx -exec rm -rf {} +
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y fonts-noto-color-emoji fonts-noto-core pango1.0-tools
+rm -f ~/.config/fontconfig/fonts.conf
+echo "fonts uninstalled"

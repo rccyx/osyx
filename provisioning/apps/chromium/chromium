@@ -1,0 +1,16 @@
+#!/bin/sh
+# the window takes its name from CHROME_DESKTOP, and the startup rules look for it
+export CHROME_WRAPPER=/usr/local/bin/chromium
+export CHROME_DESKTOP=chromium.desktop
+
+# one flag per line
+flags=${XDG_CONFIG_HOME:-$HOME/.config}/chrome-flags.conf
+if [ -r "$flags" ]; then
+    while read -r flag || [ -n "$flag" ]; do
+        case $flag in
+            '' | '#'*) ;;
+            *) set -- "$flag" "$@" ;;
+        esac
+    done < "$flags"
+fi
+exec /opt/chromium/chrome "$@"

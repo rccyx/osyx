@@ -1,0 +1,33 @@
+#!/bin/sh
+# VS Code 1.151.1, 2026-12-19. After that it updates with apt, from Microsoft
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' code 2>/dev/null | grep -q '^ii'; then
+    echo "vscode already installed"
+    exit 0
+fi
+
+build=https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d
+case $(dpkg --print-architecture) in
+    amd64)
+        url=$build/code_1.151.1-1797643246_amd64.deb
+        sha256=a640c30d7111d6d0bddf9e8aa3ebec9a9a541a43d2299453eb75ad77123f7d93
+        ;;
+    arm64)
+        url=$build/code_1.151.1-1797642995_arm64.deb
+        sha256=16d0eb1e2c41cb04c049dfb140017bc4123321b2408388ef57f3ef1f384945ee
+        ;;
+    *)
+        echo "VS Code only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the file as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/vscode.deb" "$url"
+echo "$sha256  $scratch/vscode.deb" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/vscode.deb"
+echo "vscode installed"

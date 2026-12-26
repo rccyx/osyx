@@ -14,10 +14,12 @@ on:
       - reopened
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # on main every run is its own group, one waiting for approval would hold up the next
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -48,14 +50,6 @@ jobs:
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-duplicate-configs.yml
 
-  submodules:
-    name: osyx / submodules
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-submodule-integrity.yml
-    secrets:
-      GH_PAT: ${{ secrets.GH_PAT }}
-
   shell:
     name: osyx / shell
     needs: changes
@@ -69,7 +63,7 @@ jobs:
     uses: ./.github/workflows/on-workflow-call-lua.yml
 
   python:
-    name: py
+    name: python
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-python.yml
@@ -82,9 +76,11 @@ jobs:
     with:
       paths: |
         system
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        internals/line_limits.py
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-system.yml
@@ -96,87 +92,139 @@ jobs:
     if: needs.system-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-system.yml
 
-  boot-changes:
-    name: boot / changes
+  apps-changes:
+    name: apps / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
-        boot
+        apps
+        brand/svg
+        internals/line_limits.py
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-apps.yml
+      ignore_docs: true
+
+  apps:
+    name: apps
+    needs: apps-changes
+    if: needs.apps-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-apps.yml
+
+  boot-changes:
+    name: boot / bootscreen / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        boot/bootscreen
         brand
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-boot.yml
       ignore_docs: true
 
   boot:
-    name: boot
+    name: boot / bootscreen
     needs: boot-changes
     if: needs.boot-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-boot.yml
 
-  syncer-changes:
-    name: packages / syncer / changes
+  installer-changes:
+    name: installer / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
-        packages/syncer
-        internals
+        apps/apps/installer
+        apps/cmake
+        apps/design
+        apps/orch
+        apps/CMakeLists.txt
+        apps/CMakePresets.json
+        apps/.clang-format
+        apps/.clang-tidy
+        boot/iso
+        brand
+        home/flavors/themes
+        internals/line_limits.py
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-installer.yml
+        .github/workflows/on-workflow-call-iso.yml
       ignore_docs: true
 
-  syncer:
-    name: packages / syncer
-    needs: [syncer-changes, python]
-    if: needs.syncer-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-syncer.yml
+  installer:
+    name: installer
+    needs: installer-changes
+    if: needs.installer-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-installer.yml
 
-  builders-changes:
-    name: builders / changes
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-changes.yml
+  # main always builds and keeps them, a release pushes those same files
+  iso:
+    name: iso
+    needs: [changes, installer-changes]
+    if: >-
+      needs.changes.outputs.changed == 'true' &&
+      (github.ref == 'refs/heads/main' || needs.installer-changes.outputs.changed == 'true')
+    uses: ./.github/workflows/on-workflow-call-iso.yml
     with:
-      paths: |
-        builders
-        internals
-      ignore_docs: true
-
-  builders:
-    name: builders
-    needs: builders-changes
-    if: needs.builders-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-builders.yml
+      keep: ${{ github.ref == 'refs/heads/main' }}
 
   provisioner-changes:
-    name: provisioning / provisioner / changes
+    name: provisioning / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
         provisioning
+        packages/blocks
+        apps
+        builders
         home
         brand
         internals
         pyproject.toml
         uv.lock
-        .github/actions/trixie
-        .github/images/trixie/Dockerfile
-        .github/scripts/trixie
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/scripts/base-distro
+        .github/scripts/builders-manifest
+        .github/scripts/opt-ins-test.sh
+        .github/scripts/block-test.sh
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-builders.yml
         .github/workflows/on-workflow-call-provisioner.yml
       ignore_docs: true
 
+  # compiling takes hours without a cache, so these two have their own jobs
+  builders:
+    name: provisioning
+    needs: provisioner-changes
+    if: needs.provisioner-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-builders.yml
+
   provisioner:
-    name: provisioning / provisioner
+    name: provisioning
     needs: provisioner-changes
     if: needs.provisioner-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-provisioner.yml
@@ -188,32 +236,53 @@ jobs:
       - changes
       - forbidden
       - duplicates
-      - submodules
       - shell
       - lua
       - python
       - system-changes
       - system
+      - apps-changes
+      - apps
       - boot-changes
       - boot
-      - syncer-changes
-      - syncer
-      - builders-changes
-      - builders
+      - installer-changes
+      - installer
+      - iso
       - provisioner-changes
+      - builders
       - provisioner
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0, 2026-08-21
         with:
           jobs: ${{ toJSON(needs) }}
           allowed-skips: >-
             ${{ needs.changes.outputs.changed == 'false' && 'system-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'apps-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.apps-changes.outputs.changed == 'false') && 'apps,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'boot-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.boot-changes.outputs.changed == 'false') && 'boot,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'installer-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.installer-changes.outputs.changed == 'false') && 'installer,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || (github.ref != 'refs/heads/main' && needs.installer-changes.outputs.changed == 'false')) && 'iso,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
-            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'provisioner,' || '' }}
-            secrets, forbidden, duplicates, submodules, shell, lua, python,
-            syncer-changes, syncer, builders-changes, builders
+            ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'builders, provisioner,' || '' }}
+            secrets, forbidden, duplicates, shell, lua, python
+
+  # green on main, then it waits for a click. a skipped job before mergeable would
+  # skip this one too, so it checks the results itself. docs alone build no ISO
+  release:
+    name: release
+    needs: [mergeable, iso]
+    if: >-
+      ${{ !cancelled() && needs.mergeable.result == 'success' &&
+      needs.iso.result == 'success' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/on-workflow-call-release.yml
+    with:
+      name: ${{ needs.iso.outputs.name }}

@@ -85,7 +85,7 @@ def destroy(target: str) -> None:
 
 def _elevate(argv: list[str]) -> None:
     run(
-        ["/usr/bin/python3", "-B", "-m", "builders.install", *argv],
+        [sys.executable, "-B", "-m", "builders.install", *argv],
         Options(cwd=ROOT, root=True),
     )
 

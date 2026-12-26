@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if cmp -s mise.toml ~/.config/mise/conf.d/osyx-lsd.toml && [[ -e ~/.config/lsd ]]; then
+    echo "lsd already installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise install lsd
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-lsd.toml
+cp -r --update=none home/. ~
+echo "lsd installed"

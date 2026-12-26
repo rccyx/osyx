@@ -1,0 +1,11 @@
+#!/usr/bin/zsh -f
+set -eo pipefail
+source "${0:A:h:h}/lib/osyx/clipboard.zsh"
+(( $# )) || { print -u2 'usage: ccmd command [args...]'; exit 2; }
+
+# one argument is a whole shell line, so it gets aliases and functions. several run as they are
+if (( $# == 1 )); then
+  zsh -ic "$1" | copy_clipboard
+else
+  zsh -ic "${(q)1}"' "$@"' ccmd "${@:2}" | copy_clipboard
+fi

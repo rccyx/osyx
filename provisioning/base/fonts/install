@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# our fonts release, 2026-12-18
+set -euo pipefail
+cd "$(dirname "$0")"
+
+sha256=1fcef181fca9caf7ce04673699c093ee359426e18e3e87f151a6b047aeae0c52
+fonts=/usr/share/fonts/osyx
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if [[ $(cat $fonts/.release 2>/dev/null) == "$sha256" ]]; then
+    echo "fonts already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends "${packages[@]}"
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --silent --show-error --location --retry 5 --output "$scratch/fonts.zip" \
+    https://github.com/rccyx/osyx/releases/download/fonts/fonts.zip
+echo "$sha256  $scratch/fonts.zip" | sha256sum --check --quiet
+unzip -q "$scratch/fonts.zip" -d "$scratch/fonts"
+sudo mkdir -p $fonts
+(cd "$scratch/fonts" && find . -type f -iname '*.[to]t[fc]' -print0 | sudo xargs -0 cp --parents -t $fonts)
+cp -r --update=none home/. ~
+sudo fc-cache -f
+echo "$sha256" | sudo tee $fonts/.release >/dev/null
+echo "fonts installed"

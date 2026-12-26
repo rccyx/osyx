@@ -1,0 +1,54 @@
+name: installer
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: build / clang-tidy / cppcheck / install steps / ctest / ASan / UBSan (C++23, clang-21)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      APP: apps/apps/installer
+    # the container doesn't see CI on its own, with it a build takes every core
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: apps brand home/flavors/themes internals/line_limits.py provisioning/debian-date
+          clang-21: true
+
+      - name: prepare machine
+        run: .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
+
+      - name: just setup
+        run: .github/scripts/base-distro "$APP" env CI=true just setup
+
+      - name: clang-format / qmlformat
+        run: .github/scripts/base-distro "$APP" just format-check
+
+      # cppcheck, clang-tidy, qmllint and the line limit, then it loads every install step
+      - name: just lint
+        if: ${{ !cancelled() }}
+        run: .github/scripts/base-distro "$APP" env CI=true just lint
+
+      - name: CTest / ASan / UBSan
+        if: ${{ !cancelled() }}
+        run: |
+          .github/scripts/base-distro "$APP" env CI=true just test
+          .github/scripts/base-distro "$APP" env CI=true just sanitizers
+
+      - name: just build
+        if: ${{ !cancelled() }}
+        run: .github/scripts/base-distro "$APP" env CI=true just build

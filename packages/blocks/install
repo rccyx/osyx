@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+command=$HOME/.local/bin/blocks
+if cmp -s blocks "$command"; then
+    echo "blocks already installed"
+    exit 0
+fi
+
+# a copy, so it still works if someone deletes this repo
+install -Dm755 blocks "$command"
+echo "blocks installed"

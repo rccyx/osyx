@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+debian=20261220T000000Z
+command=$HOME/.local/bin/extract
+packages=(
+    unzip
+    xz-utils
+    zstd
+    bzip2
+    7zip
+    libarchive-tools # bsdtar, it opens .rar
+    fzf # picks when several files match
+)
+
+has_packages() {
+    local package
+    for package in "${packages[@]}"; do
+        [[ $(dpkg-query -W -f '${db:Status-Abbrev}' "$package" 2>/dev/null) == ii* ]] || return 1
+    done
+}
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o "APT::Snapshot=$debian" \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false \
+        -o APT::Update::Error-Mode=any "$@"
+}
+
+if has_packages && cmp -s extract "$command"; then
+    echo "extract already installed"
+    exit 0
+fi
+
+if ! has_packages; then
+    apt update
+    apt install --no-install-recommends "${packages[@]}"
+fi
+install -Dm755 extract "$command"
+echo "extract installed"

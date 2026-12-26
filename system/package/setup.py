@@ -55,6 +55,7 @@ REQUIREMENTS: dict[str, Needs] = {
         tools={"/usr/libexec/upowerd": "upower"},  # reports battery state
         libraries=SD_BUS,
     ),
+    "disk": Needs(libraries=SD_BUS),
     "efficiency": Needs(
         tools={
             "powerprofilesctl": "power-profiles-daemon",  # the profile it switches
@@ -90,14 +91,6 @@ DEV = Needs(
     }
 )
 
-# lints package/ itself, which only the whole workspace checks
-PYTHON = Needs(
-    tools={
-        "mypy": "mypy",  # strict type checks
-        "ruff": "ruff",  # formatting and lints
-    }
-)
-
 
 def required(scope: str, dev: bool) -> Needs:
     tools = dict(SHARED.tools)
@@ -109,8 +102,6 @@ def required(scope: str, dev: bool) -> Needs:
             tools |= SERVICE.tools
     if dev:
         tools |= DEV.tools
-        if scope == "all":
-            tools |= PYTHON.tools
         # CI sets the compiler under test, gcc or clang-21
         if compiler := os.environ.get("CC"):
             tools[compiler] = compiler

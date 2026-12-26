@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# settings, aliases and commands, essentials brings Git itself. your own ~/.gitconfig wins over these
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ -e ~/.config/git/config ]]; then
+    echo "git already installed"
+    exit 0
+fi
+
+cp -r --update=none home/. ~
+echo "git installed"

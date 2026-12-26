@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+
+# signs the newest kernel into the one boot file the menu starts. the kernel
+# before it stays as osyx-old.efi
+menu=/boot/efi/EFI/bootscreen
+built=/etc/osyx/boot/kernel
+
+kernel="$(linux-version list | linux-version sort | tail -n 1)"
+read -r mapper device < <(awk '!/^#/ && NF { print $1, $2; exit }' /etc/crypttab)
+options="rd.luks.name=${device#UUID=}=$mapper rd.luks.options=tpm2-device=auto,discard"
+options+=" root=/dev/mapper/$mapper ro quiet splash vt.global_cursor_default=0"
+# a root shell in early boot could ask the TPM for the key
+options+=" rd.shell=0 rd.emergency=halt"
+
+# dracut's own kernel hook has just made this one
+[[ "${1:-}" == hook ]] || dracut --quiet --force "/boot/initrd.img-$kernel" "$kernel"
+ukify build --config=/etc/osyx/boot/uki.conf --linux="/boot/vmlinuz-$kernel" \
+    --initrd="/boot/initrd.img-$kernel" --uname="$kernel" \
+    --cmdline="$options" --output="$menu/osyx-new.efi"
+sync
+if [[ -f "$menu/osyx.efi" && "$(cat "$built")" != "$kernel" ]]; then
+    mv -f "$menu/osyx.efi" "$menu/osyx-old.efi"
+fi
+mv -f "$menu/osyx-new.efi" "$menu/osyx.efi"
+printf '%s\n' "$kernel" > "$built"
+sync

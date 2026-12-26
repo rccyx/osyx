@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# its own uninstaller deletes the recordings and models too
+set -euo pipefail
+
+if [[ ! -x $HOME/.local/bin/asryx ]]; then
+    echo "asryx not installed"
+    exit 0
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+git clone --quiet --depth 1 --branch main https://github.com/rccyx/asryx "$scratch/asryx"
+"$scratch/asryx/package/uninstall"
+rm -f "$HOME/.local/state/osyx/blocks/asryx"
+echo "asryx uninstalled"

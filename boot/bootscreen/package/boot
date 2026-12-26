@@ -27,7 +27,7 @@ source "$root/package/efi"
 source "$root/package/checkpoint"
 
 _owner() {
-    [[ "$EUID" == 0 && "${SUDO_UID:-0}" =~ ^[1-9][0-9]*$ ]] || _fail "run package commands as your OSYX user"
+    [[ "$EUID" == 0 && "${SUDO_UID:-0}" =~ ^[1-9][0-9]*$ ]] || _fail "run package commands as your user"
     [[ "$(id -u "$SUDO_USER")" == "$SUDO_UID" ]] || _fail "unexpected installation user"
 }
 
@@ -37,8 +37,15 @@ _installed_partition() {
 }
 
 _write_menu() {
-    local options
-    options="$(tr ' ' '\n' < /proc/cmdline | grep -v -e '^BOOT_IMAGE=' -e '^initrd=' -e '^$' | paste -sd ' ')"
+    local options device
+    device="$(awk '$1 !~ /^#/ && $2 == "/" { print $1; exit }' /etc/fstab)"
+    [[ -n "$device" ]] || _fail "no root filesystem in /etc/fstab"
+    options="$(
+        GRUB_CMDLINE_LINUX='' GRUB_CMDLINE_LINUX_DEFAULT=''
+        # shellcheck source=/dev/null
+        . /etc/default/grub
+        printf 'root=%s ro %s %s' "$device" "$GRUB_CMDLINE_LINUX" "$GRUB_CMDLINE_LINUX_DEFAULT" | tr -s ' ' | sed 's/ $//'
+    )"
     [[ " $options " == *" quiet "* ]] || options+=" quiet"
     [[ " $options " == *" splash "* ]] || options+=" splash"
     [[ " $options " == *" vt.global_cursor_default="* ]] || options+=" vt.global_cursor_default=0"
@@ -47,7 +54,7 @@ _write_menu() {
 }
 
 _hold_order() {
-    # A GRUB upgrade runs grub-install, which would move Debian back in front.
+    # a GRUB upgrade runs grub-install, which would move Debian back in front
     debconf-show "$grub_package" 2>/dev/null | sed -n "s|^[* ] $nvram: ||p" > "$state/update-nvram"
     printf '%s %s boolean false\n' "$grub_package" "$nvram" | debconf-set-selections
 }
@@ -77,7 +84,7 @@ _select_theme() {
     local input=/dev/null temporary
     [[ ! -f "$plymouth" ]] || input="$plymouth"
     temporary="$(mktemp "${plymouth}.bootscreen-XXXXXX")"
-    # Keep the existing default.plymouth symlink and every unrelated setting.
+    # keep the default.plymouth symlink and every other setting
     if ! awk '
         /^[[:space:]]*\[/ {
             daemon = ($0 ~ /^[[:space:]]*\[Daemon\][[:space:]]*$/)
@@ -181,14 +188,13 @@ _install() {
     local stage="$1"
     _preflight
     [[ -f "$stage/refind_$efi_arch.efi" ]] || _fail "missing rEFInd for $efi_arch"
-    # No boot files are changed until the checkpoint is complete.
+    # no boot file changes until the checkpoint is complete
     _prepare
     trap _rollback EXIT
-    mkdir -p "$menu/icons" "$splash" "$share/assets/icons" "$share/themes" "${initramfs_hook%/*}" "${kernel_hook%/*}"
+    mkdir -p "$menu/icons" "$splash" "$share/assets/icons" "${initramfs_hook%/*}" "${kernel_hook%/*}"
     install -m 0755 "$root/build/release/bootscreen" "$binary"
     install -m 0644 "$root/assets/icons/"*.png "$share/assets/icons/"
     install -m 0644 "$logo" "$share/assets/icons/osyx.png"
-    cp -r "$root/themes/preview" "$share/themes/"
     cp "$stage/refind_$efi_arch.efi" "$menu/"
     install -m 0755 "$root/package/kernel" "$initramfs_hook"
     install -m 0755 "$root/package/kernel" "$kernel_hook"
@@ -201,8 +207,13 @@ _install() {
     install -m 0644 "$root/systemd/bootscreen-sync.socket" "$socket"
     sed -i "/^SocketMode=/a SocketUser=$SUDO_UID" "$socket"
     install -m 0644 "$root/systemd/bootscreen-sync@.service" "$service"
-    systemctl daemon-reload
-    systemctl enable --now bootscreen-sync.socket
+    # the os installer runs this in a chroot, where nothing can start yet
+    if [[ -d /run/systemd/system ]]; then
+        systemctl daemon-reload
+        systemctl enable --now bootscreen-sync.socket
+    else
+        systemctl enable bootscreen-sync.socket
+    fi
     _hold_order
     _efi_register
     touch "$state/installed"

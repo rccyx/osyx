@@ -9,31 +9,39 @@ static void reason_(const struct status* status, char* text, size_t size)
     case STATUS_OK:
       snprintf(text, size, "ok");
       return;
+
     case STATUS_SYSTEM:
       snprintf(text, size, "%s", strerror(status->errnum));
       return;
+
     case STATUS_EXITED:
       snprintf(text, size, "exited with %d", status->errnum);
       return;
+
     case STATUS_KILLED:
       snprintf(text, size, "killed by signal %d", status->errnum);
       return;
+
     case STATUS_USAGE:
-      snprintf(text, size,
-               "usage: bootscreen preview | sync | render DIRECTORY");
+      snprintf(text, size, "usage: bootscreen sync | render DIRECTORY");
       return;
+
     case STATUS_THEME:
       snprintf(text, size, "missing or invalid value");
       return;
+
     case STATUS_FONT:
       snprintf(text, size, "font isn't installed");
       return;
+
     case STATUS_PNG:
       snprintf(text, size, "not the expected PNG");
       return;
+
     case STATUS_TRANSFER:
       snprintf(text, size, "check journalctl -u 'bootscreen-sync@*'");
       return;
+
     case STATUS_DENIED:
       snprintf(text, size, "permission denied");
       return;

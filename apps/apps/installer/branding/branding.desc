@@ -1,0 +1,36 @@
+---
+componentName: osyx
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: fullscreen
+windowPlacement: center
+sidebar: none
+navigation: none
+
+strings:
+  productName: OSyx
+  shortProductName: OSyx
+  version: "@version@"
+  shortVersion: "@version@"
+  versionedName: "OSyx @version@"
+  shortVersionedName: "OSyx @version@"
+  bootloaderEntryName: debian
+  productUrl: https://github.com/rccyx/osyx
+  supportUrl: https://github.com/rccyx/osyx/issues
+  knownIssuesUrl: https://github.com/rccyx/osyx/issues
+  releaseNotesUrl: https://github.com/rccyx/osyx/releases
+
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "logo.png"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+  SidebarBackground: "#141310"
+  SidebarText: "#fff0f2"
+  SidebarTextCurrent: "#141310"
+  SidebarBackgroundCurrent: "#ffb9bd"

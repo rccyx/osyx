@@ -1,0 +1,52 @@
+classic: false
+
+blocks:
+  - permission
+  - user
+  - group
+  - size
+  - date
+  - name
+
+color:
+  when: auto
+  theme: default
+
+date: date
+
+dereference: false
+
+icons:
+  when: auto
+  theme: fancy
+  separator: "  "
+
+indicators: false
+
+layout: grid
+
+recursion:
+  enabled: false
+
+size: default
+
+sorting:
+  column: name
+  reverse: false
+  dir-grouping: none
+
+no-symlink: false
+
+total-size: true
+
+hyperlink: never
+
+symlink-arrow: ⇒
+
+header: false
+
+literal: false
+
+truncate-owner:
+  after:
+  marker: ""

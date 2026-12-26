@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+
+# the zz in the name runs it after dracut's hook
+exec /usr/local/sbin/osyx-boot hook

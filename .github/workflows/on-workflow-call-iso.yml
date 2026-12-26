@@ -1,0 +1,79 @@
+name: iso
+
+on:
+  workflow_call:
+    inputs:
+      keep:
+        description: keep the ISOs, so a release pushes these and builds nothing
+        type: boolean
+        default: false
+    outputs:
+      name:
+        description: the full name, like OSyx Melville 2026.12.26
+        value: ${{ jobs.name.outputs.name }}
+
+permissions:
+  contents: read
+
+jobs:
+  # the name and date the checks below show
+  name:
+    name: name
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.name.outputs.name }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: name
+        id: name
+        run: |
+          set -euo pipefail
+          name="OSyx $(<brand/CODENAME) $(brand/version)"
+          echo "name=$name" >>"$GITHUB_OUTPUT"
+
+  build:
+    name: build ${{ needs.name.outputs.name }} (${{ matrix.machine }})
+    needs: name
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            machine: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            machine: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0, 2026-04-05
+
+      - name: just iso
+        working-directory: boot/iso
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: just iso "$ARCH"
+
+      - name: keep
+        if: inputs.keep
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, 2026-10-07
+        with:
+          name: iso-${{ matrix.arch }}
+          path: boot/iso/out/osyx-${{ matrix.arch }}.iso*
+          if-no-files-found: error
+          # an ISO is already compressed
+          compression-level: 0
+          # a release can wait this long for its approval
+          retention-days: 30

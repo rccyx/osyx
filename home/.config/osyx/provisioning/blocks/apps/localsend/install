@@ -1,0 +1,35 @@
+#!/bin/sh
+# LocalSend 1.19.1, 2026-12-12
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' localsend 2>/dev/null | grep -q '^ii'; then
+    echo "localsend already installed"
+    exit 0
+fi
+
+release=https://github.com/localsend/localsend/releases/download/v1.19.1
+case $(dpkg --print-architecture) in
+    amd64)
+        url=$release/LocalSend-1.19.1-linux-x86-64.deb
+        sha256=18b5973b332144b75470f1a28d51321da33ba698e286211226fe5278a0181ef8
+        ;;
+    arm64)
+        url=$release/LocalSend-1.19.1-linux-arm-64.deb
+        sha256=de0d03fa5d00d2769009cb9f5457e25bb5268b4ba721cb55327ba965184d6095
+        ;;
+    *)
+        echo "LocalSend only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the file as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/localsend.deb" "$url"
+echo "$sha256  $scratch/localsend.deb" | sha256sum --check --quiet
+# the tray icon and the graphics libraries its own package doesn't ask for
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/localsend.deb" \
+    libayatana-appindicator3-1 libayatana-ido3-0.4-0 libegl1 libgles2 xdg-user-dirs
+echo "localsend installed"

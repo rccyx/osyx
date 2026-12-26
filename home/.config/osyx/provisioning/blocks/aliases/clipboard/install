@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ -e ~/.local/bin/ccmd ]; then
+    echo "clipboard already installed"
+    exit 0
+fi
+
+mkdir -p ~/.local/bin
+cp bin/* ~/.local/bin
+mkdir -p ~/.local/lib
+cp -r lib/osyx ~/.local/lib
+echo "clipboard installed"

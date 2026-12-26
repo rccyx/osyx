@@ -1,4 +1,0 @@
-[tools]
-yazi = "26.5.6" # terminal file manager used by files
-lsd = "1.1.5" # directory listings
-dua = "2.31.0" # disk usage analysis

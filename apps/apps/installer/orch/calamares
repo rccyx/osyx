@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ORCH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+DEPS=${XDG_DATA_HOME:-$HOME/.local/share}/osyx/installer/deps
+SOURCE=$DEPS/calamares/source
+
+if [[ $# != 2 ]]; then
+  printf 'usage: ./orch/calamares BUILD PREFIX\n' >&2
+  exit 1
+fi
+build=$1
+prefix=$2
+rpath=()
+[[ $prefix == /usr ]] || rpath=(-DCMAKE_INSTALL_RPATH="$prefix/lib")
+stamp="$(git -C "$SOURCE" rev-parse HEAD) $(cat "$ORCH/calamares" \
+  "$ORCH/calamares.patch" | sha256sum | cut -d' ' -f1)"
+
+if [[ $(cat "$build/.osyx" 2>/dev/null) != "$stamp" ]]; then
+  git -C "$SOURCE" apply "$ORCH/calamares.patch"
+  trap 'git -C "$SOURCE" checkout -q -- .' EXIT
+  cmake -S "$SOURCE" -B "$build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" "${rpath[@]}" \
+    -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+    -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+    -DWITH_QT6=ON -DWITH_PYTHON=ON -DBUILD_TESTING=OFF \
+    -DBUILD_SCHEMA_TESTING=OFF -DBUILD_CRASH_REPORTING=OFF \
+    -DINSTALL_POLKIT=OFF
+  cmake --build "$build"
+  printf '%s\n' "$stamp" >"$build/.osyx"
+fi
+cmake --install "$build"

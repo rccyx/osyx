@@ -13,4 +13,9 @@ trap 'rm -rf -- "$stage"' EXIT
 
 "$root/build/release/bootscreen" render "$stage"
 "$root/package/refind" "$stage"
-sudo systemd-inhibit --what=shutdown:sleep --mode=block --who=bootscreen --why="Installing boot themes" "$root/package/boot" install "$stage"
+hold=()
+# the os installer runs this in a chroot, where no logind can hold a shutdown
+if [[ -d /run/systemd/system ]]; then
+    hold=(systemd-inhibit --what=shutdown:sleep --mode=block --who=bootscreen --why="Installing boot themes")
+fi
+sudo "${hold[@]}" "$root/package/boot" install "$stage"

@@ -1,0 +1,17 @@
+{
+  "window.titleBarStyle": "native",
+  "window.customTitleBarVisibility": "never",
+  "window.menuBarVisibility": "hidden",
+  "window.commandCenter": false,
+  "window.controlsStyle": "hidden",
+  "workbench.activityBar.location": "hidden",
+  "workbench.layoutControl.enabled": false,
+  "workbench.navigationControl.enabled": false,
+  "workbench.statusBar.visible": false,
+
+  "chat.commandCenter.enabled": false,
+  "editor.minimap.enabled": false,
+
+  "explorer.confirmDelete": false,
+  "explorer.confirmDragAndDrop": false
+}

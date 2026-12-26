@@ -6,9 +6,10 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "mypy==2.4.1",   # static typing
-    "pylint==4.1.4", # module size and circular imports
-    "ruff==0.17.6",  # linting and formatting
+    "mypy==2.4.1",
+    "pylint==4.1.4",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
 ]
 
 [tool.uv]
@@ -22,8 +23,6 @@ members = [
     "builders",
     "home/flavors",
     "internals/*",
-    "packages/syncer",
-    "provisioning",
 ]
 
 [tool.mypy]
@@ -37,10 +36,10 @@ disallow_any_unimported = true
 warn_unreachable = true
 
 enable_error_code = [
-    "ignore-without-code", # require specific error codes in type ignores
-    "redundant-expr",       # reject unnecessary expressions
-    "exhaustive-match",     # enforce exhaustive pattern matching
-    "possibly-undefined",  # detect potentially uninitialized variables
+    "ignore-without-code",
+    "redundant-expr",
+    "exhaustive-match",
+    "possibly-undefined",
 ]
 
 [tool.ruff]
@@ -49,7 +48,7 @@ line-length = 88
 indent-width = 4
 
 [tool.ruff.lint]
-ignore = ["UP045"] # Keep typing.Optional[T] (skimming reasons).
+ignore = ["UP045"] # keep typing.Optional[T], it's faster to skim
 select = [
     "E4",      # import conventions
     "E7",      # statement conventions
@@ -80,6 +79,9 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "lf"
+
+[tool.pytest.ini_options]
+addopts = ["-p", "no:cacheprovider", "--strict-markers", "--strict-config"]
 
 [tool.pylint.main]
 disable = ["all"]

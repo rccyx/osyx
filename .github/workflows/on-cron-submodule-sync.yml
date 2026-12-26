@@ -19,7 +19,7 @@ jobs:
     steps:
       # keeps its credentials, this job pushes the updated references back
       - name: Checkout repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           token: ${{ secrets.GH_PAT }}
           submodules: true

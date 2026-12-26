@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# the packages stay, dpkg itself needs some of them
+set -euo pipefail
+
+command=$HOME/.local/bin/extract
+if [[ ! -e $command ]]; then
+    echo "extract not installed"
+    exit 0
+fi
+
+rm "$command"
+echo "extract uninstalled"

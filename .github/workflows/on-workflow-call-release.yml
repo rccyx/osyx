@@ -1,0 +1,64 @@
+name: release
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: the full name, like OSyx Melville 2026.12.26
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # the production environment holds who can approve
+  approve:
+    name: "@${{ github.repository_owner }} approve (production)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    # a newer merge replaces the one still waiting
+    concurrency:
+      group: release-approve
+      cancel-in-progress: true
+    steps:
+      - name: approved
+        run: echo "releasing $GITHUB_SHA"
+
+  push:
+    name: push ${{ inputs.name }}
+    needs: approve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: release-push
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      # the ones this same run built
+      - name: get the ISOs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, 2026-10-07
+        with:
+          pattern: iso-*
+          merge-multiple: true
+          path: out
+
+      - name: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2, 2026-08-06
+        with:
+          subject-path: out/*.iso
+
+      - name: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/release out/*

@@ -1,0 +1,30 @@
+#!/usr/bin/zsh -f
+set -eo pipefail
+source "${0:A:h:h}/lib/osyx/clipboard.zsh"
+
+lines=${1:-700}
+[[ $lines == <1-10000> ]] || { print -u2 'usage: cop [1..10000]'; exit 2; }
+if [[ -z ${WAYLAND_DISPLAY:-} && $TERM == *kitty* && -z ${CLIP_BACKEND:-} ]] && (( $+commands[kitty] )); then
+  CLIP_BACKEND=kitty
+fi
+
+# capture first, so a failed read leaves the clipboard alone
+if [[ -n ${TMUX:-} ]]; then
+  target=()
+  if [[ -n ${TMUX_PANE:-} ]]; then
+    target=(-t "$TMUX_PANE")
+  fi
+  text=$(tmux capture-pane "${target[@]}" -p -S "-$lines")
+  label='tmux scrollback'
+elif [[ -n ${KITTY_WINDOW_ID:-} ]] && (( $+commands[kitty] )); then
+  text=$(kitty @ get-text --match "id:$KITTY_WINDOW_ID" --extent all | tail -n "$lines")
+  label='kitty scrollback'
+else
+  history_file=${HISTFILE:-$HOME/.zsh_history}
+  [[ -r $history_file ]] || { print -u2 'no scrollback or command history available'; exit 1; }
+  text=$(tail -n "$lines" -- "$history_file" | sed 's/^: [0-9]*:[0-9]*;//')
+  label='zsh history, terminal scrollback unavailable'
+fi
+[[ -n $text ]] || { print -u2 'cop: nothing to copy'; exit 1; }
+print -r -- "$text" | copy_clipboard
+print "copied $label"
