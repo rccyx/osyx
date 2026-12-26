@@ -126,6 +126,7 @@ jobs:
       paths: |
         boot/bootscreen
         brand
+        provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro

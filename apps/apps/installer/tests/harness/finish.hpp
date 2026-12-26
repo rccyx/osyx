@@ -25,7 +25,9 @@ template <class T> T finish(ryx::task<T> task)
   while (!result && !deadline.hasExpired()) {
     QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
   }
-  check(result.has_value());
+  if (!result) {
+    fail();
+  }
   return std::move(*result);
 }
 

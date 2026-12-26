@@ -2,7 +2,6 @@
 #define OSYX_WORK_HPP
 
 #include <coroutine>
-#include <exception>
 #include <ryx/ryx.hpp>
 #include <utility>
 
@@ -10,66 +9,28 @@ namespace osyx {
 
 class Work
 {
-public:
-  struct promise_type
-  {
-    [[nodiscard]] Work get_return_object() noexcept
-    {
-      return Work(std::coroutine_handle<promise_type>::from_promise(*this));
-    }
-
-    [[nodiscard]] static std::suspend_never initial_suspend() noexcept
-    {
-      return {};
-    }
-
-    [[nodiscard]] static std::suspend_always final_suspend() noexcept
-    {
-      return {};
-    }
-
-    static void return_void() noexcept {}
-
-    [[noreturn]] static void unhandled_exception() noexcept
-    {
-      std::terminate();
-    }
-  };
-
 private:
-  std::coroutine_handle<promise_type> _frame;
+  using Running = decltype(std::declval<ryx::task<void>>().operator co_await());
 
-  explicit Work(std::coroutine_handle<promise_type> frame) noexcept
-      : _frame(frame)
+  Running _running;
+
+  explicit Work(ryx::task<void> task)
+      : _running(std::move(task).operator co_await())
   {
+    _running.await_suspend(std::noop_coroutine()).resume();
   }
 
 public:
-  Work() noexcept = default;
+  Work() = default;
   Work(const Work&) = delete;
   Work& operator=(const Work&) = delete;
-
-  Work(Work&& other) noexcept
-      : _frame(std::exchange(other._frame, {}))
-  {
-  }
-
-  Work& operator=(Work&& other) noexcept
-  {
-    std::swap(_frame, other._frame);
-    return *this;
-  }
-
-  ~Work()
-  {
-    if (_frame) {
-      _frame.destroy();
-    }
-  }
+  Work(Work&&) = delete;
+  Work& operator=(Work&&) noexcept = default;
+  ~Work() = default;
 
   [[nodiscard]] static Work start(ryx::task<void> task)
   {
-    co_await std::move(task);
+    return Work(std::move(task));
   }
 };
 

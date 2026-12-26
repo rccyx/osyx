@@ -16,7 +16,7 @@ add_subdirectory(src/stage)
 add_subdirectory(src/wifi)
 
 if(BUILD_TESTS)
-  add_tests(installer EXCEPTIONS
+  add_tests(installer
     LIBRARIES installer_network installer_placement installer_process installer_retry)
 endif()
 

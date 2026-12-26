@@ -16,7 +16,7 @@ namespace osyx::network {
 
 namespace {
 
-class Running
+class Running : private std::suspend_always
 {
 private:
   QStringList _arguments;
@@ -45,10 +45,7 @@ public:
     process->kill();
   }
 
-  [[nodiscard]] static bool await_ready() noexcept
-  {
-    return false;
-  }
+  using std::suspend_always::await_ready;
 
   void await_suspend(std::coroutine_handle<> waiting)
   {
@@ -67,12 +64,12 @@ public:
 
   [[nodiscard]] std::expected<QString, process::ExitError> await_resume()
   {
-    const QString output = QString::fromUtf8(_process->readAll()).trimmed();
+    QString output = QString::fromUtf8(_process->readAll()).trimmed();
     return process::outcome(*_process)
-        .transform([&output] { return output; })
+        .transform([&output] { return std::move(output); })
         .transform_error([&output](process::ExitError error) {
           if (error.fault == process::Fault::refused) {
-            error.reason = output;
+            error.reason = std::move(output);
           }
           return error;
         });

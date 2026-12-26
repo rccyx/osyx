@@ -1,6 +1,7 @@
 #include "wifi.hpp"
 
 #include "network/network.hpp"
+#include "process/process.hpp"
 #include "utils/Logger.h"
 #include "work.hpp"
 
@@ -9,6 +10,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <expected>
 #include <ryx/ryx.hpp>
 #include <string_view>
 #include <utility>
@@ -17,6 +19,18 @@ namespace osyx {
 
 using network::Rescan;
 using network::Security;
+
+namespace {
+
+void log_leftover(const std::expected<void, process::ExitError>& forgotten)
+{
+  if (!forgotten) {
+    cWarning() << "wifi: cannot remove the saved network:"
+               << forgotten.error().reason;
+  }
+}
+
+}
 
 Wifi::Wifi(QObject* parent)
     : QObject(parent)
@@ -177,10 +191,7 @@ ryx::task<void> Wifi::_abandon()
 ryx::task<void> Wifi::_forget()
 {
   const auto forgotten = co_await network::forget(_ssid);
-  if (!forgotten) {
-    cWarning() << "wifi: cannot remove the saved network:"
-               << forgotten.error().reason;
-  }
+  log_leftover(forgotten);
 }
 
 void Wifi::_set_joining(bool joining)

@@ -1,10 +1,11 @@
+import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .build import ROOT, build
 
-JOBS = 2
+JOBS = (os.cpu_count() or 2) if os.environ.get("CI") else 2
 
 
 def lint(app: str) -> None:
@@ -24,11 +25,12 @@ def lint(app: str) -> None:
             "--library=posix",
             f"--project={directory / 'compile_commands.json'}",
             f"--file-filter={source}/src/*.cpp",
+            *(f"--library={config}" for config in source.glob("cppcheck.cfg")),
         ],
     ]
     if qml := sorted(source.rglob("ui/**/*.qml")):
         design = sorted((ROOT / "design").rglob("*.qml"))
-        imports = ["-I", source / "ui", "-I", ROOT]
+        imports: list[str | Path] = ["-I", source / "ui", "-I", ROOT]
         commands.append(["/usr/lib/qt6/bin/qmllint", *imports, *qml, *design])
     commands += [
         ["clang-tidy", "--quiet", "-p", directory, path]

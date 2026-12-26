@@ -72,7 +72,7 @@ jobs:
       - name: clang-format / clang-tidy / Cppcheck / QML / line limit
         run: |
           .github/scripts/base-distro "$APP" just format-check
-          .github/scripts/base-distro "$APP" just lint
+          .github/scripts/base-distro "$APP" env CI=true just lint
 
       - name: CTest / ASan / UBSan
         run: |

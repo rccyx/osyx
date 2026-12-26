@@ -60,11 +60,7 @@ endfunction()
 
 # add_tests(clock LIBRARIES clock_core) builds a test from every .cpp in tests/
 function(add_tests name)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "EXCEPTIONS" "" "LIBRARIES")
-  set(options "")
-  if(arg_EXCEPTIONS)
-    set(options EXCEPTIONS)
-  endif()
+  cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "LIBRARIES")
 
   set(tests "${CMAKE_CURRENT_SOURCE_DIR}/tests")
   file(GLOB_RECURSE suites CONFIGURE_DEPENDS RELATIVE "${tests}" "${tests}/*.cpp")
@@ -75,7 +71,7 @@ function(add_tests name)
     add_executable(${target} "${tests}/${suite}")
     target_include_directories(${target} PRIVATE "${tests}")
     target_link_libraries(${target} PRIVATE ${arg_LIBRARIES})
-    configure_target(${target} ${options})
+    configure_target(${target})
     add_test(NAME ${target} COMMAND ${target})
     # a test that hangs fails, it doesn't hold up CI for hours
     set_tests_properties(${target} PROPERTIES TIMEOUT 60)

@@ -67,6 +67,13 @@ jobs:
             exit 0
           fi
 
+          # only main gets pushes, and it runs every part, so a wrong rule can't reach
+          # a release. the first check has no paths, that one still skips docs
+          if [[ "$EVENT_NAME" == push && -n "$PATHS" ]]; then
+            echo 'changed=true' >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           # comparing with the last push would forget what an earlier push broke
           base="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
             -f branch="$BRANCH" -f status=success -F per_page=1 \

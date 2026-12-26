@@ -43,7 +43,8 @@ end)
 -- only fires at login, a reload doesn't reopen everything
 hl.on("hyprland.start", function()
     start_on(1, "launcher")
-    for _, command in ipairs({ "plate", "clock", "tmux" }) do
+    -- a terminal for each, the last one stays empty
+    for _, command in ipairs({ "plate", "clock", "tmux", "" }) do
         start_on(2, variables.term .. " " .. command)
     end
     for _, app in ipairs(placed) do

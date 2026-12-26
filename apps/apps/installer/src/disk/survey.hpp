@@ -12,9 +12,9 @@ namespace osyx {
 
 struct Survey
 {
-  Device* device;
+  Device* device = nullptr;
   OsproberEntryList entries;
-  qint64 required;
+  qint64 required = 0;
 };
 
 [[nodiscard]] Disk survey(const Survey& input);

@@ -19,6 +19,8 @@ private:
   bool _online = false;
   bool _watching = false;
 
+  void _follow(uint state);
+
 public:
   explicit Monitor(QObject* parent = nullptr);
 
@@ -30,9 +32,6 @@ signals:
 
 private slots:
   void _properties(const QString& interface, const QVariantMap& properties);
-
-private:
-  void _follow(uint state);
 };
 
 }

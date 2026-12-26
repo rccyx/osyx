@@ -5,7 +5,7 @@ alias l := lint
 # 2026-12-18
 debian-amd64 := "debian:13@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f"
 debian-arm64 := "debian:13@sha256:419b787bd9e8f8f0228a16dfcac9bf92cdeb73516777577dd78d8d2525af146c"
-jobs := `echo $(( ($(nproc) + 1) / 2 ))`
+jobs := if env("CI", "") == "" { `echo $(( ($(nproc) + 1) / 2 ))` } else { `nproc` }
 host := if arch() == "aarch64" { "arm64" } else { "amd64" }
 apps := "../../apps"
 

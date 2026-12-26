@@ -16,6 +16,7 @@ jobs:
         shell: bash
     env:
       APP: apps/apps/installer
+    # the container doesn't see CI on its own, with it a build takes every core
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
@@ -32,7 +33,7 @@ jobs:
         run: .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
 
       - name: just setup
-        run: .github/scripts/base-distro "$APP" just setup
+        run: .github/scripts/base-distro "$APP" env CI=true just setup
 
       - name: clang-format / qmlformat
         run: .github/scripts/base-distro "$APP" just format-check
@@ -40,14 +41,14 @@ jobs:
       # cppcheck, clang-tidy, qmllint and the line limit, then it loads every install step
       - name: just lint
         if: ${{ !cancelled() }}
-        run: .github/scripts/base-distro "$APP" just lint
+        run: .github/scripts/base-distro "$APP" env CI=true just lint
 
       - name: CTest / ASan / UBSan
         if: ${{ !cancelled() }}
         run: |
-          .github/scripts/base-distro "$APP" just test
-          .github/scripts/base-distro "$APP" just sanitizers
+          .github/scripts/base-distro "$APP" env CI=true just test
+          .github/scripts/base-distro "$APP" env CI=true just sanitizers
 
       - name: just build
         if: ${{ !cancelled() }}
-        run: .github/scripts/base-distro "$APP" just build
+        run: .github/scripts/base-distro "$APP" env CI=true just build

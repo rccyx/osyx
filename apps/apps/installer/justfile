@@ -4,7 +4,7 @@ export PYTHONPATH := "../.."
 export CC := "clang"
 export CXX := "clang++"
 export PATH := "/usr/lib/qt6/bin:" + env("PATH")
-export CMAKE_BUILD_PARALLEL_LEVEL := `echo $(( ($(nproc) + 1) / 2 ))`
+export CMAKE_BUILD_PARALLEL_LEVEL := if env("CI", "") == "" { `echo $(( ($(nproc) + 1) / 2 ))` } else { `nproc` }
 
 alias b := build
 alias t := test

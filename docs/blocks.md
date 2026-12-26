@@ -137,6 +137,8 @@ blocks install ~/.config/osyx/provisioning/blocks/tools/docker
 | `settings` | `kb` keyboard layout, `timezone`, `sync-time` |
 | `tools` | `loc` (needs `pnpm`), `genpass_easy`, `genpass_mid`, `genpass_hard`, `vv`, `files`, `txkill`, `pp`, `man` with colors |
 
+What's built in, what's an example and where to change each thing is in [customizing.md](customizing.md).
+
 ## Make your own
 
 Say you want `gh`. Make the folder:
