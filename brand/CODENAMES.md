@@ -1,8 +1,6 @@
 # Codenames
 
-Every era of OSyx has a name, and a new one starts when the whole base underneath moves. Inside an era, a release is just a date.
-
-So a full name is `OSyx Melville 2026.12.26`.
+The full name is `OSyx {NAME} {DATE}`. For instance: `OSyx Melville 2026.12.26`
 
 | Name | Director of |
 | --- | --- |
@@ -13,3 +11,4 @@ So a full name is `OSyx Melville 2026.12.26`.
 
 > [!NOTE]
 > No particular order here. Listed directors are my favorites, not a ranking.
+
