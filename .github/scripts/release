@@ -19,8 +19,6 @@ Check a download before booting it:
 \`\`\`bash
 gh attestation verify osyx-amd64.iso --repo $GH_REPO \\
     --source-ref refs/heads/main --deny-self-hosted-runners
-\`\`\`
-
-[How releases work]($repo/blob/main/docs/releases.md)"
+\`\`\`"
 
 gh release create "$version" "$@" --target "$GITHUB_SHA" --latest --title "$name" --notes "$notes"

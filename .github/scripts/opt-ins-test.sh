@@ -29,6 +29,7 @@ works() {
         */docker) sudo docker info >/dev/null ;;
         */localsend) command -v localsend_app ;;
         */obsidian) command -v obsidian ;;
+        */nautilus) command -v nautilus ;;
         */go) mise exec -- go version ;;
         *) mise exec -- "${1##*/}" --version ;;
     esac
