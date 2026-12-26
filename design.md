@@ -4,11 +4,11 @@ For the next agent. Written 2026-12-25. Git ignores this file, never commit it. 
 
 ## What OSyx is
 
-A Debian 13 distro with Hyprland, for x86 and ARM. The ISO in `boot/installer` carries the commit it was built from, copies it to `~/osyx`, then runs `provisioning/base/essentials/install`, `packages/blocks/install` and `blocks install provisioning`. A push to `dev` is enough for provisioning fixes, no new ISO.
+A Debian 13 distro with Hyprland, for x86 and ARM. The ISO in `boot/iso` carries the commit it was built from, copies it to `~/osyx`, then runs `provisioning/base/essentials/install`, `packages/blocks/install` and `blocks install provisioning`. A push to `dev` is enough for provisioning fixes, no new ISO.
 
 | Folder | What it holds |
 | --- | --- |
-| `boot/` | boot screen and the Calamares installer |
+| `boot/` | boot screen, startup and the ISO build |
 | `provisioning/` | one folder per thing installed, see Blocks |
 | `packages/blocks/` | the `blocks` command, one shell script that installs itself like any block |
 | `builders/` | compiles GCC and Hyprland from source |
@@ -83,7 +83,7 @@ Launcher also has `preview-icons`, which shows whatever is in `icons/` in the br
 
 - `provisioning/debian-date`: the day the apps' Debian packages come from, and CI's clang. Blocks don't read it, each one pins its own day. A machine with newer updates than that day can refuse to install until it moves.
 - `apps/orch/packages.deb` is production, `dev-packages.deb` is development, `apps/apps/<app>/packages.deb` is the app's own.
-- `apps/orch/packages.git`: `ryx`, by commit. The pin is behind its main branch.
+- `apps/orch/packages.git`: `ryx`, by commit, for every app and the installer. The pin is behind its main branch.
 - `apps/orch/dev-packages.tar`: mold 3.0.0 by checksum, x86 and ARM. Debian's 2.37 can't link what GCC 16 builds, and GCC 16 is what's on this machine. Only the test presets use mold.
 
 ### Clock
@@ -91,6 +91,10 @@ Launcher also has `preview-icons`, which shows whatever is in `icons/` in the br
 A Kitty clock, timer and stopwatch. `app/` runs the window (`app.cpp`, `loop.cpp`) and the background worker (`worker.cpp`). `model/` is pure state. `storage/` is SQLite behind `Store`, `Session` and `Database`. `terminal/` speaks Kitty's graphics and keyboard protocols. `theme/` reads `theme.toml`. `ui/` draws with Cairo and Pango.
 
 Two systemd user units start `clock --internal-worker`, which rings timers that end while the window is closed. Inside the OSyx installer there's no session, so install only enables them.
+
+### Installer
+
+Plugins and QML screens that Calamares loads, so there's no `main.cpp`, no `add_app`, no `just install` and no block. It keeps exceptions and RTTI because Qt and Calamares need them. Warnings, hardening, sanitizers, formatting and clang-tidy come from `apps/`. `orch/setup` builds the pinned Calamares. `just setup` first, then `just app` shows the screens. The ISO is `just iso` in `boot/iso`.
 
 ### Launcher
 
@@ -178,7 +182,7 @@ They're plain shell and never use anything from `~/osyx`, because it can be gone
 
 ### Still to build, one at a time
 
-1. **Installer:** move `boot/installer/packages/app` to `apps/apps/installer`. It's Qt and QML like the launcher, so the two can share design code. The ISO part stays in `boot/`. A fresh install also has to run `themes cinnabar` in full before the user sees anything. Today provisioning only runs `init`, which writes the config files and runs the hooks, but doesn't set the wallpaper or pick the login.
+1. **Installer:** it's in `apps/apps/installer` now, `boot/iso` builds the ISO from it. Next, share components and design tokens with the launcher. A fresh install also has to run `themes cinnabar` in full before the user sees anything. Today provisioning only runs `init`, which writes the config files and runs the hooks, but doesn't set the wallpaper or pick the login.
 2. **What ships:** only open source apps. Chromium, VSCodium, and OSyx's own clock, launcher and Plate in `builtins/`, which has to work, while `apps/` is allowed to fail. Rust stays for wallpaper and lookas, Node stays for Neovim's completion.
 3. **Blocks.** The old installer is deleted, there's no backwards compatibility and `dev` is allowed to be broken meanwhile. The user commits.
    - Every block is written, built in and examples, and `docs/blocks.md` explains them. None of it has run yet, CI is next.

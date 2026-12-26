@@ -15,7 +15,13 @@ namespace osyx {
 
 namespace {
 
-enum class Lock { open, psk, sae, unsupported };
+enum class Lock
+{
+  open,
+  psk,
+  sae,
+  unsupported
+};
 
 constexpr QLatin1StringView SERVICE{"org.freedesktop.NetworkManager"};
 constexpr QLatin1StringView PATH{"/org/freedesktop/NetworkManager"};
@@ -75,11 +81,11 @@ QStringList _split(const QString& line)
 QVariantMap _network(const QStringList& fields)
 {
   return {
-      {"active", fields.at(0) == "*"},
-      {"ssid", fields.at(1)},
-      {"signal", fields.at(2).toInt()},
-      {"secure", !fields.at(3).isEmpty() && fields.at(3) != "--"},
-      {"security", fields.at(3)},
+      {"active",   fields.at(0) == "*"                            },
+      {"ssid",     fields.at(1)                                   },
+      {"signal",   fields.at(2).toInt()                           },
+      {"secure",   !fields.at(3).isEmpty() && fields.at(3) != "--"},
+      {"security", fields.at(3)                                   },
   };
 }
 
@@ -98,15 +104,16 @@ QVariantList _parse(const QString& output)
     networks << _network(fields);
   }
   std::ranges::stable_sort(networks, [](const QVariant& a, const QVariant& b) {
-    return a.toMap().value("signal").toInt() >
-           b.toMap().value("signal").toInt();
+    return a.toMap().value("signal").toInt() > b.toMap().value("signal").toInt();
   });
   return networks;
 }
 
 } // namespace
 
-Wifi::Wifi(QObject* parent) : QObject(parent), _offline(new QTimer(this))
+Wifi::Wifi(QObject* parent)
+    : QObject(parent)
+    , _offline(new QTimer(this))
 {
   _offline->setSingleShot(true);
   _offline->setInterval(GRACE);
@@ -145,8 +152,8 @@ void Wifi::watch()
 {
   QDBusConnection bus = QDBusConnection::systemBus();
   if (!_watching) {
-    _watching = bus.connect(SERVICE, PATH, PROPERTIES, "PropertiesChanged",
-                            this, SLOT(_properties(QString, QVariantMap)));
+    _watching = bus.connect(SERVICE, PATH, PROPERTIES, "PropertiesChanged", this,
+                            SLOT(_properties(QString, QVariantMap)));
   }
   const QDBusInterface manager(SERVICE, PATH, SERVICE, bus);
   _connectivity(manager.property("Connectivity").toUInt());
@@ -193,8 +200,8 @@ void Wifi::join(const QString& ssid, const QString& password)
   if (lock != Lock::open) {
     profile << "wifi-sec.key-mgmt" << (lock == Lock::sae ? "sae" : "wpa-psk")
             << "wifi-sec.psk" << password;
-    _failure = tr("Couldn't connect to %1. Check the password and try again.")
-                   .arg(ssid);
+    _failure =
+        tr("Couldn't connect to %1. Check the password and try again.").arg(ssid);
   }
   _process = _run({"connection", "delete", "id", ssid},
                   [this, profile](const Outcome& deleted) {
@@ -246,8 +253,8 @@ void Wifi::_list(const char* rescan)
   }
   _scanning = true;
   emit scanning_changed();
-  _run({"-t", "-e", "yes", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device",
-        "wifi", "list", "--rescan", rescan},
+  _run({"-t", "-e", "yes", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi",
+        "list", "--rescan", rescan},
        [this](const Outcome& outcome) { _listed(outcome); });
 }
 
@@ -318,8 +325,7 @@ QProcess* Wifi::_run(const QStringList& arguments, const Done& done)
   process->setProcessChannelMode(QProcess::MergedChannels);
   connect(process, &QProcess::finished, this,
           [process, done](int code, QProcess::ExitStatus status) {
-            const QString output =
-                QString::fromUtf8(process->readAll()).trimmed();
+            const QString output = QString::fromUtf8(process->readAll()).trimmed();
             process->deleteLater();
             if (status == QProcess::NormalExit && code == 0) {
               done(ryx::ok(output));

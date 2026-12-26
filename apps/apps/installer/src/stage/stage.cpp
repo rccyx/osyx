@@ -73,7 +73,8 @@ QStringList _lines(QByteArray& buffer)
 } // namespace
 
 Stage::Stage(QObject* parent)
-    : Calamares::CppJob(parent), _progress(Progress::shared())
+    : Calamares::CppJob(parent)
+    , _progress(Progress::shared())
 {
 }
 
@@ -93,8 +94,7 @@ void Stage::setConfigurationMap(const QVariantMap& configuration)
   _command = Calamares::getString(configuration, "command");
   _section.setPattern(Calamares::getString(configuration, "section"));
   _missing.setPattern(Calamares::getString(configuration, "missing"));
-  _skippable =
-      int(Calamares::getInteger(configuration, "skippable", _skippable));
+  _skippable = int(Calamares::getInteger(configuration, "skippable", _skippable));
   _user = Calamares::getBool(configuration, "user", _user);
   _online = Calamares::getBool(configuration, "online", _online);
   _secrets = Calamares::getBool(configuration, "secrets", _secrets);
@@ -109,16 +109,15 @@ Calamares::JobResult Stage::exec()
       return Calamares::JobResult::ok();
     }
     switch (_next(_skippable != 0 && code == _skippable, retried)) {
-    case Answer::retry:
-      break;
-    case Answer::skip:
-      Calamares::JobQueue::instance()->globalStorage()->insert("missing",
-                                                               _left);
-      return Calamares::JobResult::ok();
-    case Answer::stop:
-      return Calamares::JobResult::error(
-          tr("%1 failed.").arg(_name),
-          _tail.join("\n").toHtmlEscaped().replace("\n", "<br>"));
+      case Answer::retry:
+        break;
+      case Answer::skip:
+        Calamares::JobQueue::instance()->globalStorage()->insert("missing", _left);
+        return Calamares::JobResult::ok();
+      case Answer::stop:
+        return Calamares::JobResult::error(
+            tr("%1 failed.").arg(_name),
+            _tail.join("\n").toHtmlEscaped().replace("\n", "<br>"));
     }
   }
 }
@@ -252,8 +251,10 @@ void Stage::_collect(const QString& line)
   }
   const QRegularExpressionMatch match = _missing.match(line);
   if (match.hasMatch()) {
-    _left << QVariantMap{{"title", match.captured(1)},
-                         {"command", match.captured(2)}};
+    _left << QVariantMap{
+        {"title",   match.captured(1)},
+        {"command", match.captured(2)}
+    };
   }
 }
 
@@ -273,5 +274,4 @@ void Stage::_follow(const QString& line)
 
 } // namespace osyx
 
-CALAMARES_PLUGIN_FACTORY_DEFINITION(StageFactory,
-                                    registerPlugin<osyx::Stage>();)
+CALAMARES_PLUGIN_FACTORY_DEFINITION(StageFactory, registerPlugin<osyx::Stage>();)

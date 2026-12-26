@@ -10,15 +10,11 @@ alias f := format
 alias fc := format-check
 alias l := lint
 
-# 2026-12-18
-debian-amd64 := "debian:13@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f"
-debian-arm64 := "debian:13@sha256:419b787bd9e8f8f0228a16dfcac9bf92cdeb73516777577dd78d8d2525af146c"
 jobs := `echo $(( ($(nproc) + 1) / 2 ))`
-host := if arch() == "aarch64" { "arm64" } else { "amd64" }
 deps := env("XDG_DATA_HOME", env("HOME") + "/.local/share") + "/osyx/installer/deps"
-cpp := "find packages -type f \\( -name '*.cpp' -o -name '*.hpp' \\)"
-qml := "find packages/app/ui -type f -name '*.qml'"
-shell := "orch/setup orch/calamares packages/iso/build packages/iso/live/auto/config packages/iso/live/config/hooks/normal/*"
+cpp := "find src -type f \\( -name '*.cpp' -o -name '*.hpp' \\)"
+qml := "find ui -type f -name '*.qml'"
+shell := "orch/setup orch/calamares"
 
 setup:
     nice -n 19 bash orch/setup
@@ -32,29 +28,9 @@ build:
 
 app:
     nice -n 19 cmake --build --preset debug
-    cd build/debug/packages/app/branding/osyx && ln -sfn "$(ls -d themes/* | shuf -n 1)" theme
+    cd build/debug/branding/osyx && ln -sfn "$(ls -d themes/* | shuf -n 1)" theme
     rm -rf ~/.cache/calamares
-    QML_DISABLE_DISK_CACHE=1 {{deps}}/calamares/prefix/bin/calamares -d -c build/debug/packages/app/preview
-
-iso arch=host:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    case "{{arch}}" in
-        amd64 | x86 | x64 | x86_64) arch=amd64 image={{debian-amd64}} ;;
-        arm64 | arm | aarch64) arch=arm64 image={{debian-arm64}} ;;
-        *) echo "iso: pick x86 or arm"; exit 1 ;;
-    esac
-    mkdir -p out
-    builder=osyx-iso:$arch-$(cat packages/iso/Dockerfile orch/deps-debian.txt | sha256sum | cut -c1-12)
-    docker image inspect "$builder" >/dev/null 2>&1 ||
-        docker build --platform "linux/$arch" --build-arg BASE="$image" \
-            -t "$builder" -f packages/iso/Dockerfile orch
-    docker run --rm --privileged --platform "linux/$arch" \
-        --cpus {{jobs}} --cpu-shares 2 -v "osyx-iso-$arch:/work" \
-        -e XDG_DATA_HOME=/work/data -e CCACHE_DIR=/work/ccache \
-        -e CMAKE_BUILD_PARALLEL_LEVEL={{jobs}} -e OWNER="$(id -u):$(id -g)" \
-        -v "$(realpath ../..):/osyx:ro" -v "$(realpath out):/out" \
-        "$builder" /osyx/boot/installer/packages/iso/build "$arch"
+    QML_DISABLE_DISK_CACHE=1 {{deps}}/calamares/prefix/bin/calamares -d -c build/debug/preview
 
 format:
     {{cpp}} -print0 | xargs -0 -r clang-format -i
@@ -65,7 +41,7 @@ format-check:
     for file in $({{qml}}); do qmlformat "$file" | diff -u "$file" - || exit 1; done
 
 lint: format-check && modules
-    python3 ../../internals/line_limits.py
+    python3 ../../../internals/line_limits.py
     shellcheck -x {{shell}}
     cmake --preset debug
     cmake --build --preset debug
@@ -76,10 +52,10 @@ lint: format-check && modules
 modules:
     #!/usr/bin/env bash
     set -euo pipefail
-    app=$PWD/build/debug/packages/app
+    app=$PWD/build/debug
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
-    cp -r packages/app/config/. "$dir"
+    cp -r config/. "$dir"
     ln -s "$app/branding" "$dir/branding"
     ln -s "$app/preview/qml" "$dir/qml"
     sed -i "s|^modules-search:.*|modules-search: [ local, \"$app/src\" ]|" "$dir/settings.conf"
@@ -97,7 +73,4 @@ modules:
     exit 1
 
 clean:
-    rm -rf build out compile_commands.json
-
-iso-clean:
-    docker volume rm -f osyx-iso-amd64 osyx-iso-arm64
+    rm -rf build compile_commands.json

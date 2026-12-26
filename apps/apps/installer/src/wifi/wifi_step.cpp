@@ -10,7 +10,8 @@
 namespace osyx {
 
 WifiStep::WifiStep(QObject* parent)
-    : Calamares::QmlViewStep(parent), _wifi(new Wifi(this))
+    : Calamares::QmlViewStep(parent)
+    , _wifi(new Wifi(this))
 {
   connect(_wifi, &Wifi::online_changed, this, [this] {
     emit nextStatusChanged(_wifi->online());

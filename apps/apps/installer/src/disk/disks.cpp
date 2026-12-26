@@ -37,7 +37,10 @@ constexpr qint64 ALIGNMENT = 1024LL * 1024;
 } // namespace
 
 Disks::Disks(Config* config, PartitionCoreModule* core)
-    : _config(config), _core(core), _key(recovery_key()), _qr(qr_image(_key))
+    : _config(config)
+    , _core(core)
+    , _key(recovery_key())
+    , _qr(qr_image(_key))
 {
 }
 
@@ -51,14 +54,14 @@ QVariantList Disks::disks() const
   QVariantList list;
   for (const Disk& disk : _disks) {
     list << QVariantMap{
-        {"name", disk.name},
-        {"node", disk.node},
-        {"capacity", double(disk.capacity)},
-        {"systems", disk.systems},
-        {"empty", double(disk.empty)},
-        {"erasable", disk.erasable},
-        {"blank", disk.blank},
-        {"bitlocker", disk.bitlocker},
+        {"name",      disk.name            },
+        {"node",      disk.node            },
+        {"capacity",  double(disk.capacity)},
+        {"systems",   disk.systems         },
+        {"empty",     double(disk.empty)   },
+        {"erasable",  disk.erasable        },
+        {"blank",     disk.blank           },
+        {"bitlocker", disk.bitlocker       },
     };
   }
   return list;
@@ -180,8 +183,8 @@ void Disks::load()
   for (int row = 0; row < model->rowCount(); ++row) {
     Device* device = model->deviceForIndex(model->index(row));
     if (device != nullptr) {
-      _disks.append(survey(
-          {.device = device, .entries = entries, .required = _required}));
+      _disks.append(
+          survey({.device = device, .entries = entries, .required = _required}));
     }
   }
   _settle();
@@ -234,10 +237,9 @@ std::expected<Device*, Vanished> Disks::_device(const QString& node) const
                        std::views::transform([model](int row) {
                          return model->deviceForIndex(model->index(row));
                        });
-  const auto found =
-      std::ranges::find_if(devices, [&node](const Device* device) {
-        return device != nullptr && device->deviceNode() == node;
-      });
+  const auto found = std::ranges::find_if(devices, [&node](const Device* device) {
+    return device != nullptr && device->deviceNode() == node;
+  });
   if (found == devices.end()) {
     return ryx::err(Vanished{.path = node});
   }
@@ -264,8 +266,7 @@ void Disks::apply()
       .match(
           [this, disk](Device* device) {
             _place(device, *disk);
-            _storage()->insert("luksPassphrase",
-                               Calamares::String::obscure(_key));
+            _storage()->insert("luksPassphrase", Calamares::String::obscure(_key));
           },
           ryx::on<"DiskVanished">(report));
 }
@@ -298,14 +299,13 @@ void Disks::_fill(Device* device, const Disk& disk)
   const qint64 step = ALIGNMENT / sector;
   const qint64 first = (disk.empty_start + step - 1) / step * step;
   const qint64 last = disk.empty_start + (_size / sector) - 1;
-  const qint64 root =
-      first + (PartUtils::efiFilesystemRecommendedSize() / sector);
+  const qint64 root = first + (PartUtils::efiFilesystemRecommendedSize() / sector);
   Partition* esp = KPMHelpers::createNewPartition(
       device->partitionTable(), *device, PartitionRole(PartitionRole::Primary),
       FileSystem::Fat32, QString(), first, root - 1, PartitionTable::Flags());
   PartitionInfo::setFormat(esp, true);
-  PartitionInfo::setMountPoint(
-      esp, _storage()->value("efiSystemPartition").toString());
+  PartitionInfo::setMountPoint(esp,
+                               _storage()->value("efiSystemPartition").toString());
   _core->createPartition(device, esp, KPM_PARTITION_FLAG_ESP);
   _core->layoutApply(device, root, last, _config->luksFileSystemType(), _key);
 }

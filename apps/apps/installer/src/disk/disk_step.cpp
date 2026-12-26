@@ -25,8 +25,10 @@ constexpr double REQUIRED_GIB = 74.5;
 }
 
 DiskStep::DiskStep(QObject* parent)
-    : Calamares::QmlViewStep(parent), _config(new Config(this)),
-      _core(new PartitionCoreModule(this)), _disks(_config, _core)
+    : Calamares::QmlViewStep(parent)
+    , _config(new Config(this))
+    , _core(new PartitionCoreModule(this))
+    , _disks(_config, _core)
 {
   connect(&_disks, &Disks::changed, this,
           [this] { emit nextStatusChanged(_disks.placed()); });
@@ -100,9 +102,8 @@ void DiskStep::setConfigurationMap(const QVariantMap& configuration)
   storage->insert("requiredStorageGiB", required);
   _disks.set_required(Calamares::GiBtoBytes(required));
 
-  _core->partitionLayout().init(
-      _config->defaultFsType(),
-      configuration.value("partitionLayout").toList());
+  _core->partitionLayout().init(_config->defaultFsType(),
+                                configuration.value("partitionLayout").toList());
   _core->dirFSRestrictLayout().init(
       configuration.value("directoryFilesystemRestrictions").toList());
   _rehearsal = configuration.contains("rehearsal");
@@ -124,21 +125,21 @@ Calamares::RequirementsList DiskStep::checkRequirements()
        .enumerationText = [] { return tr("The machine starts in UEFI mode."); },
        .negatedText =
            [] {
-             return tr("OSyx needs UEFI. Turn off legacy or CSM boot in the "
-                       "firmware.");
-           },
-       .satisfied = efi,
+             return tr(
+                 "OSyx needs UEFI. Turn off legacy or CSM boot in the "
+                 "firmware.");
+           }, .satisfied = efi,
        .mandatory = true},
       {.name = QStringLiteral("osyx-chip"),
        .enumerationText =
            [] { return tr("The security chip and Secure Boot are on."); },
        .negatedText =
            [] {
-             return tr("Turn on your security chip and Secure Boot. OSyx uses "
-                       "them to open your disk by itself. Look for \"TPM\" and "
-                       "\"Secure Boot\" in your computer's settings.");
-           },
-       // without uefi there's no secure boot to turn on yet
+             return tr(
+                 "Turn on your security chip and Secure Boot. OSyx uses "
+                 "them to open your disk by itself. Look for \"TPM\" and "
+                 "\"Secure Boot\" in your computer's settings.");
+           }, // without uefi there's no secure boot to turn on yet
        .satisfied = _rehearsal || !efi || Firmware::ready(),
        .mandatory = true},
   };

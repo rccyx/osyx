@@ -9,8 +9,7 @@ namespace osyx {
 
 namespace {
 
-constexpr QLatin1StringView TPM_VERSION{
-    "/sys/class/tpm/tpm0/tpm_version_major"};
+constexpr QLatin1StringView TPM_VERSION{"/sys/class/tpm/tpm0/tpm_version_major"};
 constexpr QLatin1StringView SECURE_BOOT{
     "/sys/firmware/efi/efivars/"
     "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"};

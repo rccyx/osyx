@@ -2,14 +2,15 @@
 set -Eeuo pipefail
 
 arch=$1
-installer=/osyx/boot/installer
+installer=/osyx/apps/apps/installer
+iso=/osyx/boot/iso
 work=/work
 layer=$work/layer
 root=$work/root
 
 base() {
   local key
-  key=$(cd "$installer/packages/iso/live" &&
+  key=$(cd "$iso/live" &&
     find . -type f -exec sha256sum {} + | sort | sha256sum)
   if [[ -f $work/base.iso && $(cat "$work/base.key" 2>/dev/null) == "$key" ]]; then
     printf 'iso: base system already built\n'
@@ -19,7 +20,7 @@ base() {
   rm -f "$work/base.key"
   [[ ! -d $work/live/cache ]] || mv "$work/live/cache" "$work/cache"
   rm -rf "$work/live"
-  cp -r "$installer/packages/iso/live" "$work/live"
+  cp -r "$iso/live" "$work/live"
   [[ ! -d $work/cache ]] || mv "$work/cache" "$work/live/cache"
   cd "$work/live"
   lb config --architecture "$arch"
@@ -30,15 +31,15 @@ base() {
 
 layer() {
   printf 'iso: building the installer layer\n'
-  cmake --preset release -B "$work/build"
-  cmake --build "$work/build"
+  cmake --preset release -B "$work/installer"
+  cmake --build "$work/installer"
   rm -rf "$layer"
   mkdir -p "$layer"
-  DESTDIR=$layer cmake --install "$work/build"
+  DESTDIR=$layer cmake --install "$work/installer"
   DESTDIR=$layer "$installer/orch/calamares" "$work/calamares" /usr
   rm -rf "$layer/usr/include" "$layer"/usr/lib/*/cmake \
     "$layer/usr/share/applications/calamares.desktop"
-  cp -r "$installer/packages/iso/layer/." "$layer"
+  cp -r "$iso/layer/." "$layer"
   mkdir -p "$layer/etc/systemd/system/graphical.target.wants"
   ln -s ../osyx-installer.service \
     "$layer/etc/systemd/system/graphical.target.wants/osyx-installer.service"

@@ -1,0 +1,39 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+alias l := lint
+
+# 2026-12-18
+debian-amd64 := "debian:13@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f"
+debian-arm64 := "debian:13@sha256:419b787bd9e8f8f0228a16dfcac9bf92cdeb73516777577dd78d8d2525af146c"
+jobs := `echo $(( ($(nproc) + 1) / 2 ))`
+host := if arch() == "aarch64" { "arm64" } else { "amd64" }
+installer := "../../apps/apps/installer"
+
+iso arch=host:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{arch}}" in
+        amd64 | x86 | x64 | x86_64) arch=amd64 image={{debian-amd64}} ;;
+        arm64 | arm | aarch64) arch=arm64 image={{debian-arm64}} ;;
+        *) echo "iso: pick x86 or arm"; exit 1 ;;
+    esac
+    mkdir -p out
+    builder=osyx-iso:$arch-$(cat Dockerfile {{installer}}/packages.deb | sha256sum | cut -c1-12)
+    docker image inspect "$builder" >/dev/null 2>&1 ||
+        docker build --platform "linux/$arch" --build-arg BASE="$image" \
+            -t "$builder" -f Dockerfile {{installer}}
+    docker run --rm --privileged --platform "linux/$arch" \
+        --cpus {{jobs}} --cpu-shares 2 -v "osyx-iso-$arch:/work" \
+        -e XDG_DATA_HOME=/work/data -e CCACHE_DIR=/work/ccache \
+        -e CMAKE_BUILD_PARALLEL_LEVEL={{jobs}} -e OWNER="$(id -u):$(id -g)" \
+        -v "$(realpath ../..):/osyx:ro" -v "$(realpath out):/out" \
+        "$builder" /osyx/boot/iso/build "$arch"
+
+lint:
+    shellcheck -x build live/auto/config live/config/hooks/normal/*
+
+clean:
+    rm -rf out
+
+iso-clean:
+    docker volume rm -f osyx-iso-amd64 osyx-iso-arm64

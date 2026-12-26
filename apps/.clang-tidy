@@ -62,9 +62,9 @@ FormatStyle: file
 CheckOptions:
   # libraries are used through their public headers, the check wants the ones
   # inside: libstdc++ keeps 5s in bits/chrono.h, glibc keeps poll in sys/poll.h,
-  # epoxy keeps every OpenGL name in gl_generated.h
+  # epoxy keeps every OpenGL name in gl_generated.h, ryx keeps ok in ryx/result/value.hpp
   - key: misc-include-cleaner.IgnoreHeaders
-    value: 'toml\+\+/impl/.*;epoxy/.*_generated\.h;EGL/eglplatform\.h;qt6/.*;pango-1.0/.*;glib-2.0/.*;libnotify/.*;bits/.*;asm-generic/.*;sys/poll\.h;(c?stdlib|c?signal|c?time|chrono)(\.h)?'
+    value: 'ryx/.*;toml\+\+/impl/.*;epoxy/.*_generated\.h;EGL/eglplatform\.h;qt6/.*;pango-1.0/.*;glib-2.0/.*;libnotify/.*;bits/.*;asm-generic/.*;sys/poll\.h;(c?stdlib|c?signal|c?time|chrono)(\.h)?'
 
   # a struct where everything is public is plain data, even with an operator==
   - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic

@@ -1,0 +1,3 @@
+# boot/iso only needs the package list from here
+*
+!packages.deb

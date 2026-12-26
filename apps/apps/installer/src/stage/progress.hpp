@@ -10,7 +10,8 @@
 
 namespace osyx {
 
-enum class Answer {
+enum class Answer
+{
   retry,
   skip,
   stop,

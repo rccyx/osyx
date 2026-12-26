@@ -23,8 +23,7 @@ QStringList _systems(const Device* device, const OsproberEntryList& entries)
 {
   QStringList systems;
   for (const OsproberEntry& entry : entries) {
-    if (entry.path.startsWith(device->deviceNode()) &&
-        !entry.prettyName.isEmpty())
+    if (entry.path.startsWith(device->deviceNode()) && !entry.prettyName.isEmpty())
     {
       // os-prober calls most of them Windows Boot Manager
       systems << (entry.prettyName.contains(WINDOWS) ? QString(WINDOWS)

@@ -1,4 +1,57 @@
-set(repo "${PROJECT_SOURCE_DIR}/../..")
+cmake_minimum_required(VERSION 3.29)
+project(osyx-installer LANGUAGES CXX)
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  message(FATAL_ERROR "the installer requires Linux")
+endif()
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# orch/setup puts ryx, calamares and the fonts here
+set(data "$ENV{XDG_DATA_HOME}")
+if(NOT data)
+  set(data "$ENV{HOME}/.local/share")
+endif()
+set(INSTALLER_DEPS "${data}/osyx/installer/deps" CACHE PATH "Pinned deps")
+if(NOT EXISTS "${INSTALLER_DEPS}/calamares/prefix/.rev")
+  message(FATAL_ERROR "missing dependencies, run just setup first")
+endif()
+set(CALAMARES_SOURCE "${INSTALLER_DEPS}/calamares/source")
+
+include(GNUInstallDirs)
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/../../cmake")
+include(Warnings)
+include(Hardening)
+include(Sanitizers)
+
+# third party targets never get our warnings or sanitizers
+find_package(Calamares 3.3.14 EXACT REQUIRED CONFIG
+  PATHS "${INSTALLER_DEPS}/calamares/prefix" NO_DEFAULT_PATH)
+find_package(Qt6 REQUIRED COMPONENTS Concurrent DBus Quick)
+find_package(KF6CoreAddons REQUIRED)
+find_package(KF6I18n REQUIRED)
+find_package(KF6WidgetsAddons REQUIRED)
+
+# ryx is header only. an interface target instead of add_subdirectory, so
+# cmake --install doesn't ship its headers into the iso
+add_library(ryx INTERFACE)
+add_library(ryx::ryx ALIAS ryx)
+target_include_directories(ryx SYSTEM INTERFACE "${INSTALLER_DEPS}/ryx/include")
+
+# calamares loads our modules, so there's no program here and add_app doesn't
+# fit. no -fno-exceptions or -fno-rtti either, qt and calamares need both
+function(installer_target target)
+  target_compile_options(${target} PRIVATE -ffunction-sections -fdata-sections)
+  target_link_options(${target} PRIVATE -Wl,--gc-sections)
+  enable_warnings(${target})
+  enable_hardening(${target})
+  enable_sanitizers(${target})
+endfunction()
+
+set(repo "${PROJECT_SOURCE_DIR}/../../..")
 set(branding "${CMAKE_CURRENT_BINARY_DIR}/branding/osyx")
 set(preview "${CMAKE_CURRENT_BINARY_DIR}/preview")
 file(READ "${repo}/brand/VERSION" version)

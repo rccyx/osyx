@@ -140,13 +140,18 @@ jobs:
     uses: ./.github/workflows/on-workflow-call-boot.yml
 
   installer-changes:
-    name: boot / installer / changes
+    name: installer / changes
     needs: changes
     if: needs.changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-changes.yml
     with:
       paths: |
-        boot/installer
+        apps/apps/installer
+        apps/cmake
+        apps/orch/packages.git
+        apps/.clang-format
+        apps/.clang-tidy
+        boot/iso
         brand
         home/flavors/themes/cinnabar
         .github/workflows/ci.yml
@@ -155,7 +160,7 @@ jobs:
       ignore_docs: true
 
   installer:
-    name: boot / installer
+    name: installer
     needs: installer-changes
     if: needs.installer-changes.outputs.changed == 'true'
     permissions:

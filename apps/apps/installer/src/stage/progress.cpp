@@ -25,7 +25,8 @@ Progress* Progress::shared()
   return progress;
 }
 
-Progress::Progress(QObject* parent) : QObject(parent)
+Progress::Progress(QObject* parent)
+    : QObject(parent)
 {
   connect(Calamares::JobQueue::instance(), &Calamares::JobQueue::progress, this,
           &Progress::_advance);

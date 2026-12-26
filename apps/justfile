@@ -38,4 +38,6 @@ uninstall app="*": (_each "uninstall" app)
 clean app="*": (_each "clean" app)
 
 _each recipe app:
-    @for file in apps/{{app}}/justfile; do just --justfile "$file" {{recipe}}; done
+    @for file in apps/{{app}}/justfile; do \
+        if [[ {{app}} != '*' ]] || grep -q '^{{recipe}}:' "$file"; then just --justfile "$file" {{recipe}}; fi; \
+    done
