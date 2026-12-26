@@ -20,15 +20,16 @@ on:
 
     outputs:
       changed:
-        description: true when the current update changed a relevant file
+        description: true when a relevant file changed since CI last passed on this branch
         value: ${{ jobs.detect.outputs.changed }}
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   detect:
-    name: (detect)
+    name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -37,7 +38,7 @@ jobs:
 
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -51,58 +52,38 @@ jobs:
           IGNORE_DOCS: ${{ inputs.ignore_docs }}
 
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_ACTION: ${{ github.event.action }}
-
-          EVENT_BEFORE: ${{ github.event.before }}
-          EVENT_AFTER: ${{ github.event.after }}
-
+          BRANCH: ${{ github.head_ref || github.ref_name }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-
-          CURRENT_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
           mapfile -t watched <<< "${PATHS:-$DIRECTORY}"
 
-          base=""
-          head="$CURRENT_SHA"
+          # a manual run means run everything
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            echo 'changed=true' >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-          case "$EVENT_NAME" in
-            # a manual run means run everything
-            workflow_dispatch)
-              echo 'changed=true' >>"$GITHUB_OUTPUT"
-              exit 0
-              ;;
+          # only main gets pushes, and it runs every part, so a wrong rule can't reach
+          # a release. the first check has no paths, that one still skips docs
+          if [[ "$EVENT_NAME" == push && -n "$PATHS" ]]; then
+            echo 'changed=true' >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-            pull_request)
-              head="$PR_HEAD_SHA"
+          # comparing with the last push would forget what an earlier push broke
+          base="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f status=success -F per_page=1 \
+            --jq '.workflow_runs[0].head_sha // empty')"
 
-              if [[ "$EVENT_ACTION" == synchronize && -n "$EVENT_BEFORE" && ! "$EVENT_BEFORE" =~ ^0+$ ]]; then
-                base="$EVENT_BEFORE"
-              else
-                if ! base="$(git merge-base "$PR_BASE_SHA" "$head")"; then
-                  echo 'changed=true' >>"$GITHUB_OUTPUT"
-                  exit 0
-                fi
-              fi
-              ;;
+          if [[ -z "$base" && "$EVENT_NAME" == pull_request ]]; then
+            base="$(git merge-base "$PR_BASE_SHA" "$HEAD_SHA" || true)"
+          fi
 
-            push)
-              head="${EVENT_AFTER:-$CURRENT_SHA}"
-              if [[ -n "$EVENT_BEFORE" && ! "$EVENT_BEFORE" =~ ^0+$ ]]; then
-                base="$EVENT_BEFORE"
-              fi
-              ;;
-
-            *)
-              if git rev-parse "$head^" >/dev/null 2>&1; then
-                base="$(git rev-parse "$head^")"
-              fi
-              ;;
-          esac
-
-          # a force-push can leave the previous commit unreachable
+          # a force-push can leave the last green commit unreachable
           if [[ -n "$base" ]] && ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo 'changed=true' >>"$GITHUB_OUTPUT"
             exit 0
@@ -113,9 +94,9 @@ jobs:
 
           if [[ -n "$base" ]]; then
             # inspect both sides of moves and propagate git failures
-            git diff --no-renames --name-only -z "$base" "$head" >"$changed_paths"
+            git diff --no-renames --name-only -z "$base" "$HEAD_SHA" >"$changed_paths"
           else
-            git ls-tree -r --name-only -z "$head" >"$changed_paths"
+            git ls-tree -r --name-only -z "$HEAD_SHA" >"$changed_paths"
           fi
 
           mapfile -d '' -t changed_files <"$changed_paths"
