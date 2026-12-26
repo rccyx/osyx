@@ -23,11 +23,13 @@ def lint(app: str) -> None:
             "--library=qt",
             "--library=posix",
             f"--project={directory / 'compile_commands.json'}",
-            "--file-filter=*/src/*.cpp",
+            f"--file-filter={source}/src/*.cpp",
         ],
     ]
     if qml := sorted(source.rglob("ui/**/*.qml")):
-        commands.append(["/usr/lib/qt6/bin/qmllint", "-I", source / "ui", *qml])
+        design = sorted((ROOT / "design").rglob("*.qml"))
+        imports = ["-I", source / "ui", "-I", ROOT]
+        commands.append(["/usr/lib/qt6/bin/qmllint", *imports, *qml, *design])
     commands += [
         ["clang-tidy", "--quiet", "-p", directory, path]
         for folder in ("src", "tests")

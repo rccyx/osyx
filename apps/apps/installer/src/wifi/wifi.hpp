@@ -1,18 +1,14 @@
 #ifndef OSYX_WIFI_HPP
 #define OSYX_WIFI_HPP
 
-#include <QObject>
-#include <QPointer>
-#include <QProcess>
-#include <QString>
-#include <QStringList>
-#include <QVariantList>
-#include <QVariantMap>
-#include <functional>
-#include <optional>
-#include <ryx/ryx.hpp>
+#include "network/network.hpp"
+#include "work.hpp"
 
-class QTimer;
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <QVariantList>
+#include <ryx/ryx.hpp>
 
 namespace osyx {
 
@@ -25,21 +21,16 @@ class Wifi final : public QObject
   Q_PROPERTY(QVariantList networks READ networks NOTIFY networks_changed)
   Q_PROPERTY(QString error READ error NOTIFY error_changed)
 
-  using Outcome = ryx::Result<QString, QString>;
-  using Done = std::function<void(const Outcome&)>;
-
-  QVariantList _networks;
+private:
+  network::Monitor _monitor;
+  QList<network::Network> _networks;
   QString _error;
   QString _ssid;
-  QString _failure;
-  QTimer* _offline;
-  QPointer<QProcess> _process;
-  bool _online = false;
-  bool _watching = false;
   bool _scanning = false;
   bool _stale = false;
   bool _joining = false;
-  bool _cancelled = false;
+  Work _scan;
+  Work _join;
 
 public:
   explicit Wifi(QObject* parent);
@@ -63,18 +54,17 @@ signals:
   void networks_changed();
   void error_changed();
 
-private slots:
-  void _properties(const QString& interface, const QVariantMap& properties);
-  void _connectivity(uint state);
-  void _list(const char* rescan);
-  void _listed(const Outcome& outcome);
-  void _add(const QStringList& profile);
-  void _joined(const Outcome& outcome);
-  [[nodiscard]] std::optional<QString> _security(const QString& ssid) const;
+private:
+  void _list(network::Rescan rescan);
+  [[nodiscard]] ryx::task<void> _refresh(network::Rescan rescan);
+  void _show(const network::Networks& found);
+  [[nodiscard]] ryx::task<void> _connect(network::Login login);
+  [[nodiscard]] ryx::task<void> _abandon();
+  [[nodiscard]] ryx::task<void> _forget();
+  void _set_joining(bool joining);
   void _fail(const QString& error);
-  QProcess* _run(const QStringList& arguments, const Done& done);
 };
 
-} // namespace osyx
+}
 
 #endif

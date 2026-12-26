@@ -39,7 +39,6 @@ Page {
             return;
         config.setCurrentLocation(match[1], match[2]);
         found = config.currentTimezoneCode === match[1] + "/" + match[2];
-        // calamares answers an unknown zone with new york
         if (!found)
             config.setCurrentLocation("Atlantic", "Reykjavik");
     }

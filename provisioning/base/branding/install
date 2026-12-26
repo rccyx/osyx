@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 brand=../../../brand
 icons=/usr/share/icons/hicolor
-version=$(<$brand/VERSION)
+version=$($brand/version)
 codename=$(<$brand/CODENAME)
 url=https://github.com/rccyx/osyx
 
@@ -21,7 +21,7 @@ done
 debian=$(. /usr/lib/os-release.distrib && echo "$VERSION_CODENAME")
 
 sudo tee /usr/lib/os-release >/dev/null <<EOF
-PRETTY_NAME="OSyx $version ($codename)"
+PRETTY_NAME="OSyx $codename $version"
 NAME="OSyx"
 VERSION_ID="$version"
 VERSION="$version ($codename)"
@@ -34,8 +34,8 @@ SUPPORT_URL="$url"
 BUG_REPORT_URL="$url/issues"
 DEBIAN_CODENAME=$debian
 EOF
-printf 'OSyx %s \\n \\l\n\n' "$version" | sudo tee /etc/issue >/dev/null
-printf 'OSyx %s\n' "$version" | sudo tee /etc/issue.net >/dev/null
+printf 'OSyx %s %s \\n \\l\n\n' "$codename" "$version" | sudo tee /etc/issue >/dev/null
+printf 'OSyx %s %s\n' "$codename" "$version" | sudo tee /etc/issue.net >/dev/null
 if [[ -f /etc/motd ]]; then
     sudo sed -i 's|Debian GNU/Linux|OSyx|g' /etc/motd
 fi

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# releases the ISOs under the date of this commit.
+# usage: release <file>...
+set -euo pipefail
+
+version=$(brand/version)
+name="OSyx $(<brand/CODENAME) $version"
+
+# one release a day, the last one wins
+if gh release view "$version" >/dev/null 2>&1; then
+    gh release delete "$version" --cleanup-tag --yes
+fi
+gh release create "$version" "$@" --target "$GITHUB_SHA" --latest --title "$name" \
+    --notes "Verify with \`gh attestation verify osyx-<arch>.iso --repo $GH_REPO\`."

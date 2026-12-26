@@ -66,7 +66,7 @@ void WifiStep::_skip()
                      &Calamares::ViewManager::next);
 }
 
-} // namespace osyx
+}
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION(WifiStepFactory,
                                     registerPlugin<osyx::WifiStep>();)

@@ -1,0 +1,11 @@
+module design
+singleton Colors 1.0 tokens/Colors.qml
+singleton Effects 1.0 tokens/Effects.qml
+singleton Metrics 1.0 tokens/Metrics.qml
+singleton Motion 1.0 tokens/Motion.qml
+singleton Typography 1.0 tokens/Typography.qml
+Action 1.0 components/Action.qml
+Field 1.0 components/Field.qml
+Glass 1.0 components/Glass.qml
+Label 1.0 components/Label.qml
+Tile 1.0 components/Tile.qml

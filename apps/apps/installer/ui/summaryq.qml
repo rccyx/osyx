@@ -1,9 +1,9 @@
 import QtQuick
+import design
 import "design/primitives"
 import "design/tokens"
 
 Page {
-    // calamares writes sentences here, the row only needs the answer
     function plain(message: string): string {
         const zone = message.match(/timezone to (.+?)\.(<br\/>|$)/i);
         if (zone)

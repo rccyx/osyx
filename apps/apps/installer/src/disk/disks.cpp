@@ -11,10 +11,12 @@
 #include "core/PartitionActions.h"
 #include "core/PartitionCoreModule.h"
 #include "core/PartitionInfo.h"
+#include "placement/placement.hpp"
 #include "secrets.hpp"
 #include "survey.hpp"
 #include "utils/String.h"
 
+#include <QList>
 #include <QLocale>
 #include <QVariantMap>
 #include <algorithm>
@@ -25,6 +27,7 @@
 #include <ranges>
 #include <ryx/ryx.hpp>
 #include <string_view>
+#include <utility>
 
 namespace osyx {
 
@@ -34,7 +37,28 @@ constexpr QLatin1StringView ERASE{"erase"};
 constexpr QLatin1StringView EMPTY{"empty"};
 constexpr qint64 ALIGNMENT = 1024LL * 1024;
 
-} // namespace
+QString _name(Mode mode)
+{
+  switch (mode) {
+    case Mode::none:
+      return {};
+    case Mode::erase:
+      return ERASE;
+    case Mode::empty:
+      return EMPTY;
+  }
+  std::unreachable();
+}
+
+Mode _mode(const QString& name)
+{
+  if (name == ERASE) {
+    return Mode::erase;
+  }
+  return name == EMPTY ? Mode::empty : Mode::none;
+}
+
+}
 
 Disks::Disks(Config* config, PartitionCoreModule* core)
     : _config(config)
@@ -52,7 +76,7 @@ bool Disks::loading() const
 QVariantList Disks::disks() const
 {
   QVariantList list;
-  for (const Disk& disk : _disks) {
+  for (const Disk& disk : _placement.disks()) {
     list << QVariantMap{
         {"name",      disk.name            },
         {"node",      disk.node            },
@@ -69,22 +93,22 @@ QVariantList Disks::disks() const
 
 int Disks::disk() const
 {
-  return _disk;
+  return _placement.index();
 }
 
 QString Disks::mode() const
 {
-  return _mode;
+  return _name(_placement.mode());
 }
 
 double Disks::size() const
 {
-  return double(_size);
+  return double(_placement.size());
 }
 
 double Disks::smallest() const
 {
-  return double(_required);
+  return double(_placement.required());
 }
 
 QString Disks::key() const
@@ -99,135 +123,89 @@ QString Disks::qr() const
 
 bool Disks::placed() const
 {
-  const Disk* disk = _current();
-  if (disk == nullptr) {
-    return false;
-  }
-  if (_mode == ERASE) {
-    return disk->erasable;
-  }
-  return _mode == EMPTY && _size >= _required && _size <= disk->empty;
+  return _placement.ready();
 }
 
 QString Disks::summary() const
 {
-  const Disk* disk = _current();
+  const Disk* disk = _placement.disk();
   if (disk == nullptr) {
     return {};
   }
   if (disk->blank) {
     return tr("Install OSyx on all of %1, encrypted.").arg(disk->name);
   }
-  if (_mode == ERASE) {
+  if (_placement.mode() == Mode::erase) {
     return tr("Erase %1 and install OSyx on all of it, encrypted.")
         .arg(disk->name);
   }
   return tr("Install OSyx in %1 of empty space on %2, encrypted. Everything "
             "else on the disk stays.")
-      .arg(format(double(_size)), disk->name);
+      .arg(format(double(_placement.size()), 1), disk->name);
 }
 
 void Disks::set_disk(int index)
 {
-  if (index == _disk || index < -1 || index >= _disks.size()) {
-    return;
+  if (_placement.pick(index)) {
+    emit changed();
   }
-  _choices.insert(_disk, {.mode = _mode, .size = _size});
-  _disk = index;
-  if (const auto kept = _choices.constFind(index); kept != _choices.cend()) {
-    _mode = kept->mode;
-    _size = kept->size;
-  }
-  else {
-    _suggest();
-  }
-  emit changed();
 }
 
 void Disks::set_mode(const QString& mode)
 {
-  if (_current() != nullptr && mode != _mode) {
-    _mode = mode;
+  if (_placement.choose(_mode(mode))) {
     emit changed();
   }
 }
 
 void Disks::set_size(double bytes)
 {
-  const Disk* disk = _current();
-  if (disk == nullptr || disk->empty == 0) {
-    return;
-  }
-  const qint64 size = std::clamp(std::llround(bytes), _required, disk->empty);
-  if (size != _size) {
-    _size = size;
+  if (_placement.resize(std::llround(bytes))) {
     emit changed();
   }
 }
 
-QString Disks::format(double bytes) const
+QString Disks::format(double bytes, int decimals)
 {
-  return QLocale().formattedDataSize(std::llround(bytes), 0,
+  return QLocale().formattedDataSize(std::llround(bytes), decimals,
                                      QLocale::DataSizeSIFormat);
 }
 
 void Disks::set_required(qint64 bytes)
 {
-  _required = bytes;
+  _placement.require(bytes);
 }
+
 void Disks::load()
 {
-  _disks.clear();
+  QList<Disk> disks;
   const DeviceModel* model = _core->deviceModel();
   const OsproberEntryList entries = _core->osproberEntries();
   for (int row = 0; row < model->rowCount(); ++row) {
     Device* device = model->deviceForIndex(model->index(row));
     if (device != nullptr) {
-      _disks.append(
-          survey({.device = device, .entries = entries, .required = _required}));
+      disks.append(survey({.device = device,
+                           .entries = entries,
+                           .required = _placement.required()}));
     }
   }
-  _settle();
+  _offer(std::move(disks));
 }
 
 void Disks::rehearse(const QVariantList& disks)
 {
+  QList<Disk> described;
   for (const QVariant& disk : disks) {
-    _disks.append(osyx::rehearse(disk.toMap()));
+    described.append(osyx::rehearse(disk.toMap()));
   }
-  _settle();
+  _offer(std::move(described));
 }
 
-void Disks::_settle()
+void Disks::_offer(QList<Disk> disks)
 {
-  _disk = _disks.size() == 1 ? 0 : -1;
-  _suggest();
+  _placement.offer(std::move(disks));
   _loading = false;
   emit changed();
-}
-
-void Disks::_suggest()
-{
-  _mode.clear();
-  const Disk* disk = _current();
-  if (disk == nullptr) {
-    return;
-  }
-  if (disk->blank && disk->erasable) {
-    _mode = ERASE;
-  }
-  else if (disk->empty > 0) {
-    _mode = EMPTY;
-    _size = disk->empty;
-  }
-}
-
-const Disk* Disks::_current() const
-{
-  if (_disk < 0 || _disk >= _disks.size()) {
-    return nullptr;
-  }
-  return &_disks.at(_disk);
 }
 
 std::expected<Device*, Vanished> Disks::_device(const QString& node) const
@@ -248,7 +226,7 @@ std::expected<Device*, Vanished> Disks::_device(const QString& node) const
 
 void Disks::apply()
 {
-  const Disk* disk = _current();
+  const Disk* disk = _placement.disk();
   if (disk == nullptr || !placed()) {
     return;
   }
@@ -278,7 +256,7 @@ Calamares::GlobalStorage* Disks::_storage()
 
 void Disks::_place(Device* device, const Disk& disk)
 {
-  if (_mode == EMPTY) {
+  if (_placement.mode() == Mode::empty) {
     _config->setInstallChoice(Config::InstallChoice::Alongside);
     _fill(device, disk);
     return;
@@ -288,17 +266,16 @@ void Disks::_place(Device* device, const Disk& disk)
       _core, device,
       {_storage()->value("defaultPartitionTableType").toString(),
        _config->eraseFsType(), _config->luksFileSystemType(), _key,
-       _storage()->value("efiSystemPartition").toString(), _required,
+       _storage()->value("efiSystemPartition").toString(), _placement.required(),
        _config->swapChoice()});
 }
 
-// osyx brings its own efi partition, so the other system's files stay untouched
 void Disks::_fill(Device* device, const Disk& disk)
 {
   const qint64 sector = device->logicalSize();
   const qint64 step = ALIGNMENT / sector;
   const qint64 first = (disk.empty_start + step - 1) / step * step;
-  const qint64 last = disk.empty_start + (_size / sector) - 1;
+  const qint64 last = disk.empty_start + (_placement.size() / sector) - 1;
   const qint64 root = first + (PartUtils::efiFilesystemRecommendedSize() / sector);
   Partition* esp = KPMHelpers::createNewPartition(
       device->partitionTable(), *device, PartitionRole(PartitionRole::Primary),
@@ -310,4 +287,4 @@ void Disks::_fill(Device* device, const Disk& disk)
   _core->layoutApply(device, root, last, _config->luksFileSystemType(), _key);
 }
 
-} // namespace osyx
+}

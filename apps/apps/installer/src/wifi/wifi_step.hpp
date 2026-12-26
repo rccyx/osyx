@@ -31,7 +31,7 @@ private:
   void _skip();
 };
 
-} // namespace osyx
+}
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION(WifiStepFactory)
 

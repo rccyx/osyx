@@ -4,6 +4,7 @@
 
 #include <QtQml/qqml.h>
 #include <chrono>
+#include <memory>
 
 namespace osyx {
 
@@ -12,7 +13,7 @@ namespace {
 constexpr qsizetype LOG_LINES = 2000;
 constexpr int SECOND_MS = 1000;
 
-} // namespace
+}
 
 Progress* Progress::shared()
 {
@@ -20,7 +21,7 @@ Progress* Progress::shared()
   if (auto* progress = queue->findChild<Progress*>()) {
     return progress;
   }
-  auto* progress = new Progress(queue);
+  auto* progress = std::make_unique<Progress>(queue).release();
   qmlRegisterSingletonInstance("osyx.install", 1, 0, "Install", progress);
   return progress;
 }
@@ -120,7 +121,6 @@ Answer Progress::pause(std::chrono::seconds length, bool skippable)
     }
     emit ticked(left);
   }
-  // a press can land right as the time runs out
   return _answered.tryAcquire() ? _answer.load() : Answer::retry;
 }
 
@@ -152,14 +152,12 @@ void Progress::_listen()
     _countdown = seconds;
     emit changed();
   });
-  // pause() has to see the last tick's effect before it answers
   connect(this, &Progress::ticked, this, &Progress::_tick,
           Qt::BlockingQueuedConnection);
 }
 
 void Progress::_tick(int left)
 {
-  // an answer already closed it
   if (_countdown == 0) {
     return;
   }
@@ -192,4 +190,4 @@ void Progress::_advance(double percent, const QString& step)
   emit changed();
 }
 
-} // namespace osyx
+}

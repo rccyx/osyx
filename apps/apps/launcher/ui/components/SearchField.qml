@@ -1,4 +1,5 @@
 import QtQuick
+import design
 import "../tokens"
 
 Item {
@@ -12,7 +13,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Math.max(1, root.scaleFactor)
-        color: Style.alpha(root.backend.theme.foreground, field.activeFocus ? Effects.searchFocusedOpacity : Effects.searchIdleOpacity)
+        color: Colors.alpha(root.backend.theme.foreground, field.activeFocus ? Effects.fieldFocused : Effects.fieldIdle)
         Behavior on color {
             ColorAnimation {
                 duration: Motion.transition
@@ -59,8 +60,8 @@ Item {
         color: root.backend.theme.foreground
         selectionColor: root.backend.theme.accent
         selectedTextColor: root.backend.theme.background
-        font.family: Typography.family
-        font.pixelSize: Typography.search * root.scaleFactor
+        font.family: Typography.text
+        font.pixelSize: Sizes.search * root.scaleFactor
         maximumLength: 512
         selectByMouse: true
         onTextChanged: root.backend.search(text)

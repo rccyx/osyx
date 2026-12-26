@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import design
 import "components"
 import "tokens"
 
@@ -17,6 +18,12 @@ Window {
     readonly property real scaleFactor: Math.min(1, width * Spacing.widthFraction / Spacing.contentWidth, height * Spacing.heightFraction / Spacing.contentHeight)
 
     property bool closing: false
+
+    Binding {
+        target: Colors
+        property: "palette"
+        value: root.backend.theme
+    }
 
     function closePanel(): void {
         if (closing)
@@ -39,12 +46,11 @@ Window {
 
         Rectangle {
             anchors.fill: parent
-            color: Style.alpha(root.backend.theme.background, Effects.backdropOpacity)
+            color: Colors.alpha(root.backend.theme.background, Backdrop.opacity)
         }
 
         AmbientLight {
             anchors.fill: parent
-            colors: root.backend.theme
         }
 
         TapHandler {
@@ -121,8 +127,8 @@ Window {
             text: "Applications<font color='" + root.backend.theme.accent.toString() + "'>.</font>"
             color: root.backend.theme.foreground
             font.weight: Typography.headingWeight
-            font.pixelSize: Typography.heading * root.scaleFactor
-            font.letterSpacing: Typography.headingTracking * root.scaleFactor
+            font.pixelSize: Sizes.heading * root.scaleFactor
+            font.letterSpacing: Sizes.headingTracking * root.scaleFactor
         }
 
         Label {
@@ -132,8 +138,8 @@ Window {
             anchors.left: parent.left
             text: "WORKSPACE LAUNCHER"
             color: root.backend.theme.muted
-            font.pixelSize: Typography.subtitle * root.scaleFactor
-            font.letterSpacing: Typography.subtitleTracking * root.scaleFactor
+            font.pixelSize: Sizes.subtitle * root.scaleFactor
+            font.letterSpacing: Sizes.subtitleTracking * root.scaleFactor
         }
 
         SearchField {
@@ -169,8 +175,8 @@ Window {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: (search.input.text.trim().length === 0 ? root.backend.total + (root.backend.total === 1 ? " APPLICATION" : " APPLICATIONS") : root.backend.count + (root.backend.count === 1 ? " RESULT" : " RESULTS"))
-                font.pixelSize: Typography.footer * root.scaleFactor
-                font.letterSpacing: Typography.footerTracking * root.scaleFactor
+                font.pixelSize: Sizes.footer * root.scaleFactor
+                font.letterSpacing: Sizes.footerTracking * root.scaleFactor
                 color: root.backend.theme.muted
             }
 
@@ -196,7 +202,7 @@ Window {
                 width: Math.min(implicitWidth, parent.width - Spacing.errorTextInset * root.scaleFactor)
                 wrapMode: Text.Wrap
                 text: root.backend.error
-                font.pixelSize: Typography.error * root.scaleFactor
+                font.pixelSize: Sizes.error * root.scaleFactor
                 color: root.backend.theme.foreground
             }
         }
@@ -221,7 +227,7 @@ Window {
 
         Timer {
             id: wheelGate
-            interval: Motion.wheelInterval
+            interval: Paging.wheelInterval
         }
 
         Component.onCompleted: search.input.forceActiveFocus()

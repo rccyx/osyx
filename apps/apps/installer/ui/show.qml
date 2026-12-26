@@ -1,6 +1,6 @@
 import QtQuick
+import design
 import "design/primitives"
-import "design/tokens"
 
 Arrows {
     id: root
@@ -94,7 +94,6 @@ Arrows {
             font.pixelSize: Typography.note
         }
 
-        // the module behind this is only there once calamares has loaded it
         Loader {
             anchors.horizontalCenter: parent.horizontalCenter
             active: root.activatedInCalamares

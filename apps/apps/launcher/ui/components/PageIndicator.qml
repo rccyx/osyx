@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import design
 import "../tokens"
 
 Flickable {
@@ -43,10 +44,10 @@ Flickable {
                 }
                 Rectangle {
                     anchors.centerIn: parent
-                    width: (marker.active ? Spacing.activeDotWidth : Spacing.dotSize) * root.scaleFactor
-                    height: Spacing.dotSize * root.scaleFactor
+                    width: (marker.active ? Metrics.activeDot : Metrics.dotSize) * root.scaleFactor
+                    height: Metrics.dotSize * root.scaleFactor
                     radius: height / 2
-                    color: marker.active ? root.backend.theme.accent : Style.alpha(root.backend.theme.muted, Effects.indicatorOpacity)
+                    color: marker.active ? root.backend.theme.accent : Colors.alpha(root.backend.theme.muted, Effects.indicatorOpacity)
                     Behavior on width {
                         NumberAnimation {
                             duration: Motion.transition

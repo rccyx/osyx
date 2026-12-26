@@ -14,24 +14,6 @@ die() {
   exit 1
 }
 
-packages() {
-  local missing=() package
-  while read -r package; do
-    [[ -z $package || $package == \#* ]] && continue
-    dpkg-query -W -f='${Status}' "$package" 2>/dev/null |
-      grep -q 'ok installed' || missing+=("$package")
-  done <"$ORCH/../packages.deb"
-  if ((${#missing[@]} == 0)); then
-    printf 'installer: packages already installed\n'
-    return
-  fi
-  printf 'installer: installing %s\n' "${missing[*]}"
-  local root=()
-  ((EUID == 0)) || root=(sudo)
-  "${root[@]}" apt-get update
-  "${root[@]}" apt-get install -y --no-install-recommends "${missing[@]}"
-}
-
 checkout() {
   local dir=$1 repo=$2 rev=$3
   printf 'installer: checking %s at %s\n' "${dir#"$DEPS"/}" "${rev:0:12}"
@@ -93,10 +75,6 @@ fonts() {
 export GIT_TERMINAL_PROMPT=0
 mkdir -p "$DEPS/calamares"
 
-packages
-# the same ryx every app uses
-read -r _ url commit _ < <(grep '^ryx ' "$ORCH/../../../orch/packages.git")
-checkout "$DEPS/ryx" "$url" "$commit"
 checkout "$DEPS/calamares/source" https://github.com/calamares/calamares.git \
   "$CALAMARES"
 calamares

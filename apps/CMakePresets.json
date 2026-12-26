@@ -28,7 +28,8 @@
         "BUILD_TESTS": "ON",
         "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
         "CMAKE_LINKER_TYPE": "MOLD",
-        "CMAKE_EXE_LINKER_FLAGS": "-B${sourceDir}/.deps/mold/bin"
+        "CMAKE_EXE_LINKER_FLAGS": "-B${sourceDir}/.deps/mold/bin",
+        "CMAKE_SHARED_LINKER_FLAGS": "-B${sourceDir}/.deps/mold/bin"
       }
     },
     {

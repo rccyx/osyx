@@ -7,7 +7,7 @@ debian-amd64 := "debian:13@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929
 debian-arm64 := "debian:13@sha256:419b787bd9e8f8f0228a16dfcac9bf92cdeb73516777577dd78d8d2525af146c"
 jobs := `echo $(( ($(nproc) + 1) / 2 ))`
 host := if arch() == "aarch64" { "arm64" } else { "amd64" }
-installer := "../../apps/apps/installer"
+apps := "../../apps"
 
 iso arch=host:
     #!/usr/bin/env bash
@@ -18,10 +18,11 @@ iso arch=host:
         *) echo "iso: pick x86 or arm"; exit 1 ;;
     esac
     mkdir -p out
-    builder=osyx-iso:$arch-$(cat Dockerfile {{installer}}/packages.deb | sha256sum | cut -c1-12)
+    packages=$(grep -oh '^[^# ]\+' {{apps}}/orch/packages.deb {{apps}}/apps/installer/packages.deb | xargs)
+    builder=osyx-iso:$arch-$(cat Dockerfile - <<<"$packages" | sha256sum | cut -c1-12)
     docker image inspect "$builder" >/dev/null 2>&1 ||
         docker build --platform "linux/$arch" --build-arg BASE="$image" \
-            -t "$builder" -f Dockerfile {{installer}}
+            --build-arg PACKAGES="$packages" -t "$builder" - <Dockerfile
     docker run --rm --privileged --platform "linux/$arch" \
         --cpus {{jobs}} --cpu-shares 2 -v "osyx-iso-$arch:/work" \
         -e XDG_DATA_HOME=/work/data -e CCACHE_DIR=/work/ccache \

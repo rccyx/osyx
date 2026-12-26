@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import design
 import "../tokens"
 
 Item {
@@ -9,7 +10,7 @@ Item {
     required property real scaleFactor
     readonly property int columnCount: backend.featured ? 12 : 3
     readonly property int rowCount: backend.featured ? 4 : 3
-    readonly property real gap: Spacing.gap * scaleFactor
+    readonly property real gap: Metrics.gap * scaleFactor
     readonly property real cellWidth: (width - gap * (columnCount - 1)) / columnCount
     readonly property real cellHeight: (height - gap * (rowCount - 1)) / rowCount
     property int previousPage: 0
@@ -35,7 +36,7 @@ Item {
                 y: modelData.row * (root.cellHeight + root.gap)
                 width: modelData.columns * (root.cellWidth + root.gap) - root.gap
                 height: modelData.rows * (root.cellHeight + root.gap) - root.gap
-                onActivated: root.backend.activate(index)
+                onClicked: root.backend.activate(index)
             }
         }
 
@@ -43,7 +44,7 @@ Item {
             anchors.centerIn: parent
             visible: root.backend.count === 0
             text: root.backend.total === 0 ? "No applications configured." : "No applications found."
-            font.pixelSize: Typography.empty * root.scaleFactor
+            font.pixelSize: Sizes.empty * root.scaleFactor
             color: root.backend.theme.muted
         }
     }
@@ -54,7 +55,7 @@ Item {
         target: pageContent
         property: "opacity"
         to: 1
-        duration: Motion.page
+        duration: Paging.duration
         easing.type: Easing.OutCubic
     }
 
@@ -63,7 +64,7 @@ Item {
         function onViewChanged() {
             if (root.previousPage !== root.backend.page) {
                 transition.stop();
-                pageContent.opacity = Motion.pageStartOpacity;
+                pageContent.opacity = Paging.startOpacity;
                 transition.start();
                 root.previousPage = root.backend.page;
             }
@@ -82,7 +83,7 @@ Item {
         onActiveChanged: {
             if (active) {
                 distance = activeTranslation.x;
-            } else if (Math.abs(distance) >= Spacing.swipeThreshold * root.scaleFactor) {
+            } else if (Math.abs(distance) >= Paging.swipeThreshold * root.scaleFactor) {
                 root.backend.step(distance < 0 ? 1 : -1);
             }
         }

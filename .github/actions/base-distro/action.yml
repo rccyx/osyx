@@ -34,6 +34,8 @@ runs:
       run: |
         # shellcheck disable=SC2086 # PATHS is a list of paths
         git archive HEAD $PATHS | docker exec -i --user smoke base-distro tar -xf - -C /workspace
+        # brand/version reads the version from the last commit
+        tar -cf - .git | docker exec -i --user smoke base-distro tar -xf - -C /workspace
 
     - name: add backports for clang 21
       if: inputs.clang-21 == 'true'

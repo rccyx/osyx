@@ -1,5 +1,5 @@
 import osyx.firmware 1.0
-import "design/primitives"
+import design
 
 Action {
     text: qsTr("Restart to settings")

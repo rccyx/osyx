@@ -1,17 +1,23 @@
 import QtQuick
+import design
 import "../tokens"
 
-InteractiveSurface {
+Tile {
     id: root
     objectName: "tilePlane"
 
     required property var app
+    required property var colors
     required property real scaleFactor
-    cornerRadius: Spacing.tileRadius * scaleFactor
+    activeFocusOnTab: false
+    bright: true
+    hoverStrength: 0.78
+    followDuration: Motion.pointer
+    cornerRadius: Metrics.radius * scaleFactor
 
     readonly property real inset: Math.min(width * Spacing.tileInsetWidth, height * Spacing.tileInsetHeight, Spacing.tileInset * scaleFactor)
     readonly property real iconSize: Math.min(width * Spacing.iconWidthFraction, height * Spacing.iconHeightFraction, (app.prominent ? Spacing.iconProminent : app.compact ? Spacing.iconCompact : Spacing.iconRegular) * scaleFactor)
-    readonly property real labelSize: Math.min(width * Typography.tileWidthFraction, height * Typography.tileHeightFraction, (app.prominent ? Typography.tileProminent : app.compact ? Typography.tileCompact : Typography.tileRegular) * scaleFactor)
+    readonly property real labelSize: Math.min(width * Sizes.tileWidthFraction, height * Sizes.tileHeightFraction, (app.prominent ? Sizes.tileProminent : app.compact ? Sizes.tileCompact : Sizes.tileRegular) * scaleFactor)
 
     Image {
         id: icon
@@ -31,11 +37,11 @@ InteractiveSurface {
         anchors.fill: icon
         visible: !icon.visible
         radius: width * Spacing.initialRadiusFraction
-        color: Style.alpha(root.colors.accent, Effects.initialOpacity)
+        color: Colors.alpha(root.colors.accent, Effects.initialOpacity)
         Label {
             anchors.centerIn: parent
             text: root.app.name.slice(0, 1).toUpperCase()
-            font.pixelSize: Math.max(1, parent.width * Typography.initialFraction)
+            font.pixelSize: Math.max(1, parent.width * Sizes.initialFraction)
             color: root.colors.foreground
         }
     }
@@ -51,7 +57,7 @@ InteractiveSurface {
         text: root.app.name
         elide: Text.ElideRight
         color: root.colors.foreground
-        font.weight: Typography.tileWeight
+        font.weight: Sizes.tileWeight
         font.pixelSize: Math.max(1, root.labelSize)
     }
 }

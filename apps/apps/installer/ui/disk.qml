@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import io.calamares.ui 1.0
+import design
 import "design/primitives"
 import "design/tokens"
 
@@ -44,7 +45,7 @@ Page {
             return qsTr("OSyx, the whole disk");
         const found = disk.systems.length > 0 ? disk.systems.join(", ") : "";
         if (picked && config.mode === "empty")
-            return [found, qsTr("OSyx %1").arg(config.format(config.size))].filter(Boolean).join(" + ");
+            return [found, qsTr("OSyx %1").arg(config.format(config.size, 1))].filter(Boolean).join(" + ");
         return found || (disk.blank ? qsTr("Empty") : qsTr("No system found"));
     }
 
@@ -149,7 +150,7 @@ Page {
                         spacing: Spacing.gap
 
                         Text {
-                            text: qsTr("OSyx gets %1").arg(config.format(config.size))
+                            text: qsTr("OSyx gets %1").arg(config.format(config.size, 1))
                             color: Colors.foreground
                             font.family: Typography.display
                             font.pixelSize: Typography.row
@@ -162,7 +163,7 @@ Page {
                             height: 24
                             from: config.smallest
                             to: page.roomy ? page.current.empty : from
-                            stepSize: 10e9
+                            stepSize: 500e6
                             value: config.size
                             onMoved: {
                                 page.confirming = false;
@@ -279,7 +280,7 @@ Page {
                     text: config.key
                     color: Colors.foreground
                     font.family: Typography.mono
-                    font.pixelSize: Typography.key
+                    font.pixelSize: Sizes.key
                     opacity: page.scanning ? 0 : 1
 
                     Behavior on opacity {

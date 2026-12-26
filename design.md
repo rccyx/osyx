@@ -94,7 +94,31 @@ Two systemd user units start `clock --internal-worker`, which rings timers that 
 
 ### Installer
 
-Plugins and QML screens that Calamares loads, so there's no `main.cpp`, no `add_app`, no `just install` and no block. It keeps exceptions and RTTI because Qt and Calamares need them. Warnings, hardening, sanitizers, formatting and clang-tidy come from `apps/`. `orch/setup` builds the pinned Calamares. `just setup` first, then `just app` shows the screens. The ISO is `just iso` in `boot/iso`.
+Plugins and QML screens that Calamares loads, so there's no `main.cpp`, no `add_app`, no `just install` and no block. It builds through the same `CMakeLists.txt`, presets, ryx and `orch` as the other apps, but keeps exceptions and RTTI because Calamares needs them. Its own `cmake/` finds Calamares, compiles its disk code, and makes the branding and the preview. `just setup` builds the pinned Calamares and links `compile_commands.json`, `just app` shows the screens. The ISO is `just iso` in `boot/iso`.
+
+Shared code sits in small libraries that don't need Calamares, so tests can use them:
+
+- `process` runs a program and says whether it didn't start, crashed or refused, and cleans its output into lines.
+- `network` talks to NetworkManager: `online()`, `scan()`, `join()` as a ryx chain, and `Monitor`, which follows the connection. The Wi-Fi screen and the install steps both use it.
+- `retry` has the pauses between tries of a step that needs the internet.
+- `placement` decides which disk, how much of it, and whether that can be installed on.
+- `work.hpp` starts an async ryx task from Qt. Dropping it stops the task and the program it waits for.
+
+`disk`, `stage` and `wifi` are the Calamares plugins on top. `just test` and `just sanitizers` work like in the other apps, and the network tests use a fake `nmcli`.
+
+Its screens use `apps/design`. `ui/design/primitives` only keeps what belongs to the installer, like `Page` and `Finder`, and the keyboard page imports from there.
+
+### Design system
+
+`apps/design` is a QML module, `import design`. `tokens/` has the colors, glass effects, sizes, motion and fonts, `components/` has `Glass`, `Tile`, `Action`, `Field` and `Label`. An app sets `Colors.palette` once from its own theme and everything follows. Layout sizes of one app stay in that app. The launcher sets `bright: true` for its stronger edges. The launcher compiles the module in, the installer ships it in `calamares/qml/design`.
+
+### Names and releases
+
+- It's called a release, never a drop.
+- Nothing public mentions Debian or the build tools. Checks say `iso / build OSyx Melville <date> (x86_64)`, `release / @<repo owner> approve (production)` and `release / push OSyx Melville <date>`.
+- The full name is `OSyx Melville 2026.12.26`. `brand/CODENAME` changes only when the Debian base does. The date is the commit's, `brand/version` prints it. Nobody bumps a number.
+- `main` builds both ISOs on every merge that isn't only docs and keeps them 30 days. Once `mergeable` is green, `release` waits for the user. Approving pushes those same files, nothing builds again. One release a day, the last one wins.
+- `production` exists, the user is its only reviewer and only `main` can use it. Never delete it, GitHub would make a new one without a reviewer and every merge would release.
 
 ### Launcher
 
@@ -182,7 +206,7 @@ They're plain shell and never use anything from `~/osyx`, because it can be gone
 
 ### Still to build, one at a time
 
-1. **Installer:** it's in `apps/apps/installer` now, `boot/iso` builds the ISO from it. Next, share components and design tokens with the launcher. A fresh install also has to run `themes cinnabar` in full before the user sees anything. Today provisioning only runs `init`, which writes the config files and runs the hooks, but doesn't set the wallpaper or pick the login.
+1. **Installer:** it's in `apps/apps/installer` now, `boot/iso` builds the ISO from it. A fresh install also has to run `themes cinnabar` in full before the user sees anything. Today provisioning only runs `init`, which writes the config files and runs the hooks, but doesn't set the wallpaper or pick the login.
 2. **What ships:** only open source apps. Chromium, VSCodium, and OSyx's own clock, launcher and Plate in `builtins/`, which has to work, while `apps/` is allowed to fail. Rust stays for wallpaper and lookas, Node stays for Neovim's completion.
 3. **Blocks.** The old installer is deleted, there's no backwards compatibility and `dev` is allowed to be broken meanwhile. The user commits.
    - Every block is written, built in and examples, and `docs/blocks.md` explains them. None of it has run yet, CI is next.

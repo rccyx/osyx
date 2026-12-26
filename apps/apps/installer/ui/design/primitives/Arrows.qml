@@ -1,13 +1,19 @@
 import QtQuick
+import design
+import "../tokens/themes.js" as Themes
+import "../../theme/name.js" as Picked
 
-// arrows move through whatever tab would, enter clicks. lists, sliders and
-// text fields take the arrows they need first
 FocusScope {
     id: root
 
     property bool activatedInCalamares: false
 
-    // every page is its own window, so the keyboard has to be handed over
+    Binding {
+        target: Colors
+        property: "palette"
+        value: Themes.themes[Picked.name]
+    }
+
     onActivatedInCalamaresChanged: {
         if (activatedInCalamares) {
             Window.window.requestActivate();

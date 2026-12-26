@@ -34,10 +34,7 @@ blocks install "${folders[@]}" | tee /tmp/again
 every_block_says 'already installed' < /tmp/again
 
 # essentials takes sudo and Git with it, so it goes last and on its own
-rest=()
-for folder in base/*/; do
-    [[ $folder == base/essentials/ ]] || rest+=("${folder%/}")
-done
+mapfile -t rest < <(grep -vx essentials base/order | sed 's|^|base/|')
 rest+=("${folders[@]:1}")
 blocks uninstall "${rest[@]}"
 blocks uninstall "${rest[@]}" | tee /tmp/again

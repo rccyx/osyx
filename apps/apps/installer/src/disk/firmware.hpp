@@ -12,13 +12,11 @@ class Firmware final : public QObject
 public:
   using QObject::QObject;
 
-  // a tpm 2.0 is there and secure boot is on
   [[nodiscard]] static bool ready();
 
-  // restarts straight into the computer's own settings
-  Q_INVOKABLE void restart() const;
+  Q_INVOKABLE static void restart();
 };
 
-} // namespace osyx
+}
 
 #endif

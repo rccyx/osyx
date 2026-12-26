@@ -1,14 +1,12 @@
 #ifndef OSYX_DISKS_HPP
 #define OSYX_DISKS_HPP
 
-#include "survey.hpp"
+#include "placement/placement.hpp"
 
-#include <QHash>
+#include <QList>
 #include <QObject>
 #include <QString>
-#include <QStringList>
 #include <QVariantList>
-#include <QVector>
 #include <expected>
 
 namespace Calamares {
@@ -16,6 +14,7 @@ class GlobalStorage;
 }
 
 class Config;
+class Device;
 class PartitionCoreModule;
 
 namespace osyx {
@@ -23,12 +22,6 @@ namespace osyx {
 struct Vanished
 {
   QString path;
-};
-
-struct Choice
-{
-  QString mode;
-  qint64 size = 0;
 };
 
 class Disks final : public QObject
@@ -47,14 +40,9 @@ class Disks final : public QObject
 private:
   Config* _config;
   PartitionCoreModule* _core;
-  QVector<Disk> _disks;
-  QHash<int, Choice> _choices;
-  QString _mode;
+  Placement _placement;
   QString _key;
   QString _qr;
-  qint64 _required = 0;
-  qint64 _size = 0;
-  int _disk = -1;
   bool _loading = true;
 
 public:
@@ -76,7 +64,7 @@ public:
   void set_size(double bytes);
   void set_required(qint64 bytes);
 
-  [[nodiscard]] Q_INVOKABLE QString format(double bytes) const;
+  [[nodiscard]] Q_INVOKABLE static QString format(double bytes, int decimals = 0);
 
   void load();
   void rehearse(const QVariantList& disks);
@@ -86,9 +74,7 @@ signals:
   void changed();
 
 private:
-  void _settle();
-  void _suggest();
-  [[nodiscard]] const Disk* _current() const;
+  void _offer(QList<Disk> disks);
   [[nodiscard]] std::expected<Device*, Vanished>
   _device(const QString& node) const;
   [[nodiscard]] static Calamares::GlobalStorage* _storage();
@@ -96,6 +82,6 @@ private:
   void _fill(Device* device, const Disk& disk);
 };
 
-} // namespace osyx
+}
 
 #endif

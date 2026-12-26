@@ -17,7 +17,6 @@ constexpr int KEY_GROUP_DIGITS = 6;
 constexpr quint32 KEY_GROUP_LIMIT = 1'000'000;
 constexpr int CODE_DIGITS = 8;
 constexpr quint32 CODE_LIMIT = 100'000'000;
-// cameras need this much white around the code
 constexpr int QR_MARGIN = 4;
 
 QString _digits(quint32 limit, int width)
@@ -26,7 +25,7 @@ QString _digits(quint32 limit, int width)
   return QString::number(number).rightJustified(width, '0');
 }
 
-} // namespace
+}
 
 QString recovery_key()
 {
@@ -67,4 +66,4 @@ QString qr_image(const QString& text)
   return "data:image/png;base64," + QString::fromLatin1(png.toBase64());
 }
 
-} // namespace osyx
+}

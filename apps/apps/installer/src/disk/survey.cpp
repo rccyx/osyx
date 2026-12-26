@@ -2,6 +2,7 @@
 
 #include "core/OsproberEntry.h"
 #include "partition/PartitionIterator.h"
+#include "placement/placement.hpp"
 
 #include <cmath>
 #include <kpmcore/core/device.h>
@@ -25,7 +26,6 @@ QStringList _systems(const Device* device, const OsproberEntryList& entries)
   for (const OsproberEntry& entry : entries) {
     if (entry.path.startsWith(device->deviceNode()) && !entry.prettyName.isEmpty())
     {
-      // os-prober calls most of them Windows Boot Manager
       systems << (entry.prettyName.contains(WINDOWS) ? QString(WINDOWS)
                                                      : entry.prettyName);
     }
@@ -64,7 +64,6 @@ Disk _scan(Device* device, qint64 required)
     }
   }
   const PartitionTable* table = device->partitionTable();
-  // an old mbr table can run out of partition slots
   if (mounted || disk.empty < required || table == nullptr ||
       table->type() != PartitionTable::gpt)
   {
@@ -74,13 +73,12 @@ Disk _scan(Device* device, qint64 required)
   return disk;
 }
 
-} // namespace
+}
 
 Disk survey(const Survey& input)
 {
   Disk disk = _scan(input.device, input.required);
   disk.systems = _systems(input.device, input.entries);
-  // a locked windows can hide from os-prober
   if (disk.bitlocker && !disk.systems.contains(WINDOWS)) {
     disk.systems.prepend(WINDOWS);
   }
@@ -105,4 +103,4 @@ Disk rehearse(const QVariantMap& disk)
   };
 }
 
-} // namespace osyx
+}

@@ -1,5 +1,6 @@
 import QtQuick
 import osyx.install 1.0
+import design
 import "design/primitives"
 import "design/tokens"
 
@@ -70,7 +71,7 @@ Column {
         text: Install.offline ? qsTr("Waiting for the internet. It carries on by itself.") : qsTr("That didn't work. Trying again in %1 seconds.").arg(Install.countdown)
         color: Colors.danger
         font.family: Typography.text
-        font.pixelSize: Typography.log
+        font.pixelSize: Sizes.log
     }
 
     Pane {
@@ -86,7 +87,7 @@ Column {
             wrapMode: Text.WrapAnywhere
             color: Colors.alpha(Colors.foreground, 0.8)
             font.family: Typography.mono
-            font.pixelSize: Typography.log
+            font.pixelSize: Sizes.log
         }
     }
 
@@ -96,7 +97,6 @@ Column {
         triggeredOnStart: true
         running: root.reading
         onTriggered: {
-            // leave the list alone while someone scrolls up to read
             if (pane.list.count > 0 && !pane.list.atYEnd)
                 return;
             pane.model = Install.log();

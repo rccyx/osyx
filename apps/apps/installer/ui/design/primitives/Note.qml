@@ -1,5 +1,5 @@
 import QtQuick
-import "../tokens"
+import design
 
 Text {
     property bool warning: false

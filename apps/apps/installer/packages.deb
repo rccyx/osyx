@@ -1,19 +1,8 @@
-# build tools
-cmake
-ninja-build
+# builds Calamares and downloads the fonts
 ccache
 clang
-pkgconf
-git
 curl
-ca-certificates
 unzip
-just
-
-# lint and format. qmllint and qmlformat come from qt6-declarative-dev-tools
-clang-format
-clang-tidy
-shellcheck
 
 # blurs and tints the wallpapers into the installer backgrounds
 imagemagick
@@ -25,7 +14,6 @@ qemu-user-binfmt
 qt6-base-dev
 qt6-base-private-dev
 qt6-declarative-dev
-qt6-declarative-dev-tools
 qt6-tools-dev
 qt6-l10n-tools
 qt6-svg-dev

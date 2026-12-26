@@ -1,4 +1,5 @@
 import QtQuick
+import design
 import "../tokens"
 
 Item {

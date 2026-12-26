@@ -41,17 +41,45 @@ include(Sanitizers)
 include(Dependencies)
 
 # what every program, library and test of ours is compiled with. a function and
-# not global flags, so ryx and Qt don't get our warnings
+# not global flags, so ryx and Qt don't get our warnings. EXCEPTIONS is for the
+# installer, Calamares needs them
 function(configure_target target)
-  target_compile_options(${target} PRIVATE
+  cmake_parse_arguments(PARSE_ARGV 1 arg "EXCEPTIONS" "" "")
+  if(NOT arg_EXCEPTIONS)
     # errors go through ryx, so exceptions and runtime type info are dead weight
-    -fno-exceptions -fno-rtti
+    target_compile_options(${target} PRIVATE -fno-exceptions -fno-rtti)
+  endif()
+  target_compile_options(${target} PRIVATE
     # each function and variable apart, so the linker can drop the unused ones
     -ffunction-sections -fdata-sections)
   target_link_options(${target} PRIVATE -Wl,--gc-sections)
   enable_warnings(${target})
   enable_hardening(${target})
   enable_sanitizers(${target})
+endfunction()
+
+# add_tests(clock LIBRARIES clock_core) builds a test from every .cpp in tests/
+function(add_tests name)
+  cmake_parse_arguments(PARSE_ARGV 1 arg "EXCEPTIONS" "" "LIBRARIES")
+  set(options "")
+  if(arg_EXCEPTIONS)
+    set(options EXCEPTIONS)
+  endif()
+
+  set(tests "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  file(GLOB_RECURSE suites CONFIGURE_DEPENDS RELATIVE "${tests}" "${tests}/*.cpp")
+  foreach(suite IN LISTS suites)
+    # tests/model/timer.cpp is clock.model.timer
+    string(REGEX REPLACE "\\.cpp$" "" target "${name}.${suite}")
+    string(REPLACE "/" "." target "${target}")
+    add_executable(${target} "${tests}/${suite}")
+    target_include_directories(${target} PRIVATE "${tests}")
+    target_link_libraries(${target} PRIVATE ${arg_LIBRARIES})
+    configure_target(${target} ${options})
+    add_test(NAME ${target} COMMAND ${target})
+    # a test that hangs fails, it doesn't hold up CI for hours
+    set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+  endforeach()
 endfunction()
 
 # add_app(clock) builds clock from src/ and a test from every .cpp in tests/.
@@ -78,26 +106,13 @@ function(add_app name)
   configure_target(${name})
 
   if(BUILD_TESTS)
-    set(tests "${CMAKE_CURRENT_SOURCE_DIR}/tests")
-    file(GLOB_RECURSE suites CONFIGURE_DEPENDS RELATIVE "${tests}" "${tests}/*.cpp")
-    foreach(suite IN LISTS suites)
-      # tests/model/timer.cpp is clock.model.timer
-      string(REGEX REPLACE "\\.cpp$" "" target "${name}.${suite}")
-      string(REPLACE "/" "." target "${target}")
-      add_executable(${target} "${tests}/${suite}")
-      target_include_directories(${target} PRIVATE "${tests}")
-      target_link_libraries(${target} PRIVATE ${name}_core)
-      configure_target(${target})
-      add_test(NAME ${target} COMMAND ${target})
-      # a test that hangs fails, it doesn't hold up CI for hours
-      set_tests_properties(${target} PROPERTIES TIMEOUT 60)
-    endforeach()
+    add_tests(${name} LIBRARIES ${name}_core)
   endif()
 endfunction()
 
 # one app at a time, so it builds without the libraries of the others
 set(APP "" CACHE STRING "App to build")
-if(NOT EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/src/main.cpp")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/CMakeLists.txt")
   message(FATAL_ERROR "Unknown app: ${APP}")
 endif()
 add_subdirectory("apps/${APP}")

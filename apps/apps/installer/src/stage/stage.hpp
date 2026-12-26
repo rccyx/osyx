@@ -3,16 +3,20 @@
 
 #include "CppJob.h"
 #include "DllMacro.h"
+#include "process/process.hpp"
 #include "progress.hpp"
+#include "retry/pauses.hpp"
 #include "utils/PluginFactory.h"
 
-#include <QProcess>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <expected>
 
 namespace osyx {
 
-// one long install step: a command in the new system that streams its output,
-// waits out a lost connection and asks what to do when it fails
 class PLUGINDLLEXPORT Stage final : public Calamares::CppJob
 {
   Q_OBJECT
@@ -41,16 +45,16 @@ public:
 private:
   [[nodiscard]] QStringList _argv() const;
   [[nodiscard]] QProcessEnvironment _environment() const;
-  [[nodiscard]] int _run();
-  [[nodiscard]] Answer _next(bool apps, std::size_t& retried);
+  [[nodiscard]] std::expected<void, process::ExitError> _run();
+  [[nodiscard]] Answer _next(bool apps, Pauses& pauses);
+  [[nodiscard]] bool _offline() const;
   [[nodiscard]] bool _reconnect();
-  void _stream(QProcess& process);
   void _report(const QStringList& lines);
   void _collect(const QString& line);
   void _follow(const QString& line);
 };
 
-} // namespace osyx
+}
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION(StageFactory)
 

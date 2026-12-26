@@ -31,11 +31,12 @@ base() {
 
 layer() {
   printf 'iso: building the installer layer\n'
-  cmake --preset release -B "$work/installer"
-  cmake --build "$work/installer"
+  cmake -S /osyx/apps --preset release -B "$work/apps" -DAPP=installer \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$work/apps"
   rm -rf "$layer"
   mkdir -p "$layer"
-  DESTDIR=$layer cmake --install "$work/installer"
+  DESTDIR=$layer cmake --install "$work/apps"
   DESTDIR=$layer "$installer/orch/calamares" "$work/calamares" /usr
   rm -rf "$layer/usr/include" "$layer"/usr/lib/*/cmake \
     "$layer/usr/share/applications/calamares.desktop"
@@ -47,7 +48,6 @@ layer() {
 
 # the installed system gets the commit this ISO was built from
 checkout() {
-  git config --global --replace-all safe.directory '*'
   git clone --quiet --depth 1 file:///osyx "$layer/opt/osyx"
   git -C "$layer/opt/osyx" remote set-url origin https://github.com/rccyx/osyx
   printf 'iso: installs OSyx %s\n' "$(git -C "$layer/opt/osyx" log -1 --format='%h %s')"
@@ -84,8 +84,13 @@ assemble() {
 }
 
 export DEBIAN_FRONTEND=noninteractive
-"$installer/orch/setup"
+export CXX=clang++ CMAKE_CXX_COMPILER_LAUNCHER=ccache
+export OSYX_DEPS=$work/deps
+# the repo is mounted from outside, git refuses one another user owns
+git config --global --replace-all safe.directory '*'
 cd "$installer"
+PYTHONPATH=/osyx/apps python3 -B -m orch packages
+./orch/setup
 layer
 checkout
 base

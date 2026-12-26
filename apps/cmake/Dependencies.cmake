@@ -3,8 +3,13 @@
 # apps find their Debian libraries through pkg-config
 find_package(PkgConfig REQUIRED)
 
-# orch/packages.git pins it, orch puts it here
-set(ryx_source "${PROJECT_SOURCE_DIR}/.deps/ryx")
+# orch/packages.git pins it, orch puts it here. the ISO can't write to the repo,
+# so it picks another folder
+set(deps "$ENV{OSYX_DEPS}")
+if(NOT deps)
+  set(deps "${PROJECT_SOURCE_DIR}/.deps")
+endif()
+set(ryx_source "${deps}/ryx")
 if(NOT EXISTS "${ryx_source}/CMakeLists.txt")
   message(FATAL_ERROR "ryx is missing, run just install")
 endif()

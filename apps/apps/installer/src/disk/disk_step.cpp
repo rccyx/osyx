@@ -16,6 +16,7 @@
 
 #include <QQmlEngine>
 #include <QtConcurrent/QtConcurrent>
+#include <memory>
 
 namespace osyx {
 
@@ -35,7 +36,7 @@ DiskStep::DiskStep(QObject* parent)
   connect(&_scan, &QFutureWatcher<void>::finished, this,
           [this] { _disks.load(); });
   qmlRegisterSingletonInstance("osyx.firmware", 1, 0, "Firmware",
-                               new Firmware(this));
+                               std::make_unique<Firmware>(this).release());
 }
 
 QString DiskStep::prettyName() const
@@ -139,8 +140,7 @@ Calamares::RequirementsList DiskStep::checkRequirements()
                  "Turn on your security chip and Secure Boot. OSyx uses "
                  "them to open your disk by itself. Look for \"TPM\" and "
                  "\"Secure Boot\" in your computer's settings.");
-           }, // without uefi there's no secure boot to turn on yet
-       .satisfied = _rehearsal || !efi || Firmware::ready(),
+           }, .satisfied = _rehearsal || !efi || Firmware::ready(),
        .mandatory = true},
   };
 }
@@ -150,7 +150,7 @@ QObject* DiskStep::getConfig()
   return &_disks;
 }
 
-} // namespace osyx
+}
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION(DiskStepFactory,
                                     registerPlugin<osyx::DiskStep>();)

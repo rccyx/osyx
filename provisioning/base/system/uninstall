@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# most of the desktop leans on these, so apt takes that with them. your GPG keys stay
+# most of the desktop leans on these, so apt takes that with them. your GPG keys stay,
+# and so does tzdata, Python needs it
 set -euo pipefail
 cd "$(dirname "$0")"
 
-mapfile -t packages < <(grep -o '^[^# ]\+' packages)
+mapfile -t packages < <(grep -o '^[^# ]\+' packages | grep -vx tzdata)
 if ! dpkg -s "${packages[@]}" &>/dev/null; then
     echo "system not installed"
     exit 0

@@ -1,4 +1,5 @@
 import QtQuick
+import design
 import "design/primitives"
 import "design/tokens"
 
@@ -8,7 +9,6 @@ Page {
     property string ssid
     property bool secure: false
 
-    // the network needs a few seconds after boot, so say nothing before that
     property bool settled: false
 
     function onActivate() {

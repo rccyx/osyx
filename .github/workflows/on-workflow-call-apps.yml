@@ -80,9 +80,10 @@ jobs:
           .github/scripts/base-distro "$APP" just sanitizers
 
       # cmake keeps the compiler a tree was first configured with, so clang
-      # gets a clean one
+      # gets a clean one. llvm-21 has the archiver and linker plugin Clang needs to
+      # optimize the whole program at once
       - name: clang-21 build
         run: |
-          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21
+          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21 llvm-21
           .github/scripts/base-distro "$APP" just clean
           .github/scripts/base-distro "$APP" env CXX=clang++-21 just build

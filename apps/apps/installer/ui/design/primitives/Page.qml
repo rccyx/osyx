@@ -1,5 +1,6 @@
 import QtQuick
 import io.calamares.ui 1.0
+import design
 import "../tokens"
 
 Arrows {
@@ -82,7 +83,7 @@ Arrows {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Spacing.footer
-        height: Spacing.buttonHeight
+        height: Metrics.buttonHeight
 
         Image {
             anchors.left: parent.left
@@ -105,8 +106,8 @@ Arrows {
                 Rectangle {
                     required property int index
                     readonly property bool current: index === root.screen
-                    width: current ? Spacing.activeDot : Spacing.dotSize
-                    height: Spacing.dotSize
+                    width: current ? Metrics.activeDot : Metrics.dotSize
+                    height: Metrics.dotSize
                     radius: height / 2
                     color: current ? Colors.accent : Colors.alpha(Colors.foreground, Effects.indicatorOpacity)
 

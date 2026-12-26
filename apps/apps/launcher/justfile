@@ -35,11 +35,11 @@ lint:
 
 format:
     @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
-    @find ui -name '*.qml' | xargs -n 1 {{qmlformat}} -i
+    @find ui ../../design -name '*.qml' | xargs -n 1 {{qmlformat}} -i
 
 format-check:
     @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
-    @find ui -name '*.qml' | while read -r file; do {{qmlformat}} "$file" | diff -u "$file" -; done
+    @find ui ../../design -name '*.qml' | while read -r file; do {{qmlformat}} "$file" | diff -u "$file" -; done
 
 install:
     @python3 -m orch packages

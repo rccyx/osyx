@@ -1,13 +1,13 @@
 import QtQuick
 import io.calamares.core 1.0
 import io.calamares.ui 1.0
+import design
 import "design/primitives"
 import "design/tokens"
 
 Page {
     id: root
 
-    // the apps that didn't install, each with the command that gets it
     property var missing: []
     property string code
 
@@ -54,8 +54,8 @@ Page {
                 text: root.code
                 color: Colors.foreground
                 font.family: Typography.mono
-                font.pixelSize: Typography.code
-                font.letterSpacing: Typography.codeTracking
+                font.pixelSize: Sizes.code
+                font.letterSpacing: Sizes.codeTracking
             }
         }
 

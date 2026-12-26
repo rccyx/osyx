@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import design
 import "../tokens"
 
 Item {

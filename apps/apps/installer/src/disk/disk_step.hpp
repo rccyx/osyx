@@ -41,7 +41,7 @@ public:
   QObject* getConfig() override;
 };
 
-} // namespace osyx
+}
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION(DiskStepFactory)
 

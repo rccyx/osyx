@@ -1,4 +1,5 @@
 import hashlib
+import os
 import platform
 import shutil
 import subprocess
@@ -7,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORCH = ROOT / "orch"
-DEPS = ROOT / ".deps"
+DEPS = Path(os.environ.get("OSYX_DEPS", ROOT / ".deps"))
 
 
 def debian(app: str, dev: bool) -> None:

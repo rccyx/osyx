@@ -1,5 +1,7 @@
 #include "firmware.hpp"
 
+#include "utils/Logger.h"
+
 #include <QByteArray>
 #include <QFile>
 #include <QProcess>
@@ -17,21 +19,26 @@ constexpr QLatin1StringView SECURE_BOOT{
 QByteArray _read(const QString& path)
 {
   QFile file(path);
-  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+  if (file.open(QIODevice::ReadOnly)) {
+    return file.readAll();
+  }
+  if (file.exists()) {
+    cWarning() << "firmware: cannot read" << path << file.errorString();
+  }
+  return {};
 }
 
-} // namespace
+}
 
 bool Firmware::ready()
 {
-  // the last byte of the variable is the switch itself
   return _read(TPM_VERSION).trimmed() == "2" &&
          _read(SECURE_BOOT).endsWith('\x01');
 }
 
-void Firmware::restart() const
+void Firmware::restart()
 {
   QProcess::startDetached("systemctl", {"reboot", "--firmware-setup"});
 }
 
-} // namespace osyx
+}
