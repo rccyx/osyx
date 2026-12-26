@@ -166,23 +166,6 @@ jobs:
     with:
       publish: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
 
-  syncer-changes:
-    name: packages / syncer / changes
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-changes.yml
-    with:
-      paths: |
-        packages/syncer
-        internals
-      ignore_docs: true
-
-  syncer:
-    name: packages / syncer
-    needs: [syncer-changes, python]
-    if: needs.syncer-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-syncer.yml
-
   provisioner-changes:
     name: provisioning / changes
     needs: changes
@@ -191,6 +174,8 @@ jobs:
     with:
       paths: |
         provisioning
+        packages/blocks
+        apps
         builders
         home
         brand
@@ -201,6 +186,8 @@ jobs:
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro
         .github/scripts/builders-manifest
+        .github/scripts/opt-ins-test.sh
+        .github/scripts/block-test.sh
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
@@ -239,8 +226,6 @@ jobs:
       - boot
       - installer-changes
       - installer
-      - syncer-changes
-      - syncer
       - provisioner-changes
       - builders
       - provisioner
@@ -261,5 +246,4 @@ jobs:
             ${{ (needs.changes.outputs.changed == 'false' || needs.installer-changes.outputs.changed == 'false') && 'installer,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'builders, provisioner,' || '' }}
-            secrets, forbidden, duplicates, shell, lua, python,
-            syncer-changes, syncer
+            secrets, forbidden, duplicates, shell, lua, python

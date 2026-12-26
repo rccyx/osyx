@@ -44,6 +44,14 @@ layer() {
     "$layer/etc/systemd/system/graphical.target.wants/osyx-installer.service"
 }
 
+# the installed system gets the commit this ISO was built from
+checkout() {
+  git config --global --replace-all safe.directory '*'
+  git clone --quiet --depth 1 file:///osyx "$layer/opt/osyx"
+  git -C "$layer/opt/osyx" remote set-url origin https://github.com/rccyx/osyx
+  printf 'iso: installs OSyx %s\n' "$(git -C "$layer/opt/osyx" log -1 --format='%h %s')"
+}
+
 # the layer isn't part of the base, so apt never saw what calamares links to
 verify() {
   local missing
@@ -78,6 +86,7 @@ export DEBIAN_FRONTEND=noninteractive
 "$installer/orch/setup"
 cd "$installer"
 layer
+checkout
 base
 verify
 assemble

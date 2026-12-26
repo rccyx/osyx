@@ -1,6 +1,0 @@
-apparmor  # containers don't start without its parser when the kernel uses AppArmor
-dbus-user-session  # Docker without root needs a user session
-iptables  # container networking
-libseccomp2  # limits what containers can ask the kernel
-libsystemd0  # starts as a systemd service
-nftables  # container networking

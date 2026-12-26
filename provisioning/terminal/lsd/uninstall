@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -f ~/.config/mise/conf.d/osyx-lsd.toml ]]; then
+    echo "lsd not installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise uninstall "lsd@$(mise current lsd)"
+rm ~/.config/mise/conf.d/osyx-lsd.toml
+rm -rf ~/.config/lsd
+echo "lsd uninstalled"

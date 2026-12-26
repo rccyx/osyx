@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf
+if [ ! -e "$config" ]; then
+    install -Dm644 btop.conf "$config"
+fi
+
+if dpkg-query -W -f '${db:Status-Abbrev}' btop 2>/dev/null | grep -q '^ii'; then
+    echo "btop already installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y btop
+echo "btop installed"

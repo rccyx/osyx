@@ -1,7 +1,0 @@
-nwg-look  # picks the GTK theme on Wayland
-adwaita-icon-theme  # icons and the cursor
-hicolor-icon-theme  # where apps put their icons
-librsvg2-common  # SVG icons in GTK
-libglib2.0-bin  # gsettings
-gsettings-desktop-schemas  # the settings gsettings changes
-python3-jinja2  # Flavors fills in its theme templates with it

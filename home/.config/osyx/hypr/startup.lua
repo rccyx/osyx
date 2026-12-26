@@ -12,14 +12,8 @@ end
 local placed = {
     {
         class = "chromium",
-        workspace = 2,
+        workspace = 3,
         command = "chromium --no-first-run --no-default-browser-check --new-window",
-    },
-    { class = "code", workspace = 4, command = "code" },
-    {
-        class = "brave-youtube.com__-default",
-        workspace = 9,
-        command = "brave-browser --no-first-run --no-default-browser-check --app=https://youtube.com",
     },
 }
 
@@ -48,9 +42,9 @@ end)
 
 -- only fires at login, a reload doesn't reopen everything
 hl.on("hyprland.start", function()
-    start_on(1, "obsidian")
-    for _ = 1, 3 do
-        start_on(3, variables.term)
+    start_on(1, "launcher")
+    for _, command in ipairs({ "plate", "clock", "tmux" }) do
+        start_on(2, variables.term .. " " .. command)
     end
     for _, app in ipairs(placed) do
         app.rule:set_enabled(true)

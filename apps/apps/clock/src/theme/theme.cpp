@@ -11,7 +11,7 @@
 #include <ryx/result.hpp>
 #include <string_view>
 #include <system_error>
-#include <toml++/toml.hpp>
+#include <toml++/toml.hpp> // IWYU pragma: keep
 
 namespace clock_app {
 namespace {

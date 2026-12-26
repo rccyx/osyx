@@ -22,7 +22,7 @@ check_equal(std::string_view found, std::string_view wanted,
             std::source_location where = std::source_location::current())
 {
   if (found != wanted) {
-    std::println(stderr, "found \"{}\", wanted \"{}\"", found, wanted);
+    std::println(stderr, R"(found "{}", wanted "{}")", found, wanted);
     check(false, where);
   }
 }

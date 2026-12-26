@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# icons and GTK's own packages stay, every GTK app needs them
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if ! dpkg -s nwg-look &>/dev/null; then
+    echo "appearance not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y nwg-look
+rm -rf ~/.local/share/themes/Catppuccin-Macchiato-Blue-Dark ~/.local/share/themes/Catppuccin-Dark-Macchiato-BL-LB ~/.config/gtk-3.0/settings.ini
+echo "appearance uninstalled"

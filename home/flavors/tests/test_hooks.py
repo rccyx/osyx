@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
 
+import pytest
+
 from tests.desktop import HOOKS, Desktop, script
 
 SETTINGS = """\
@@ -107,11 +109,14 @@ def test_nvim_uses_vague_for_a_flavor_it_does_not_know(tmp_path: Path) -> None:
     assert desktop.read(".local/state/osyx/nvim/theme") == "vague\n"
 
 
-def test_vscode_goes_back_to_atom_one_dark_and_keeps_the_rest(tmp_path: Path) -> None:
+@pytest.mark.parametrize("editor", ["VSCodium", "Code"])
+def test_vscode_goes_back_to_atom_one_dark_and_keeps_the_rest(
+    tmp_path: Path, editor: str
+) -> None:
     desktop = Desktop(tmp_path)
     desktop.flavor(desktop.personal / "lava")
     shutil.copy(HOOKS / "vscode", desktop.hooks)
-    settings = desktop.home / ".config/Code/User/settings.json"
+    settings = desktop.home / f".config/{editor}/User/settings.json"
     settings.parent.mkdir(parents=True)
     settings.write_text(SETTINGS)
 
@@ -120,13 +125,14 @@ def test_vscode_goes_back_to_atom_one_dark_and_keeps_the_rest(tmp_path: Path) ->
     assert settings.read_text() == SETTINGS.replace("Dracula", "Atom One Dark")
 
 
-def test_vscode_keeps_linked_settings_linked(tmp_path: Path) -> None:
+@pytest.mark.parametrize("editor", ["VSCodium", "Code"])
+def test_vscode_keeps_linked_settings_linked(tmp_path: Path, editor: str) -> None:
     desktop = Desktop(tmp_path)
     desktop.flavor(desktop.personal / "lava")
     shutil.copy(HOOKS / "vscode", desktop.hooks)
     dotfile = desktop.home / "dotfiles.json"
     dotfile.write_text(SETTINGS)
-    settings = desktop.home / ".config/Code/User/settings.json"
+    settings = desktop.home / f".config/{editor}/User/settings.json"
     settings.parent.mkdir(parents=True)
     settings.symlink_to(dotfile)
 
@@ -145,3 +151,4 @@ def test_vscode_stays_quiet_when_vscode_was_never_opened(tmp_path: Path) -> None
 
     assert applied.stderr == ""
     assert not (desktop.home / ".config/Code").exists()
+    assert not (desktop.home / ".config/VSCodium").exists()

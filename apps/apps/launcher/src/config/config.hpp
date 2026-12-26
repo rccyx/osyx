@@ -1,7 +1,7 @@
 #ifndef LAUNCHER_CONFIG_CONFIG_HPP
 #define LAUNCHER_CONFIG_CONFIG_HPP
 
-#include "config/document.hpp"
+#include "config/document.hpp" // IWYU pragma: export
 
 #include <QColor>
 #include <QString>

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# most of the desktop leans on these, so apt takes that with them. your GPG keys stay
+set -euo pipefail
+cd "$(dirname "$0")"
+
+packages=($(sed 's/#.*//' packages))
+if ! dpkg -s "${packages[@]}" &>/dev/null; then
+    echo "system not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}"
+rm -rf ~/.gnupg/gpg-agent.conf
+echo "system uninstalled"

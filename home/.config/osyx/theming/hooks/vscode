@@ -5,8 +5,10 @@ case $1 in
     *) theme="Atom One Dark" ;;
 esac
 
-settings=~/.config/Code/User/settings.json
-[ -f "$settings" ] || exit 0
-sed -i --follow-symlinks \
-    "s/\"workbench.colorTheme\": *\"[^\"]*\"/\"workbench.colorTheme\": \"$theme\"/" \
-    "$settings"
+for editor in VSCodium Code; do
+    settings=~/.config/$editor/User/settings.json
+    [ -f "$settings" ] || continue
+    sed -i --follow-symlinks \
+        "s/\"workbench.colorTheme\": *\"[^\"]*\"/\"workbench.colorTheme\": \"$theme\"/" \
+        "$settings"
+done

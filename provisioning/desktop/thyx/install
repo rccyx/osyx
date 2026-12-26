@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# always the newest commit on dev, it's ours so it isn't pinned
+set -euo pipefail
+
+url=https://github.com/rccyx/thyx
+installed=$HOME/.local/state/osyx/blocks/thyx
+
+newest=$(git ls-remote --exit-code "$url" refs/heads/dev | cut -f1)
+if [[ -x /usr/local/bin/thyx && -f $installed && $(<"$installed") == "$newest" ]]; then
+    echo "thyx already installed"
+    exit 0
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+git clone --quiet --depth 1 --branch dev "$url" "$scratch/thyx"
+cd "$scratch/thyx"
+uv run --isolated --locked --no-dev --python /usr/bin/python3 python -m thyx install --yes
+mkdir -p "${installed%/*}"
+git rev-parse HEAD > "$installed"
+echo "thyx installed"

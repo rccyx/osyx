@@ -186,7 +186,7 @@ A hook can be a shell script, a Python script or a compiled binary. OSyx execute
 
 ### The hooks included with OSyx
 
-**`vscode`** keeps VS Code on Atom One Dark across flavor changes. If someone selects another theme inside VS Code, the next flavor change restores Atom One Dark. Edit one line in the hook to use a different theme.
+**`vscode`** keeps VSCodium and VS Code on Atom One Dark across flavor changes. If someone selects another theme inside the editor, the next flavor change restores Atom One Dark. Edit one line in the hook to use a different theme.
 
 **`nvim`** selects a Neovim colorscheme for each flavor:
 

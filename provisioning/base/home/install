@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# flavors and ~/.config/osyx, straight from the repo's home folder
+set -euo pipefail
+cd "$(dirname "$0")"
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if [[ -f ~/flavors/theme-names.toml ]]; then
+    echo "home already installed"
+    exit 0
+fi
+
+apt update
+# flavors fills in its theme templates with it
+apt install --no-install-recommends python3-jinja2
+mkdir -p ~/.config
+cp -r --update=none ../../../home/flavors ~
+cp -r --update=none ../../../home/.config/osyx ~/.config
+/usr/bin/python3 ~/flavors/generate.py init cinnabar
+echo "home installed"

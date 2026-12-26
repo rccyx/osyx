@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.local/bin/ccmd ]; then
+    echo "clipboard not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/ccmd ~/.local/bin/cop ~/.local/bin/cpf ~/.local/lib/osyx/clipboard.zsh
+echo "clipboard uninstalled"

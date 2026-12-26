@@ -1,0 +1,46 @@
+#!/bin/sh
+# Obsidian 1.15.1, 2026-11-12
+set -eu
+cd "$(dirname "$0")"
+
+if [ -x /opt/obsidian/obsidian ] ||
+    dpkg-query -W -f '${db:Status-Abbrev}' obsidian 2>/dev/null | grep -q '^ii'; then
+    echo "obsidian already installed"
+    exit 0
+fi
+
+release=https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1
+arch=$(dpkg --print-architecture)
+# there's no .deb for arm64
+case $arch in
+    amd64)
+        file=obsidian_1.15.1_amd64.deb
+        sha256=f77b6dfc8c040214f2febad2b1b9b051b6a838a47b0f4fb90a31cfcb79b8fcec
+        ;;
+    arm64)
+        file=obsidian-1.15.1-arm64.tar.gz
+        sha256=acc219e57e2630c4936e7655126572b62167ea02c2e66f8c25c948ad072b4e70
+        ;;
+    *)
+        echo "Obsidian only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the file as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/$file" "$release/$file"
+echo "$sha256  $scratch/$file" | sha256sum --check --quiet
+
+if [ "$arch" = amd64 ]; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/$file"
+else
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y libasound2t64 libatspi2.0-0t64 \
+        libgbm1 libgtk-3-0t64 libnotify4 libnss3 libsecret-1-0 libuuid1 xdg-utils
+    sudo mkdir -p /opt/obsidian
+    sudo tar -xzf "$scratch/$file" --strip-components=1 --no-same-owner -C /opt/obsidian
+    sudo install -Dm755 obsidian /usr/local/bin/obsidian
+fi
+echo "obsidian installed"

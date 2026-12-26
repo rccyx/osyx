@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# the GTK theme, Catppuccin 1.0.1, 2026-06-22
+set -euo pipefail
+cd "$(dirname "$0")"
+
+packages=($(sed 's/#.*//' packages))
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s "${packages[@]}" &>/dev/null && [[ -e ~/.local/share/themes/Catppuccin-Dark-Macchiato-BL-LB ]]; then
+    echo "appearance already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends "${packages[@]}"
+cp -r --update=none home/. ~
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --silent --show-error --location --retry 5 --output "$scratch/theme.tar.xz" \
+    https://github.com/Fausto-Korpsvart/Catppuccin-GTK-Theme/releases/download/v1.0.1/Catppuccin-Macchiato.tar.xz
+echo "1c924b33a95f7a27cb2cbdddbbd483977455719bb3a27889f9ed7b08bd3ec8e9  $scratch/theme.tar.xz" | sha256sum --check --quiet
+tar -xJf "$scratch/theme.tar.xz" -C "$scratch"
+mkdir -p ~/.local/share/themes
+cp -r "$(find "$scratch" -type d -name Catppuccin-Macchiato-Blue-Dark -print -quit)" ~/.local/share/themes
+# the name gtk-3.0/settings.ini asks for
+ln -sfn Catppuccin-Macchiato-Blue-Dark ~/.local/share/themes/Catppuccin-Dark-Macchiato-BL-LB
+echo "appearance installed"

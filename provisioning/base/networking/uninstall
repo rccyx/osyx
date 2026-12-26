@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# no Wi-Fi and no DNS after this
+set -euo pipefail
+cd "$(dirname "$0")"
+
+packages=($(sed 's/#.*//' packages))
+if ! dpkg -s "${packages[@]}" &>/dev/null; then
+    echo "networking not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${packages[@]}"
+echo "networking uninstalled"

@@ -1,5 +1,0 @@
-libayatana-appindicator3-1  # tray icon
-libayatana-ido3-0.4-0  # widgets the tray menu needs
-libegl1  # draws the window on the GPU
-libgles2  # OpenGL ES, used through EGL
-xdg-user-dirs  # finds the Downloads folder

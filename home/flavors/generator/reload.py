@@ -99,8 +99,6 @@ def run(argv: list[str], *, quiet: bool = False) -> Optional[str]:
 def _apply_wallpaper(path: Path) -> None:
     if which("wallpaper"):
         run(["wallpaper", "set", str(path)])
-    elif which("waypaper"):
-        run(["waypaper", "--wallpaper", str(path)])
 
 
 def _apply_thyx(theme: str) -> None:

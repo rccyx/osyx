@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <ryx/ryx.hpp>
 #include <span>
@@ -34,8 +35,8 @@ constexpr auto PATIENCE = 3s;
 class Show final
 {
 private:
-  Scene& _scene;
-  Terminal& _terminal;
+  std::reference_wrapper<Scene> _scene;
+  std::reference_wrapper<Terminal> _terminal;
   Theme _theme;
   Machine _machine{read_machine()};
   Load _load;
@@ -54,8 +55,8 @@ private:
 
   void _resize()
   {
-    _layout = arrange(_terminal.size());
-    _terminal.clear();
+    _layout = arrange(_terminal.get().size());
+    _terminal.get().clear();
     _stale = true;
   }
 
@@ -113,7 +114,7 @@ private:
   [[nodiscard]] auto _wear(const Theme& theme, double seconds)
   {
     return ryx::run<"TextureInvalid">([this, &theme, seconds] {
-             return _scene.prepare(
+             return _scene.get().prepare(
                  {.machine = _machine, .theme = theme, .layout = _layout},
                  seconds);
            })
@@ -139,20 +140,21 @@ private:
   [[nodiscard]] Check _show_badge(double seconds)
   {
     ++_waiting;
-    return _terminal.show({.layer = Layer::badge, .box = _layout.badge},
-                          [this, seconds](std::span<std::byte> pixels) {
-                            _scene.draw_badge(seconds, pixels);
-                          });
+    return _terminal.get().show({.layer = Layer::badge, .box = _layout.badge},
+                                [this, seconds](std::span<std::byte> pixels) {
+                                  _scene.get().draw_badge(seconds, pixels);
+                                });
   }
 
   [[nodiscard]] Check _show_bars(double seconds)
   {
     ++_waiting;
     _load.update(seconds);
-    return _terminal.show(
-        {.layer = Layer::bars, .box = _scene.bars()},
+    return _terminal.get().show(
+        {.layer = Layer::bars, .box = _scene.get().bars()},
         [this, seconds](std::span<std::byte> pixels) {
-          _scene.draw_bars({.seconds = seconds, .levels = _load.levels()}, pixels);
+          _scene.get().draw_bars({.seconds = seconds, .levels = _load.levels()},
+                                 pixels);
         });
   }
 
@@ -162,10 +164,10 @@ private:
       return ryx::ok();
     }
     ++_waiting;
-    return _terminal.show({.layer = Layer::card, .box = _layout.card},
-                          [this, seconds](std::span<std::byte> pixels) {
-                            _scene.draw_text(seconds, pixels);
-                          });
+    return _terminal.get().show({.layer = Layer::card, .box = _layout.card},
+                                [this, seconds](std::span<std::byte> pixels) {
+                                  _scene.get().draw_text(seconds, pixels);
+                                });
   }
 
   [[nodiscard]] auto _send(double seconds)
@@ -177,7 +179,7 @@ private:
                  .and_then([this, seconds] { return _show_card(seconds); })
                  .and_then([this] {
                    Scene::finish();
-                   return _terminal.flush();
+                   return _terminal.get().flush();
                  });
            })
         .msg<"can't send the picture">();
@@ -231,7 +233,7 @@ public:
       if (auto advanced = _advance(); !advanced) {
         return advanced;
       }
-      for (const auto event : _terminal.wait(_time_left())) {
+      for (const auto event : _terminal.get().wait(_time_left())) {
         _handle(event);
       }
     }

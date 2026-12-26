@@ -1,0 +1,13 @@
+gnupg  # checks signatures, signs commits
+locales  # UTF-8
+tzdata  # time zones
+dbus-user-session  # D-Bus for the desktop
+systemd-timesyncd  # keeps the clock right
+xdg-user-dirs  # makes Downloads, Pictures and the rest
+xdg-utils  # xdg-open
+file  # tells file types apart
+wget  # downloads
+rsync  # copies folders
+pciutils  # lspci
+usbutils  # lsusb
+fprintd  # fingerprint login

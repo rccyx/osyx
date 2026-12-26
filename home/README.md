@@ -1,15 +1,10 @@
 # home
 
-This directory maps directly into `$HOME`.
-
-Examples:
+The part of `$HOME` that isn't about one program. `provisioning/base/home` copies it.
 
 ```text
-home/.zshrc        -> ~/.zshrc
-home/zsh/          -> ~/zsh/
-home/.gitconfig    -> ~/.gitconfig
-home/.config/hypr/ -> ~/.config/hypr/
+home/flavors/      -> ~/flavors/
 home/.config/osyx/ -> ~/.config/osyx/
 ```
 
-Everything outside this directory is repo structure, package source, provisioning, docs, or assets.
+A program's config lives in its own block, like `provisioning/terminal/kitty/home/`.

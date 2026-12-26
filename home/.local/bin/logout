@@ -1,6 +1,0 @@
-#!/usr/bin/zsh -f
-set -e
-setopt pipefail
-
-(( $# == 0 )) || { print -u2 "usage: ${0:t}"; exit 2; }
-exec hyprshutdown -t 'Logging out...'

@@ -124,6 +124,16 @@ std::string _take_xeon(Words& words)
   return generation;
 }
 
+std::string_view _core_i_model(const Words& words, Words::const_iterator core)
+{
+  const auto dash = core->find('-');
+  if (dash != std::string_view::npos) {
+    return core->substr(dash + 1);
+  }
+  const auto next = core + 1;
+  return next == words.end() ? std::string_view{} : *next;
+}
+
 std::string _take_intel(Words& words)
 {
   if (words.size() > 2 && words.at(1) == "Xeon") {
@@ -131,11 +141,7 @@ std::string _take_intel(Words& words)
   }
   const auto core = std::ranges::find_if(words, _is_core_i);
   if (core != words.end()) {
-    const auto dash = core->find('-');
-    const auto model = dash != std::string_view::npos ? core->substr(dash + 1)
-                       : core + 1 != words.end()      ? *(core + 1)
-                                                      : std::string_view{};
-    auto generation = _core_i_generation(model);
+    auto generation = _core_i_generation(_core_i_model(words, core));
     *core = core->substr(0, 2);
     words.erase(core + 1, words.end());
     return generation;

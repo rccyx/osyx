@@ -17,3 +17,4 @@ libpipewire-0.3-0t64  # screen sharing
 libpulse0  # sound through PipeWire
 libudev1  # sees cameras and USB devices
 libxkbcommon0  # keyboard layouts
+xz-utils  # unpacks the download

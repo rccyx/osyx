@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if cmp -s mise.toml ~/.config/mise/conf.d/osyx-starship.toml; then
+    echo "starship already installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise install starship
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-starship.toml
+echo "starship installed"

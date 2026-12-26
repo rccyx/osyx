@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# zsh with Oh My Zsh and two plugins, and it becomes your login shell
+set -euo pipefail
+cd "$(dirname "$0")"
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+omz=~/.oh-my-zsh
+clone() {
+    git init --quiet "$3"
+    git -C "$3" fetch --quiet --depth 1 "https://github.com/$1" "$2"
+    git -C "$3" checkout --quiet FETCH_HEAD
+}
+
+if [[ $(getent passwd "$(id -un)") == *:/usr/bin/zsh && -d $omz/custom/plugins/zsh-syntax-highlighting/.git ]]; then
+    echo "zsh already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends zsh
+clone ohmyzsh/ohmyzsh c0140703a53eb0d22be44f7bac318d0baacc927c $omz # 2026-11-16
+clone zsh-users/zsh-autosuggestions e52ee8ca55bcc56a17c828767a3f98f22a68d4eb \
+    $omz/custom/plugins/zsh-autosuggestions # 0.7.1, 2024-11-15
+clone zsh-users/zsh-syntax-highlighting db085e4661f6aafd24e5acb5b2e17e4dd5dddf3e \
+    $omz/custom/plugins/zsh-syntax-highlighting # 0.8.0, 2023-12-18
+cp -r --update=none home/. ~
+sudo usermod --shell /usr/bin/zsh "$(id -un)"
+echo "zsh installed"

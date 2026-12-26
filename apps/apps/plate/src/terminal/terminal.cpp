@@ -21,7 +21,6 @@
 #include <string_view>
 #include <sys/ioctl.h>
 #include <sys/signalfd.h>
-#include <sys/types.h>
 #include <system_error>
 #include <termios.h>
 #include <unistd.h>
@@ -37,6 +36,7 @@ constexpr std::string_view LEAVE =
 constexpr std::string_view ASK_TO_ANSWER = "\x1b[c";
 constexpr std::string_view BEGIN = "\x1b[?2026h";
 constexpr std::string_view END = "\x1b[?2026l";
+constexpr unsigned int HANGUP = POLLHUP | POLLERR;
 constexpr int WRITE_TIMEOUT_MS = 2000;
 constexpr auto LEAVE_TIMEOUT = std::chrono::seconds(1);
 
@@ -51,6 +51,17 @@ timespec _timespec(std::chrono::nanoseconds limit)
   return {.tv_sec = seconds.count(), .tv_nsec = (limit - seconds).count()};
 }
 
+unsigned int _bits(std::string_view chunk)
+{
+  unsigned int bits = 0;
+  for (std::size_t index = 0; index < 3; ++index) {
+    const auto byte =
+        index < chunk.size() ? static_cast<unsigned char>(chunk.at(index)) : 0U;
+    bits = (bits << 8U) | byte;
+  }
+  return bits;
+}
+
 std::string _base64(std::string_view text)
 {
   constexpr std::string_view letters =
@@ -58,12 +69,7 @@ std::string _base64(std::string_view text)
   std::string encoded;
   for (std::size_t at = 0; at < text.size(); at += 3) {
     const auto chunk = text.substr(at, 3);
-    unsigned int bits = 0;
-    for (std::size_t index = 0; index < 3; ++index) {
-      const auto byte =
-          index < chunk.size() ? static_cast<unsigned char>(chunk.at(index)) : 0U;
-      bits = (bits << 8U) | byte;
-    }
+    const auto bits = _bits(chunk);
     for (std::size_t index = 0; index < 4; ++index) {
       const auto letter = (bits >> (18U - (6U * index))) & 63U;
       encoded += index <= chunk.size() ? letters.at(letter) : '=';
@@ -194,7 +200,7 @@ std::span<const Event> Terminal::wait(std::chrono::nanoseconds limit)
   if (::ppoll(watched.data(), watched.size(), &patience, nullptr) <= 0) {
     return _events;
   }
-  if ((watched.at(0).revents & (POLLHUP | POLLERR)) != 0) {
+  if ((static_cast<unsigned int>(watched.at(0).revents) & HANGUP) != 0) {
     _gone = true;
     _events.push_back(Event::quit);
     return _events;

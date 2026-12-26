@@ -68,7 +68,7 @@ Page {
 
         Note {
             visible: root.missing.length > 0
-            text: qsTr("<b>These apps didn't install.</b> Once you're logged in, open a terminal, type <b>cd ~/osyx/provisioning</b>, then run the line for each app you want.")
+            text: qsTr("<b>These apps didn't install.</b> Once you're logged in, open a terminal and run the line for each app you want.")
         }
 
         Pane {

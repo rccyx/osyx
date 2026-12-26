@@ -1,0 +1,13 @@
+#!/bin/sh
+# your profile stays in ~/.config/BraveSoftware
+set -eu
+
+if ! dpkg-query -W -f '${db:Status-Abbrev}' brave-browser 2>/dev/null | grep -q '^ii'; then
+    echo "brave not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y brave-browser brave-keyring
+# Brave leaves this key behind
+sudo rm -f /etc/apt/trusted.gpg.d/brave-browser-release.gpg
+echo "brave uninstalled"

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# bash becomes your login shell again
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ ! -d ~/.oh-my-zsh ]]; then
+    echo "zsh not installed"
+    exit 0
+fi
+
+# first, or there's no shell left to log in with
+sudo usermod --shell /bin/bash "$(id -un)"
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y zsh
+rm -rf ~/.oh-my-zsh ~/zsh ~/.zshrc ~/.hushlogin
+echo "zsh uninstalled"

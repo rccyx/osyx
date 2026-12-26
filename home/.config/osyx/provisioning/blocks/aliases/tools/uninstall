@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.config/osyx/zsh/aliases-tools.zsh ]; then
+    echo "tools not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/genpass_hard ~/.local/bin/genpass_mid ~/.local/bin/loc ~/.local/bin/man ~/.local/bin/vv ~/.config/osyx/zsh/aliases-tools.zsh
+echo "tools uninstalled"

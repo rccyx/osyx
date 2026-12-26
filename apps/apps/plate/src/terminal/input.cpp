@@ -20,7 +20,7 @@ std::size_t _reply_length(std::string_view text)
 
 std::size_t _sequence_length(std::string_view text)
 {
-  const auto end = std::ranges::find_if(
+  const auto* const end = std::ranges::find_if(
       text.substr(2), [](char letter) { return letter >= '@' && letter <= '~'; });
   return end == text.end() ? 0 : static_cast<std::size_t>(end - text.begin()) + 1;
 }

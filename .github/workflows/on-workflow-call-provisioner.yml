@@ -7,100 +7,10 @@ permissions:
   contents: read
 
 jobs:
-  list:
-    name: blocks / (read blocks.py)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      blocks: ${{ steps.list.outputs.blocks }}
-      count: ${{ steps.list.outputs.count }}
-    steps:
-      - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
-        with:
-          persist-credentials: false
-
-      - name: setup uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2, 2026-12-02
-        with:
-          version: "0.13.17"
-          python-version: "3.12"
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      # gcc and hyprland are in the builders workflow. the apps share one slot, or
-      # every new one makes the list longer
-      - name: list the blocks
-        id: list
-        run: |
-          set -euo pipefail
-          blocks="$(uv run --locked --all-packages python -c '
-          import json
-          from provisioning.blocks import BLOCKS
-          blocks = [b for b in BLOCKS if b.name not in ("gcc", "hyprland")]
-          apps = [b.name for b in blocks if b.app]
-          slots = [
-              {
-                  "names": [block.name],
-                  "label": " / ".join(dict.fromkeys((block.folder, block.name))),
-                  "steps": "install / reinstall" + ("" if block.stays else " / uninstall"),
-              }
-              for block in blocks
-              if not block.app
-          ]
-          slots.append({
-              "names": apps,
-              "label": "apps / " + ", ".join(apps),
-              "steps": "install / reinstall / uninstall",
-          })
-          print(json.dumps(slots))')"
-          echo "blocks=$blocks" >> "$GITHUB_OUTPUT"
-          echo "count=$(jq '[.[].names[]] | length' <<< "$blocks")" >> "$GITHUB_OUTPUT"
-
-  block:
-    name: ${{ matrix.block.label }} (${{ matrix.block.steps }})
-    needs: list
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        block: ${{ fromJSON(needs.list.outputs.blocks) }}
-    steps:
-      - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
-        with:
-          persist-credentials: false
-
-      - name: boot the base distro
-        uses: ./.github/actions/base-distro
-        with:
-          paths: &paths >-
-            provisioning home brand builders internals packages/syncer
-            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
-
-      - name: install / reinstall / uninstall
-        env:
-          BLOCKS: ${{ join(matrix.block.names, ' ') }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          failed=()
-          for block in $BLOCKS; do
-            echo "::group::$block"
-            .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh "$block" || failed+=("$block")
-            echo "::endgroup::"
-          done
-          if (( ${#failed[@]} )); then
-            echo "::error::failed: ${failed[*]}"
-            exit 1
-          fi
-
-  full:
-    name: full install / ${{ needs.list.outputs.count }} blocks (${{ matrix.arch }})
-    needs: list
+  built-in:
+    name: built-in / every block but gcc and Hyprland (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -119,16 +29,34 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: *paths
+          paths: provisioning packages/blocks apps home brand internals .github/scripts/provisioning-test.sh
 
-      - name: test provisioning lifecycle
-        shell: bash
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh 2>&1 | tee provisioner.log
+      - name: install / reinstall / uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh
 
-      - name: upload provisioner log
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, 2026-10-07
+  opt-ins:
+    name: opt-ins / VS Code, Brave, Obsidian, LocalSend, Docker, gh, btop, Bun, Go, pnpm, aliases (${{ matrix.arch }}, install / reinstall / uninstall)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
-          name: provisioner-log-${{ matrix.arch }}
-          path: provisioner.log
-          if-no-files-found: ignore
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: provisioning/base packages/blocks home .github/scripts/opt-ins-test.sh
+
+      - name: install / reinstall / uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/opt-ins-test.sh

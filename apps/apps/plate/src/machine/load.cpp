@@ -40,6 +40,17 @@ Ticks _read_line(std::string_view line)
   }
   return ticks;
 }
+
+bool _moved_on(const Ticks& before, const Ticks& after)
+{
+  return after.total > before.total && after.busy >= before.busy;
+}
+
+float _busy_share(const Ticks& before, const Ticks& after)
+{
+  return static_cast<float>(after.busy - before.busy) /
+         static_cast<float>(after.total - before.total);
+}
 }
 
 std::vector<Ticks> parse_ticks(std::string_view stat)
@@ -63,14 +74,12 @@ void Load::_sample()
   auto ticks = parse_ticks(text);
   _targets.resize(ticks.size());
   _levels.resize(ticks.size());
-  if (_ticks.size() == ticks.size()) {
-    for (std::size_t index = 0; index < ticks.size(); ++index) {
-      const auto& before = _ticks.at(index);
-      const auto& after = ticks.at(index);
-      if (after.total > before.total && after.busy >= before.busy) {
-        _targets.at(index) = static_cast<float>(after.busy - before.busy) /
-                             static_cast<float>(after.total - before.total);
-      }
+  const auto comparable = _ticks.size() == ticks.size() ? ticks.size() : 0;
+  for (std::size_t index = 0; index < comparable; ++index) {
+    const auto& before = _ticks.at(index);
+    const auto& after = ticks.at(index);
+    if (_moved_on(before, after)) {
+      _targets.at(index) = _busy_share(before, after);
     }
   }
   _ticks = std::move(ticks);

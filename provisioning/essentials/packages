@@ -1,5 +1,0 @@
-sudo  # provisioning asks for root with it
-git  # clones and updates OSyx
-python3  # runs provisioning, Flavors and the builders
-curl  # downloads
-ca-certificates  # certificates for https

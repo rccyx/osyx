@@ -58,8 +58,8 @@ jobs:
         uses: ./.github/actions/base-distro
         with:
           paths: >-
-            provisioning home brand builders internals packages/syncer
-            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
+            provisioning home brand builders internals packages/blocks
+            pyproject.toml uv.lock .github/scripts/block-test.sh
 
       - name: put the restored build where the builder looks
         run: &load |
@@ -73,7 +73,7 @@ jobs:
 
       - name: compile gcc ${{ needs.versions.outputs.gcc }} from source, install and reinstall it
         id: install
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh gcc install
+        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/gcc install
 
       # completed stages need keeping even when a later step fails. keyed on the
       # builder's own stage markers, so only a different build makes a new entry
@@ -93,7 +93,7 @@ jobs:
           echo "key=builders-$TARGET-$RUNNER_ARCH-$digest" >> "$GITHUB_OUTPUT"
 
       - name: uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh gcc uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/gcc uninstall
 
       - name: cache the gcc build
         if: >-
@@ -138,15 +138,15 @@ jobs:
         uses: ./.github/actions/base-distro
         with:
           paths: >-
-            provisioning home brand builders internals packages/syncer
-            pyproject.toml uv.lock .github/scripts/provisioning-test.sh
+            provisioning home brand builders internals packages/blocks
+            pyproject.toml uv.lock .github/scripts/block-test.sh
 
       - name: put the restored build where the builder looks
         run: *load
 
       - name: compile the hypr stack from source, install and reinstall it
         id: install
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh hyprland install
+        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/hyprland install
 
       - name: save the hypr build
         id: key
@@ -156,7 +156,7 @@ jobs:
         run: *save
 
       - name: uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh hyprland uninstall
+        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/hyprland uninstall
 
       - name: cache the hypr build
         if: >-

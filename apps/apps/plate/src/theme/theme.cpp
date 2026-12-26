@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <toml++/toml.hpp>
+#include <toml++/toml.hpp> // IWYU pragma: keep
 #include <utility>
 
 namespace plate {
@@ -33,10 +33,10 @@ ryx::Result<Color, ThemeError> _color(std::string_view value)
 {
   unsigned int rgb = 0;
   const auto digits = value.substr(std::min<std::size_t>(1, value.size()));
-  const auto* const end = digits.data() + digits.size();
-  const auto parsed = std::from_chars(digits.data(), end, rgb, 16);
+  const auto parsed =
+      std::from_chars(digits.data(), digits.data() + digits.size(), rgb, 16);
   if (!value.starts_with('#') || digits.size() != 6 || parsed.ec != std::errc{} ||
-      parsed.ptr != end)
+      parsed.ptr != digits.data() + digits.size())
   {
     return ryx::err(ThemeError{std::format("not a color: {}", value)});
   }

@@ -1,5 +1,0 @@
-[include]
-    # modularized core config
-    path = .gitconfig.d/config
-    path = .config/osyx/git/user.conf
-    path = .config/osyx/git/aliases.conf

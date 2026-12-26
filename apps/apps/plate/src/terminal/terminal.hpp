@@ -9,6 +9,7 @@
 #include <chrono>
 #include <csignal>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <ryx/result.hpp>
 #include <span>
@@ -20,7 +21,7 @@
 #include <vector>
 
 namespace plate {
-enum class Layer : unsigned int
+enum class Layer : std::uint8_t
 {
   badge,
   card,

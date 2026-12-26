@@ -1,0 +1,33 @@
+#!/bin/sh
+# Brave 1.101.67, 2026-12-18
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' brave-browser 2>/dev/null | grep -q '^ii'; then
+    echo "brave already installed"
+    exit 0
+fi
+
+arch=$(dpkg --print-architecture)
+case $arch in
+    amd64) sha256=2c065f91a147dd2aedda38e45e29d485a11bbf1f50f41e64407b4f4075496a36 ;;
+    arm64) sha256=94f0a2a506d95a03d7111710a1f682c4e09ce638bb62585868e98e7ec04046b2 ;;
+    *)
+        echo "Brave only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the files as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/brave.deb" \
+    "https://github.com/brave/brave-browser/releases/download/v1.101.67/brave-browser_1.101.67_$arch.deb"
+echo "$sha256  $scratch/brave.deb" | sha256sum --check --quiet
+# the key Brave signs its updates with. 1.20
+curl --fail --location --progress-bar --output "$scratch/keyring.deb" \
+    https://brave-browser-apt-release.s3.brave.com/pool/main/b/brave-keyring/brave-keyring_1.20-1.deb
+echo "9ea8725ad4241e4d30bc31b0d5213c7ce24b1dcd5247875b2de1bcba8c4e9b00  $scratch/keyring.deb" |
+    sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/brave.deb" "$scratch/keyring.deb"
+echo "brave installed"

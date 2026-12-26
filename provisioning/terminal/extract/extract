@@ -1,0 +1,40 @@
+#!/usr/bin/zsh -f
+set -e
+
+if (( $# != 1 )) || [[ $1 == --help ]]; then
+  print 'usage: extract <file, partial name or glob>'
+  exit 0
+fi
+
+file=$1
+if [[ ! -f $file ]]; then
+  matches=()
+  for candidate in *(N.); do
+    case $candidate in
+      *.asc|*.sig|*.sha256|*.sha1|*.md5) continue ;;
+    esac
+    if [[ $candidate == *${~1}* ]]; then
+      matches+=("$candidate")
+    fi
+  done
+  case $#matches in
+    0) print -u2 'no matching archive'; exit 1 ;;
+    1) file=$matches[1] ;;
+    *) file=$(printf '%s\0' "${matches[@]}" | fzf --read0 --prompt='archive > ') ;;
+  esac
+fi
+
+[[ $file != -* ]] || file=./$file
+case $file in
+  *.tar|*.tar.xz|*.tar.gz|*.tar.bz2|*.tar.zst|*.tgz|*.tbz2|*.tzst) exec tar -xf "$file" ;;
+  *.xz) exec unxz "$file" ;;
+  *.gz) exec gunzip "$file" ;;
+  *.bz2) exec bunzip2 "$file" ;;
+  *.zst) exec unzstd "$file" ;;
+  *.zip) exec unzip "$file" ;;
+  *.rar) exec bsdtar -xf "$file" ;;
+  *.7z) exec 7z x "$file" ;;
+  *.Z) exec uncompress "$file" ;;
+  *.deb) exec dpkg -x "$file" "extracted_${file:t:r}" ;;
+  *) print -u2 "unsupported archive: $file"; exit 1 ;;
+esac

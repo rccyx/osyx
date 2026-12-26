@@ -4,16 +4,17 @@ For the next agent. Written 2026-12-25. Git ignores this file, never commit it. 
 
 ## What OSyx is
 
-A Debian 13 distro with Hyprland, for x86 and ARM. The ISO in `boot/installer` clones this repo from `dev`, then `provisioning/bootstrap` installs everything block by block. A push to `dev` is enough for provisioning fixes, no new ISO.
+A Debian 13 distro with Hyprland, for x86 and ARM. The ISO in `boot/installer` carries the commit it was built from, copies it to `~/osyx`, then runs `provisioning/base/essentials/install`, `packages/blocks/install` and `blocks install provisioning`. A push to `dev` is enough for provisioning fixes, no new ISO.
 
 | Folder | What it holds |
 | --- | --- |
 | `boot/` | boot screen and the Calamares installer |
-| `provisioning/` | one block per thing installed, listed in `provisioning/blocks.py` |
+| `provisioning/` | one folder per thing installed, see Blocks |
+| `packages/blocks/` | the `blocks` command, one shell script that installs itself like any block |
 | `builders/` | compiles GCC and Hyprland from source |
 | `system/` | small C services and controls |
 | `apps/` | the C++ apps, the focus right now |
-| `packages/` | submodules, each its own repo |
+| `packages/` | submodules, each its own repo, and `blocks` |
 | `home/`, `brand/`, `internals/` | dotfiles, branding, repo-wide checks |
 
 ## Rules that never bend
@@ -80,7 +81,7 @@ Launcher also has `preview-icons`, which shows whatever is in `icons/` in the br
 
 ### Pins
 
-- `provisioning/debian-date`: the day every Debian package comes from. Bootstrap, the apps and CI all read it. A machine with newer updates than that day can refuse to install until it moves.
+- `provisioning/debian-date`: the day the apps' Debian packages come from, and CI's clang. Blocks don't read it, each one pins its own day. A machine with newer updates than that day can refuse to install until it moves.
 - `apps/orch/packages.deb` is production, `dev-packages.deb` is development, `apps/apps/<app>/packages.deb` is the app's own.
 - `apps/orch/packages.git`: `ryx`, by commit. The pin is behind its main branch.
 - `apps/orch/dev-packages.tar`: mold 3.0.0 by checksum, x86 and ARM. Debian's 2.37 can't link what GCC 16 builds, and GCC 16 is what's on this machine. Only the test presets use mold.
@@ -112,9 +113,62 @@ A fullscreen Qt Quick launcher for Hyprland. `config/` parses the catalog and th
 
 ## Extending it
 
-OSyx owns the desktop: Hyprland, Mako, Kitty, the shell, the login, the boot screen and the OSyx apps. Everything else belongs to the user. They get a good setup out of the box, and they can change or delete any of it. Nobody installs OSyx except from the ISO, so the ISO is what has to feel finished.
+People get a free, open source, good looking and fast Linux, and nobody is forced to keep any of it. They can strip it to the bone or build on top. Nobody installs OSyx except from the ISO, so the ISO is what has to feel finished.
 
-Anything outside the desktop plugs in from `~/.config/osyx`, never by editing OSyx.
+User number 6,000 never opens a pull request to add their own app. They plug it in from `~/.config/osyx`, without editing OSyx. It's the same idea as flavors: ours ship in the repo, theirs sit in their config.
+
+### Two homes, don't mix them up
+
+- `home/` in this repo is what we ship. Provisioning copies it to a person's real home when OSyx installs, and never overwrites a file that's already there. No app reads the repo's copy.
+- `~/` is the real home of whoever uses the machine. On this machine that's the user's own setup, and `~/.config/osyx` is their private repo.
+
+All the work below happens in this repo. The user's own home comes later, don't use it as the example and don't sync it unless they ask.
+
+### Blocks
+
+The user's design. The folders are the system, and `blocks` only runs them.
+
+- A block is a folder with an executable `install` and `uninstall`, named exactly that, in any language. Both are safe to run twice.
+- A folder without them is a group, nested as deep as it needs to be.
+- `blocks install base` runs every `install` under `base/`, `blocks uninstall base/audio` takes one off, and `blocks install .` does everything. It takes any folder and knows nothing else, no list and no receipts. Without it, `./install` by hand does the same.
+- A group can have a plain text `order` file, one name a line. The user writes it. Whatever it doesn't list runs after, by name. Uninstall goes backwards.
+- It stops at the first block that fails. It never asks "are you sure".
+- A block that needs another one runs its `install` directly, like Hyprland with `../gcc/install`. Blocks never check on each other beyond that.
+- Every block pins itself, there's no global date. Debian packages come from the day written in the block, with apt's `APT::Snapshot`. Moving one block's day moves only that block, but two blocks that share a package share its version, because a machine has one of each.
+- thyx and asryx aren't pinned, on purpose. thyx installs the newest commit on `dev`, asryx the newest on `main`, and running `install` again updates them.
+- Simple blocks are shell, complex ones Python.
+- A block holds everything it needs: settings, extensions, images. Settings are plain files, never text inside Python. `uninstall` takes the settings out too, but leaves a file the person changed and says so.
+- Everything can come off, `base/` too. It's their machine.
+- No symlinks for anything we install. `packages/blocks` is a block too, and its `install` copies the command to `~/.local/bin`.
+
+The same convention lives in two places:
+
+| | In this repo | On a person's machine |
+| --- | --- | --- |
+| Ours, installed by default | `provisioning/` | `~/osyx/provisioning/` |
+| Opt-ins, and whatever they add | `home/.config/osyx/provisioning/blocks/` | `~/.config/osyx/provisioning/blocks/` |
+
+Where `provisioning/` is going, in install order:
+
+    base/        essentials system networking audio fonts branding build-tools home
+    runtimes/    node rust
+    desktop/     gcc hyprland tools screenshot appearance sddm thyx wallpaper
+    terminal/    zsh starship kitty tmux yazi lsd extract tools
+    editor/      neovim codium
+    builtins/    clock launcher plate asryx lookas
+    apps/        chromium
+
+The opt-ins get copied with the rest of `home/`, and none of them installs by itself. The ISO never installs or mentions them. They're examples: someone reads `gh`, copies the folder and makes their own. Expect people to have hundreds in there.
+
+    aliases/     git clipboard power settings tools
+    apps/        brave localsend obsidian
+    editor/      vscode
+    runtimes/    bun go pnpm
+    tools/       btop docker gh
+
+They're plain shell and never use anything from `~/osyx`, because it can be gone. `opt-ins-test.sh` runs every one of them in CI. Later Google Chrome, Spotify, Telegram, Discord and Firefox.
+
+**Docs to write:** `docs/blocks.md`, for users. What a block is, the `blocks` command, `order`, where theirs go, that ours in there are examples and come off or get deleted freely, and how to make one, with `gh` as the walkthrough.
 
 ### Theme hooks
 
@@ -125,19 +179,29 @@ Anything outside the desktop plugs in from `~/.config/osyx`, never by editing OS
 ### Still to build, one at a time
 
 1. **Installer:** move `boot/installer/packages/app` to `apps/apps/installer`. It's Qt and QML like the launcher, so the two can share design code. The ISO part stays in `boot/`. A fresh install also has to run `themes cinnabar` in full before the user sees anything. Today provisioning only runs `init`, which writes the config files and runs the hooks, but doesn't set the wallpaper or pick the login.
-2. **Opt-in apps:** a fresh OSyx comes with Chromium and what the system needs, nothing else. These become opt-ins: Google Chrome, Firefox, LibreWolf, Brave, Mullvad, Tor, Tor Browser, LocalSend, Spotify, Discord, Telegram, Docker, Go, Java, Bun, pnpm, Node. Rust is needed by the wallpaper and lookas blocks, so it can't leave until those ship as binaries.
-3. **Your own installers:** a folder in `~/.config/osyx/provisioning/<name>/` works exactly like one in `provisioning/`, with the same install and uninstall.
-4. **VS Code:** ships with Atom One Dark and a stable set of extensions, taken from the user's own.
-5. **Obsidian:** opens on `~/vault`, already looking good, with its extensions.
+2. **What ships:** only open source apps. Chromium, VSCodium, and OSyx's own clock, launcher and Plate in `builtins/`, which has to work, while `apps/` is allowed to fail. Rust stays for wallpaper and lookas, Node stays for Neovim's completion.
+3. **Blocks.** The old installer is deleted, there's no backwards compatibility and `dev` is allowed to be broken meanwhile. The user commits.
+   - Every block is written, built in and examples, and `docs/blocks.md` explains them. None of it has run yet, CI is next.
+   - Blocks don't check whether somebody changed a config. Install copies what's missing, uninstall deletes the program's config. Only `~/.config/osyx` and GPG keys stay.
+   - `home/` only holds flavors and `~/.config/osyx`. Everything else lives in its block, under that block's own `home/`.
+   - `terminal/git` holds the Git settings and aliases, loaded from `~/.config/git/config` so a person's own `~/.gitconfig` wins.
+   - The ISO carries the commit it was built from in `/opt/osyx`, and the installer copies it to `~/osyx`. No clone and no branch name anywhere. `origin` points at GitHub, so `git pull` follows the branch the ISO came from. Only committed work gets in.
+   - `.github/scripts/provisioning-test.sh` tests all of it but gcc and Hyprland, those are in the builders workflow.
+
+   Found on the way:
+   - Every block with a `packages` file becomes one Debian package, like `osyx-terminal`, that depends on the list. Purging one of them with `--autoremove`, which is the user's `u` alias, removes the bundle and can take the others with it. Marking the listed packages as manual should fix it, not tried yet.
+   - Code that runs before `~/osyx` exists on a machine can't count on it, and someone can delete that folder. Uninstalling one of ours then needs a fresh clone. What got installed is written in `/var/lib/osyx`.
+4. **First login:** done in `home/.config/osyx/hypr/startup.lua`, not seen on a real login yet. The launcher on workspace 1, three terminals on 2 (Plate, the clock and tmux), Chromium on 3.
+5. **VSCodium:** Atom One Dark and a stable set of extensions, taken from the user's own. It installs from the archive, because its `.deb` adds Microsoft's apt repository.
 
 ## Next
 
 1. Push, then read what CI says. The new workflow, the linter and the sanitizers haven't run on any of this code yet. Expect include warnings from clang-tidy.
-2. A provisioning block for clock and launcher, so a fresh OSyx installs them. Not started.
+2. `provisioning/builtins/` installs clock, launcher and Plate on a fresh OSyx. Each block only calls the app's own `just install`, never change an app to fit its block. Not run in CI yet.
 3. The next apps: ctrlyx, powyx, clipyx, cmd. Check each for keys, personal paths and names first, git history included.
 4. A real VM test in CI: build the ISO, plug in the cached GCC and Hyprland, install, reboot, log in. Proposed, never answered.
 5. Move `ryx` to its latest commit, as its own step.
 6. Add `.lua`, `.zsh`, `.sh`, `.js` and `.ts` to `internals/line_limits.py`, and run it on the whole repo in CI. Offered, never answered.
-7. Before a release: clone from `main` again instead of `dev`, and try a real laptop.
+7. Before a release: try a real laptop.
 
-An old VM install failed in Hyprland's build because `XDG_RUNTIME_DIR` was missing. `provisioning/engine/builder.py` sets it now, but no full install has run since.
+An old VM install failed in Hyprland's build because `XDG_RUNTIME_DIR` was missing. `desktop/hyprland/install` sets it now, but no full install has run since.
