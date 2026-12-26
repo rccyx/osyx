@@ -31,6 +31,12 @@ jobs:
         with:
           paths: provisioning packages/blocks apps home brand internals .github/scripts/provisioning-test.sh
 
+      # smoke never logs in here, lingering gives it the user manager a login would
+      - name: prepare machine
+        run: |
+          docker exec base-distro loginctl enable-linger smoke
+          docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
+
       - name: install / reinstall / uninstall
         run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh
 

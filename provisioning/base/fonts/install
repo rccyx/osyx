@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 sha256=1fcef181fca9caf7ce04673699c093ee359426e18e3e87f151a6b047aeae0c52
 fonts=/usr/share/fonts/osyx
-packages=($(sed 's/#.*//' packages))
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 apt() {
     sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"

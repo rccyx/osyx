@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 
 # gpg wants this folder closed to everyone else
 install -d -m700 ~/.gnupg
-packages=($(sed 's/#.*//' packages))
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 apt() {
     sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-packages=($(sed 's/#.*//' packages))
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 if [[ ! -f ~/.config/mise/conf.d/osyx-tools.toml ]]; then
     echo "tools not installed"
     exit 0

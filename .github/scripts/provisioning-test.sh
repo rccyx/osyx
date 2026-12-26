@@ -8,7 +8,7 @@ test "$(id -un)" = smoke
 cd /workspace
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 export MISE_YES=1
-export XDG_RUNTIME_DIR=/run/user/$(id -u)
+export XDG_RUNTIME_DIR="/run/user/$UID"
 
 ./provisioning/base/essentials/install
 ./packages/blocks/install

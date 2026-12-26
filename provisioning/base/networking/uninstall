@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-packages=($(sed 's/#.*//' packages))
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 if ! dpkg -s "${packages[@]}" &>/dev/null; then
     echo "networking not installed"
     exit 0

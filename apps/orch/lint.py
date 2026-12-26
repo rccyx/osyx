@@ -15,6 +15,7 @@ def lint(app: str) -> None:
         ["python3", ROOT.parent / "internals/line_limits.py", source],
         [
             "cppcheck",
+            "--check-level=exhaustive",
             "--enable=warning,performance,portability",
             "--error-exitcode=1",
             "--inline-suppr",

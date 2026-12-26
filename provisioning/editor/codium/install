@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 version=1.143.17232
-packages=($(sed 's/#.*//' packages))
+mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 apt() {
     sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"

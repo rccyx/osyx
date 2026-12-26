@@ -27,7 +27,7 @@ works() {
         */vscode) code --version ;;
         */brave) brave-browser --version ;;
         */docker) sudo docker info >/dev/null ;;
-        */localsend) command -v localsend ;;
+        */localsend) command -v localsend_app ;;
         */obsidian) command -v obsidian ;;
         */go) mise exec -- go version ;;
         *) mise exec -- "${1##*/}" --version ;;

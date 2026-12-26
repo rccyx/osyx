@@ -1,4 +1,3 @@
-import QtQuick
 import "../tokens"
 
 Surface {
