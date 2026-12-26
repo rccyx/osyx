@@ -1,0 +1,53 @@
+name: base-distro
+description: Boot the bare image under systemd and copy tracked paths into /workspace.
+
+inputs:
+  paths:
+    description: Space separated paths, tracked by git, to copy into /workspace.
+    required: true
+  clang-21:
+    description: Add the backports, clang 21 only comes from there.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: build image
+      shell: bash
+      run: docker build -t osyx-base-distro .github/images/base-distro
+
+    - name: boot systemd
+      shell: bash
+      run: |
+        docker run -d --name base-distro --privileged --cgroupns=private \
+          --tmpfs /run --tmpfs /run/lock osyx-base-distro
+        # systemctl only waits once systemd's socket exists, so wait for that first
+        docker exec base-distro timeout 90 sh -c 'until test -S /run/systemd/private; do sleep 1; done'
+        # a bare container always has a unit or two that can't start, so degraded counts as up
+        docker exec base-distro timeout 90 systemctl is-system-running --wait ||
+          test "$(docker exec base-distro systemctl is-system-running)" = degraded
+
+    - name: copy paths
+      shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+      run: |
+        # shellcheck disable=SC2086 # PATHS is a list of paths
+        git archive HEAD $PATHS | docker exec -i --user smoke base-distro tar -xf - -C /workspace
+        # brand/version reads the version from the last commit
+        tar -cf - .git | docker exec -i --user smoke base-distro tar -xf - -C /workspace
+
+    - name: add backports for clang 21
+      if: inputs.clang-21 == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # the same Debian day provisioning ships
+        day=$(grep -v '^#' provisioning/debian-date)
+        printf '%s\n' "APT::Snapshot \"$day\";" 'Acquire::Check-Valid-Until "false";' |
+          .github/scripts/base-distro . sudo tee /etc/apt/apt.conf.d/99osyx-day
+        .github/scripts/base-distro . sudo apt-get update
+        .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends ca-certificates just
+        echo 'deb https://deb.debian.org/debian trixie-backports main' |
+          .github/scripts/base-distro . sudo tee /etc/apt/sources.list.d/backports.list
+        .github/scripts/base-distro . sudo apt-get update
