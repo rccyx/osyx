@@ -8,50 +8,38 @@ permissions:
 
 jobs:
   bootscreen:
-    # install and uninstall need a mounted EFI partition, which the container
-    # doesn't have
-    name: bootscreen / analysis / tests (C17, clang-21, gcc-14)
+    name: build / clang-tidy / ctest / ASan / UBSan (C17, gcc-14, clang-21)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
 
-      - name: boot trixie
-        uses: ./.github/actions/trixie
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
         with:
           paths: boot
-
-      - name: prepare machine
-        run: |
-          .github/scripts/trixie . sudo apt-get update
-          .github/scripts/trixie . sudo apt-get install -y --no-install-recommends ca-certificates just
-          # clang 21 isn't in trixie itself
-          echo 'deb https://deb.debian.org/debian trixie-backports main' |
-            .github/scripts/trixie . sudo tee /etc/apt/sources.list.d/backports.list
-          .github/scripts/trixie . sudo apt-get update
+          clang-21: true
 
       - name: just setup
-        run: .github/scripts/trixie boot/bootscreen just setup
+        run: .github/scripts/base-distro boot/bootscreen just setup
 
-      - name: CTest / ASan / UBSan
-        run: .github/scripts/trixie boot/bootscreen env CC=gcc just t s
+      - name: just t
+        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just t
 
-      - name: clang-format / clang-tidy
-        run: .github/scripts/trixie boot/bootscreen just fc l
+      - name: just s
+        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just s
 
-      - name: gcc build
-        run: .github/scripts/trixie boot/bootscreen env CC=gcc just b
+      - name: just fc / just l
+        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just fc l
 
-      # cmake keeps the compiler a tree was first configured with, so clang
-      # gets a clean one
+      - name: just b
+        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just b
+
       - name: clang-21 build
         run: |
-          .github/scripts/trixie . sudo apt-get install -y --no-install-recommends clang-21
-          .github/scripts/trixie boot/bootscreen rm -rf build
-          .github/scripts/trixie boot/bootscreen env CC=clang-21 just b
+          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21
+          .github/scripts/base-distro boot/bootscreen rm -rf build
+          .github/scripts/base-distro boot/bootscreen env CC=clang-21 just b
