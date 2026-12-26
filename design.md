@@ -118,6 +118,7 @@ Its screens use `apps/design`. `ui/design/primitives` only keeps what belongs to
 - Nothing public mentions Debian or the build tools. Checks say `iso / build OSyx Melville <date> (x86_64)`, `release / @<repo owner> approve (production)` and `release / push OSyx Melville <date>`.
 - The full name is `OSyx Melville 2026.12.26`. `brand/CODENAME` changes only when the Debian base does. The date is the commit's, `brand/version` prints it. Nobody bumps a number.
 - `main` builds both ISOs on every merge that isn't only docs and keeps them 30 days. Once `mergeable` is green, `release` waits for the user. Approving pushes those same files, nothing builds again. One release a day, the last one wins.
+- `docs/releases.md` explains all of this to users, keep it in step.
 - `production` exists, the user is its only reviewer and only `main` can use it. Never delete it, GitHub would make a new one without a reviewer and every merge would release.
 
 ### Launcher
