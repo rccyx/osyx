@@ -53,6 +53,7 @@ wpasupplicant
 # the installer's window, sway shows it full screen
 sway
 adwaita-icon-theme
+bibata-cursor-theme
 
 # what Calamares and our screens link to. it isn't a package here, so apt can't tell
 libkf6coreaddons6

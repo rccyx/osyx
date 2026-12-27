@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# turns Adwaita's blue folders into templates, every other icon still comes from Adwaita
+set -euo pipefail
+
+adwaita=/usr/share/icons/Adwaita/scalable
+icons=~/.local/share/osyx/theming/templates/gtk/home/.local/share/icons/OSyx
+mkdir -p $icons/{places,status}
+
+for file in $(grep -l '#438de6' $adwaita/places/*.svg $adwaita/status/folder-open.svg); do
+    sed -E -e 's/#(438de6|62a0ea)/#{{ starship_dir_bg }}/g' \
+        -e 's/#(a4caee|afd4ff|c0d5ea)/#{{ starship_os_bg }}/g' "$file" >"$icons/${file#"$adwaita/"}"
+done

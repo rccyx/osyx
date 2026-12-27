@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! dpkg -s nautilus &>/dev/null; then
+    echo "nautilus not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y nautilus
+echo "nautilus uninstalled"

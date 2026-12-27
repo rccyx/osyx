@@ -1,0 +1,5 @@
+:root {
+  --accent-bg-color: #{{ tmux_pane_active_border }};
+  --accent-fg-color: #{{ tmux_message_fg }};
+  --accent-color: #{{ tmux_pane_active_border }};
+}

@@ -1,0 +1,142 @@
+/* the same look as gtk-4.0/gtk.css, GTK 3 has no variables for it */
+@import url("colors.css");
+
+@define-color area #1c2127;
+@define-color side #181c20;
+@define-color hover #35393e;
+@define-color text #dadada;
+@define-color pressed #454545;
+
+.background {
+  background-color: @area;
+  color: @text;
+}
+
+/* only the background is see-through, Hyprland would fade the text too */
+window.background:not(.popup) {
+  background-color: alpha(@area, 0.89);
+}
+
+.view,
+textview text,
+iconview,
+treeview.view,
+notebook > stack,
+notebook > header {
+  background-color: transparent;
+  color: @text;
+}
+
+headerbar,
+.titlebar,
+toolbar,
+menubar,
+actionbar > revealer > box {
+  background-color: transparent;
+  background-image: none;
+  border-color: @hover;
+  box-shadow: none;
+  color: @text;
+}
+
+.sidebar,
+placessidebar list,
+stacksidebar list,
+list {
+  background-color: alpha(black, 0.15);
+  color: @text;
+}
+
+menu,
+.menu,
+popover.background,
+popover.background list {
+  background-color: @side;
+  color: @text;
+}
+
+menu,
+.menu,
+popover.background {
+  border: 1px solid @hover;
+  border-radius: 9px;
+}
+
+button,
+entry,
+spinbutton:not(.vertical),
+combobox button {
+  background-color: @hover;
+  background-image: none;
+  border-color: transparent;
+  border-radius: 9px;
+  box-shadow: none;
+  color: @text;
+  text-shadow: none;
+}
+
+button.flat,
+headerbar button:not(.suggested-action):not(.destructive-action) {
+  background-color: transparent;
+}
+
+button:hover,
+button:checked,
+headerbar button:not(.suggested-action):not(.destructive-action):hover,
+headerbar button:not(.suggested-action):not(.destructive-action):checked {
+  background-color: @pressed;
+}
+
+button.suggested-action {
+  background-color: @accent;
+  color: @accent_text;
+}
+
+button.destructive-action {
+  background-color: #c01c28;
+}
+
+entry:focus {
+  border-color: @accent;
+}
+
+row:hover,
+menuitem:hover,
+modelbutton:hover,
+treeview.view:hover {
+  background-color: @hover;
+  color: @text;
+}
+
+row:selected,
+.view:selected,
+treeview.view:selected,
+iconview:selected,
+textview text selection,
+entry selection,
+label selection {
+  background-color: alpha(@accent, 0.35);
+  color: @text;
+}
+
+check:checked,
+radio:checked,
+switch:checked,
+scale highlight,
+progressbar progress {
+  background-color: @accent;
+  background-image: none;
+  border-color: transparent;
+}
+
+button:disabled,
+entry:disabled,
+label:disabled {
+  color: alpha(@text, 0.5);
+}
+
+tooltip,
+tooltip.background {
+  background-color: @side;
+  color: @text;
+}

@@ -1,0 +1,51 @@
+/* the grays stay the same, colors.css has the accent of the flavor */
+@import url("colors.css");
+
+:root {
+  --window-bg-color: #1c2127;
+  --window-fg-color: #dadada;
+  --view-bg-color: #1c2127;
+  --view-fg-color: #dadada;
+
+  --headerbar-bg-color: #1c2127;
+  --headerbar-fg-color: #dadada;
+  --headerbar-backdrop-color: #1c2127;
+
+  --sidebar-bg-color: #181c20;
+  --sidebar-fg-color: #dadada;
+  --sidebar-backdrop-color: #181c20;
+  --secondary-sidebar-bg-color: #181c20;
+  --secondary-sidebar-fg-color: #dadada;
+  --secondary-sidebar-backdrop-color: #181c20;
+
+  --card-bg-color: #181c20;
+  --card-fg-color: #dadada;
+  --dialog-bg-color: #1c2127;
+  --dialog-fg-color: #dadada;
+  --popover-bg-color: #181c20;
+  --popover-fg-color: #dadada;
+  --thumbnail-bg-color: #35393e;
+  --thumbnail-fg-color: #dadada;
+  --overview-bg-color: #181c20;
+  --overview-fg-color: #dadada;
+  --active-toggle-bg-color: #35393e;
+  --active-toggle-fg-color: #dadada;
+}
+
+/* only the background is see-through, Hyprland would fade the text too */
+window.background {
+  background-color: rgb(28 33 39 / 89%);
+}
+
+window.background headerbar,
+window.background listview,
+window.background gridview,
+window.background .view:not(:selected),
+window.background textview > text {
+  background-color: transparent;
+}
+
+window.background .sidebar-pane,
+window.background .sidebar-pane:backdrop {
+  background-color: rgb(0 0 0 / 15%);
+}

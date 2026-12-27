@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=OSyx
+Comment=Adwaita with folders in the color of the flavor
+Inherits=Adwaita
+Directories=places,status
+
+[places]
+Context=Places
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[status]
+Context=Status
+Size=128
+MinSize=8
+MaxSize=512
+Type=Scalable

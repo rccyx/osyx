@@ -1,0 +1,12 @@
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+accent-color='slate'
+gtk-theme='Adwaita'
+icon-theme='OSyx'
+cursor-theme='Bibata-Modern-Classic'
+font-name='Inter 18pt SemiBold 12'
+document-font-name='Inter 18pt SemiBold 12'
+
+# Hyprland closes windows, so no X
+[org.gnome.desktop.wm.preferences]
+button-layout=':'

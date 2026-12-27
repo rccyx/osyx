@@ -1,5 +1,6 @@
 nwg-look  # picks the GTK theme on Wayland
-adwaita-icon-theme  # icons and the cursor
+adwaita-icon-theme  # icons
+bibata-cursor-theme  # the cursor
 hicolor-icon-theme  # where apps put their icons
 librsvg2-common  # SVG icons in GTK
 libglib2.0-bin  # gsettings

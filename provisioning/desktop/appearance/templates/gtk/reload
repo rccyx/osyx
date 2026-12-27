@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# open apps only load icons again when the theme gets a new name
+set -euo pipefail
+
+[[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || exit 0
+settings=(org.gnome.desktop.interface icon-theme)
+current=$(gsettings get "${settings[@]}" | tr -d "'")
+# someone who picked other icons keeps them
+[[ $current == OSyx* ]] || exit 0
+
+cd ~/.local/share/icons
+for old in OSyx-*; do
+    if [[ $old != "$current" ]]; then rm -rf "$old"; fi
+done
+new=OSyx-$(date +%s%N)
+cp -r OSyx "$new"
+gsettings set "${settings[@]}" "$new"

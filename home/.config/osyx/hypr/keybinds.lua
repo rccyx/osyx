@@ -1,7 +1,5 @@
 -- extra shortcuts, loaded after the shared ones
 -- hl.bind("ALT + S", hl.dsp.exec_cmd("spotify"))
--- file manager, install provisioning/blocks/apps/nautilus first
--- hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus"))
 
 -- sound and brightness for keyboards that send plain F1 to F12
 hl.bind("F1", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), {

@@ -20,6 +20,7 @@ hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
 hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
 hl.bind("ALT + W", hl.dsp.exec_cmd("asryx")) -- speech to text
 hl.bind("ALT + A", hl.dsp.exec_cmd("launcher")) -- apps launcher
+hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus --new-window")) -- files
 hl.bind("ALT + Return", hl.dsp.exec_cmd(variables.term)) -- terminal (kitty)
 
 hl.bind(mod .. " + Q", hl.dsp.window.close()) -- quit
