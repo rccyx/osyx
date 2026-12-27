@@ -1,0 +1,12 @@
+#!/bin/sh
+# your messages stay in ~/.config/Signal
+set -eu
+
+if ! dpkg-query -W -f '${db:Status-Abbrev}' signal-desktop 2>/dev/null | grep -q '^ii'; then
+    echo "signal not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y signal-desktop
+sudo rm -f /etc/apt/sources.list.d/signal-desktop.list /usr/share/keyrings/signal-desktop.asc
+echo "signal uninstalled"

@@ -1,0 +1,11 @@
+#!/bin/sh
+# your settings stay in ~/.config/libreoffice
+set -eu
+
+if [ ! -x /opt/libreoffice26.8/program/soffice ]; then
+    echo "libreoffice not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y '^libreoffice26\.8' '^libobasis26\.8'
+echo "libreoffice uninstalled"

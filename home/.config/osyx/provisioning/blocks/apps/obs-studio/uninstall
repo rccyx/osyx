@@ -1,0 +1,11 @@
+#!/bin/sh
+# your scenes stay in ~/.config/obs-studio
+set -eu
+
+if ! dpkg-query -W -f '${db:Status-Abbrev}' obs-studio 2>/dev/null | grep -q '^ii'; then
+    echo "obs-studio not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y obs-studio
+echo "obs-studio uninstalled"

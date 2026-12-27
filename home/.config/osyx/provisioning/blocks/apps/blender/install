@@ -1,0 +1,43 @@
+#!/bin/sh
+# Blender 5.3.1
+set -eu
+
+if [ -d ~/.local/lib/blender ] ||
+    dpkg-query -W -f '${db:Status-Abbrev}' blender 2>/dev/null | grep -q '^ii'; then
+    echo "blender already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
+        sha256=32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe
+        ;;
+    arm64)
+        # there's no newer build for arm64 than Debian's
+        apt() {
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+                -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+        }
+        apt update
+        apt install blender
+        echo "blender installed"
+        exit 0
+        ;;
+    *)
+        echo "Blender only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/blender.tar.xz" "$url"
+echo "$sha256  $scratch/blender.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils libegl1 libgl1 libsm6 \
+    libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+mkdir -p ~/.local/lib/blender ~/.local/bin
+tar -xJf "$scratch/blender.tar.xz" --strip-components=1 -C ~/.local/lib/blender
+printf '#!/bin/sh\nexec ~/.local/lib/blender/blender "$@"\n' > ~/.local/bin/blender
+chmod +x ~/.local/bin/blender
+echo "blender installed"

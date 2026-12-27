@@ -1,0 +1,43 @@
+#!/bin/sh
+# Thunderbird 162.0. it updates itself
+set -eu
+
+if [ -d ~/.local/lib/thunderbird ] ||
+    dpkg-query -W -f '${db:Status-Abbrev}' thunderbird 2>/dev/null | grep -q '^ii'; then
+    echo "thunderbird already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://archive.mozilla.org/pub/thunderbird/releases/162.0/linux-x86_64/en-US/thunderbird-162.0.tar.xz
+        sha256=aa0e884171621bd0ffc13d57214f41b51cf811ce412cadbc6b547dd0141872bf
+        ;;
+    arm64)
+        # there's no newer build for arm64 than Debian's
+        apt() {
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+                -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+        }
+        apt update
+        apt install thunderbird
+        echo "thunderbird installed"
+        exit 0
+        ;;
+    *)
+        echo "Thunderbird only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/thunderbird.tar.xz" "$url"
+echo "$sha256  $scratch/thunderbird.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils libasound2t64 \
+    libgtk-3-0t64 libx11-xcb1
+mkdir -p ~/.local/lib/thunderbird ~/.local/bin
+tar -xJf "$scratch/thunderbird.tar.xz" --strip-components=1 -C ~/.local/lib/thunderbird
+printf '#!/bin/sh\nexec ~/.local/lib/thunderbird/thunderbird "$@"\n' > ~/.local/bin/thunderbird
+chmod +x ~/.local/bin/thunderbird
+echo "thunderbird installed"

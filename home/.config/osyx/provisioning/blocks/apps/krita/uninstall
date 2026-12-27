@@ -1,0 +1,13 @@
+#!/bin/sh
+# your settings stay in ~/.config/kritarc, your brushes in ~/.local/share/krita
+set -eu
+
+if [ -d ~/.local/lib/krita ]; then
+    rm -rf ~/.local/lib/krita ~/.local/bin/krita
+elif dpkg-query -W -f '${db:Status-Abbrev}' krita 2>/dev/null | grep -q '^ii'; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y krita
+else
+    echo "krita not installed"
+    exit 0
+fi
+echo "krita uninstalled"

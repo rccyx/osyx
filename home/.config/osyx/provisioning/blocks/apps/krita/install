@@ -1,0 +1,46 @@
+#!/bin/sh
+# Krita 5.3.5
+set -eu
+
+if [ -d ~/.local/lib/krita ] ||
+    dpkg-query -W -f '${db:Status-Abbrev}' krita 2>/dev/null | grep -q '^ii'; then
+    echo "krita already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://download.kde.org/stable/krita/5.3.5/krita-5.3.5-x86_64.AppImage
+        sha256=05bfa8e17d61c5f626842892f48c9074503708d1ddd1d87ad841dd2d2af19fa8
+        ;;
+    arm64)
+        # there's no newer build for arm64 than Debian's
+        apt() {
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+                -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+        }
+        apt update
+        apt install krita
+        echo "krita installed"
+        exit 0
+        ;;
+    *)
+        echo "Krita only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/krita.AppImage" "$url"
+echo "$sha256  $scratch/krita.AppImage" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y libegl1 libgl1 libopengl0
+# unpacked, so it doesn't need FUSE
+chmod +x "$scratch/krita.AppImage"
+(cd "$scratch" && ./krita.AppImage --appimage-extract >/dev/null)
+mkdir -p ~/.local/lib ~/.local/bin
+mv "$scratch/squashfs-root" ~/.local/lib/krita
+chmod 755 ~/.local/lib/krita
+printf '#!/bin/sh\nexec ~/.local/lib/krita/AppRun "$@"\n' > ~/.local/bin/krita
+chmod +x ~/.local/bin/krita
+echo "krita installed"

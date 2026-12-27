@@ -1,0 +1,45 @@
+#!/bin/sh
+# Audacity 4.0.2, 2026-11-02
+set -eu
+
+if [ -d ~/.local/lib/audacity ]; then
+    echo "audacity already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-linux-4.0.2-x86_64.AppImage
+        sha256=a5f8787aa13cdb500a60fc013403b986776876b960cca962bc6e7fff066172f3
+        ;;
+    arm64)
+        url=https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-linux-4.0.2-aarch64.AppImage
+        sha256=88b1e16dd40a5b7d36bec5789b03f66bda34a7b964e19f338951bf6034d9db9c
+        ;;
+    *)
+        echo "Audacity only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/audacity.AppImage" "$url"
+echo "$sha256  $scratch/audacity.AppImage" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y libasound2t64 libatomic1 libegl1 \
+    libgl1 libjack-jackd2-0 libopengl0 libwayland-client0 libwayland-egl1
+# unpacked, so it doesn't need FUSE
+chmod +x "$scratch/audacity.AppImage"
+(cd "$scratch" && ./audacity.AppImage --appimage-extract >/dev/null)
+mkdir -p ~/.local/lib ~/.local/bin
+mv "$scratch/squashfs-root" ~/.local/lib/audacity
+chmod 755 ~/.local/lib/audacity
+printf '#!/bin/sh\nexec ~/.local/lib/audacity/AppRun "$@"\n' > ~/.local/bin/audacity
+chmod +x ~/.local/bin/audacity
+# it starts light and doesn't follow the system
+settings=~/.config/Audacity/Audacity4.ini
+if [ ! -e "$settings" ]; then
+    mkdir -p ~/.config/Audacity
+    printf '[ui]\napplication\\currentThemeCode=dark\n' > "$settings"
+fi
+echo "audacity installed"

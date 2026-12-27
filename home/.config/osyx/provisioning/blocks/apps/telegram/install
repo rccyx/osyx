@@ -1,0 +1,30 @@
+#!/bin/sh
+# Telegram 7.5.4, 2026-12-22. it updates itself
+set -eu
+
+if [ -d ~/.local/lib/telegram ]; then
+    echo "telegram already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://github.com/telegramdesktop/tdesktop/releases/download/v7.5.4/td-setup-linux-x64-7.5.4.tar.xz
+        sha256=90431460a80947853ce4b5974da3b30fadbbb8968554ae25daa5b43100d8daf9
+        ;;
+    *)
+        echo "Telegram only comes for amd64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/telegram.tar.xz" "$url"
+echo "$sha256  $scratch/telegram.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils
+mkdir -p ~/.local/lib/telegram ~/.local/bin
+tar -xJf "$scratch/telegram.tar.xz" --strip-components=1 -C ~/.local/lib/telegram
+printf '#!/bin/sh\nexec ~/.local/lib/telegram/Telegram "$@"\n' > ~/.local/bin/telegram
+chmod +x ~/.local/bin/telegram
+echo "telegram installed"

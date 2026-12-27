@@ -1,0 +1,11 @@
+#!/bin/sh
+# your login stays in ~/.local/share/TelegramDesktop
+set -eu
+
+if [ -d ~/.local/lib/telegram ]; then
+    rm -rf ~/.local/lib/telegram ~/.local/bin/telegram
+else
+    echo "telegram not installed"
+    exit 0
+fi
+echo "telegram uninstalled"

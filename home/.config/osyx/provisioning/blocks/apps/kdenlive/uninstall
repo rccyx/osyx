@@ -1,0 +1,13 @@
+#!/bin/sh
+# your settings stay in ~/.config/kdenliverc
+set -eu
+
+if [ -d ~/.local/lib/kdenlive ]; then
+    rm -rf ~/.local/lib/kdenlive ~/.local/bin/kdenlive
+elif dpkg-query -W -f '${db:Status-Abbrev}' kdenlive 2>/dev/null | grep -q '^ii'; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y kdenlive
+else
+    echo "kdenlive not installed"
+    exit 0
+fi
+echo "kdenlive uninstalled"

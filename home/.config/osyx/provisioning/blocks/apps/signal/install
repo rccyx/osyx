@@ -1,0 +1,36 @@
+#!/bin/sh
+# Signal 8.39.3, 2026-12-18
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' signal-desktop 2>/dev/null | grep -q '^ii'; then
+    echo "signal already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://updates.signal.org/desktop/apt/pool/s/signal-desktop/signal-desktop_8.39.3_amd64.deb
+        sha256=83b99e062dc5259871dacd692a069c8f426822845981dab10d0540e0bc32d2a1
+        ;;
+    *)
+        echo "Signal only comes for amd64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the file as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/signal.deb" "$url"
+echo "$sha256  $scratch/signal.deb" | sha256sum --check --quiet
+# an old Signal stops working after about 90 days, so apt has to keep it updated
+curl --fail --location --progress-bar --output "$scratch/signal.asc" \
+    https://updates.signal.org/desktop/apt/keys.asc
+echo "2aca20b81a56ba0fbe24bdf58a45023e58a38392d885068afe596785ccd95491  $scratch/signal.asc" |
+    sha256sum --check --quiet
+sudo install -Dm644 "$scratch/signal.asc" /usr/share/keyrings/signal-desktop.asc
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/signal-desktop.asc] https://updates.signal.org/desktop/apt xenial main" |
+    sudo tee /etc/apt/sources.list.d/signal-desktop.list >/dev/null
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/signal.deb"
+echo "signal installed"

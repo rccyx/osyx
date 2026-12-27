@@ -1,0 +1,11 @@
+#!/bin/sh
+# your settings stay in ~/.config/Audacity
+set -eu
+
+if [ -d ~/.local/lib/audacity ]; then
+    rm -rf ~/.local/lib/audacity ~/.local/bin/audacity
+else
+    echo "audacity not installed"
+    exit 0
+fi
+echo "audacity uninstalled"

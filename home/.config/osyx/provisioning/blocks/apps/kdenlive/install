@@ -1,0 +1,46 @@
+#!/bin/sh
+# Kdenlive 26.12.0
+set -eu
+
+if [ -d ~/.local/lib/kdenlive ] ||
+    dpkg-query -W -f '${db:Status-Abbrev}' kdenlive 2>/dev/null | grep -q '^ii'; then
+    echo "kdenlive already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://download.kde.org/stable/kdenlive/26.12/linux/kdenlive-26.12.0-x86_64.AppImage
+        sha256=a0efae4698e10fff8dbbeba62c233ef0a401274ead6f66d09a205a014d32ae94
+        ;;
+    arm64)
+        # there's no newer build for arm64 than Debian's
+        apt() {
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+                -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+        }
+        apt update
+        apt install kdenlive
+        echo "kdenlive installed"
+        exit 0
+        ;;
+    *)
+        echo "Kdenlive only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/kdenlive.AppImage" "$url"
+echo "$sha256  $scratch/kdenlive.AppImage" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y libegl1 libgl1 libopengl0
+# unpacked, so it doesn't need FUSE
+chmod +x "$scratch/kdenlive.AppImage"
+(cd "$scratch" && ./kdenlive.AppImage --appimage-extract >/dev/null)
+mkdir -p ~/.local/lib ~/.local/bin
+mv "$scratch/squashfs-root" ~/.local/lib/kdenlive
+chmod 755 ~/.local/lib/kdenlive
+printf '#!/bin/sh\nexec ~/.local/lib/kdenlive/AppRun "$@"\n' > ~/.local/bin/kdenlive
+chmod +x ~/.local/bin/kdenlive
+echo "kdenlive installed"

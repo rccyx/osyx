@@ -1,0 +1,13 @@
+#!/bin/sh
+# your mail stays in ~/.thunderbird
+set -eu
+
+if [ -d ~/.local/lib/thunderbird ]; then
+    rm -rf ~/.local/lib/thunderbird ~/.local/bin/thunderbird
+elif dpkg-query -W -f '${db:Status-Abbrev}' thunderbird 2>/dev/null | grep -q '^ii'; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y thunderbird
+else
+    echo "thunderbird not installed"
+    exit 0
+fi
+echo "thunderbird uninstalled"

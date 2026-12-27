@@ -1,0 +1,38 @@
+#!/bin/sh
+# GIMP 3.2.8
+set -eu
+
+if [ -d ~/.local/lib/gimp ]; then
+    echo "gimp already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://download.gimp.org/gimp/v3.2/linux/GIMP-3.2.8-x86_64.AppImage
+        sha256=8b43dc23e58a1b66ace9dd6d4d5f7e8532f3398e6109f95a1ec0b6ad036aa250
+        ;;
+    arm64)
+        url=https://download.gimp.org/gimp/v3.2/linux/GIMP-3.2.8-aarch64.AppImage
+        sha256=3fd61dbc40b760f7806ffc04c29dc0d93021b799b9d0e6977571c4425d0323b0
+        ;;
+    *)
+        echo "GIMP only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/gimp.AppImage" "$url"
+echo "$sha256  $scratch/gimp.AppImage" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y libegl1 libgl1 libopengl0
+# unpacked, so it doesn't need FUSE
+chmod +x "$scratch/gimp.AppImage"
+(cd "$scratch" && ./gimp.AppImage --appimage-extract >/dev/null)
+mkdir -p ~/.local/lib ~/.local/bin
+mv "$scratch/squashfs-root" ~/.local/lib/gimp
+chmod 755 ~/.local/lib/gimp
+printf '#!/bin/sh\nexec ~/.local/lib/gimp/AppRun "$@"\n' > ~/.local/bin/gimp
+chmod +x ~/.local/bin/gimp
+echo "gimp installed"

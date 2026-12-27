@@ -1,0 +1,13 @@
+#!/bin/sh
+# your settings stay in ~/.config/blender
+set -eu
+
+if [ -d ~/.local/lib/blender ]; then
+    rm -rf ~/.local/lib/blender ~/.local/bin/blender
+elif dpkg-query -W -f '${db:Status-Abbrev}' blender 2>/dev/null | grep -q '^ii'; then
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y blender
+else
+    echo "blender not installed"
+    exit 0
+fi
+echo "blender uninstalled"

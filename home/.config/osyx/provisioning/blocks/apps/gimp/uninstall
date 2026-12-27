@@ -1,0 +1,11 @@
+#!/bin/sh
+# your settings stay in ~/.config/GIMP
+set -eu
+
+if [ -d ~/.local/lib/gimp ]; then
+    rm -rf ~/.local/lib/gimp ~/.local/bin/gimp
+else
+    echo "gimp not installed"
+    exit 0
+fi
+echo "gimp uninstalled"
