@@ -26,29 +26,29 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: apps brand home/flavors/themes internals/line_limits.py provisioning/debian-date
+          paths: apps brand home/.local/share/osyx/theming/flavors internals/line_limits.py provisioning/debian-date
           clang-21: true
 
       - name: prepare machine
-        run: .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
+        run: .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends python3
 
       - name: just setup
-        run: .github/scripts/base-distro "$APP" env CI=true just setup
+        run: .github/scripts/base-distro.sh "$APP" env CI=true just setup
 
       - name: clang-format / qmlformat
-        run: .github/scripts/base-distro "$APP" just format-check
+        run: .github/scripts/base-distro.sh "$APP" just format-check
 
       # cppcheck, clang-tidy, qmllint and the line limit, then it loads every install step
       - name: just lint
         if: ${{ !cancelled() }}
-        run: .github/scripts/base-distro "$APP" env CI=true just lint
+        run: .github/scripts/base-distro.sh "$APP" env CI=true just lint
 
       - name: CTest / ASan / UBSan
         if: ${{ !cancelled() }}
         run: |
-          .github/scripts/base-distro "$APP" env CI=true just test
-          .github/scripts/base-distro "$APP" env CI=true just sanitizers
+          .github/scripts/base-distro.sh "$APP" env CI=true just test
+          .github/scripts/base-distro.sh "$APP" env CI=true just sanitizers
 
       - name: just build
         if: ${{ !cancelled() }}
-        run: .github/scripts/base-distro "$APP" env CI=true just build
+        run: .github/scripts/base-distro.sh "$APP" env CI=true just build

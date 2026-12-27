@@ -33,7 +33,8 @@ runs:
         PATHS: ${{ inputs.paths }}
       run: |
         # shellcheck disable=SC2086 # PATHS is a list of paths
-        git archive HEAD $PATHS | docker exec -i --user smoke base-distro tar -xf - -C /workspace
+        # blocks download their submodule through .gitmodules
+        git archive HEAD .gitmodules $PATHS | docker exec -i --user smoke base-distro tar -xf - -C /workspace
         # brand/version reads the version from the last commit
         tar -cf - .git | docker exec -i --user smoke base-distro tar -xf - -C /workspace
 
@@ -45,9 +46,9 @@ runs:
         # the same Debian day provisioning ships
         day=$(grep -v '^#' provisioning/debian-date)
         printf '%s\n' "APT::Snapshot \"$day\";" 'Acquire::Check-Valid-Until "false";' |
-          .github/scripts/base-distro . sudo tee /etc/apt/apt.conf.d/99osyx-day
-        .github/scripts/base-distro . sudo apt-get update
-        .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends ca-certificates just
+          .github/scripts/base-distro.sh . sudo tee /etc/apt/apt.conf.d/99osyx-day
+        .github/scripts/base-distro.sh . sudo apt-get update
+        .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends ca-certificates just
         echo 'deb https://deb.debian.org/debian trixie-backports main' |
-          .github/scripts/base-distro . sudo tee /etc/apt/sources.list.d/backports.list
-        .github/scripts/base-distro . sudo apt-get update
+          .github/scripts/base-distro.sh . sudo tee /etc/apt/sources.list.d/backports.list
+        .github/scripts/base-distro.sh . sudo apt-get update

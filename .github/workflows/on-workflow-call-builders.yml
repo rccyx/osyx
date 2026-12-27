@@ -26,8 +26,8 @@ jobs:
         id: versions
         run: |
           set -euo pipefail
-          .github/scripts/builders-manifest versions >> "$GITHUB_OUTPUT"
-          .github/scripts/builders-manifest summary >> "$GITHUB_STEP_SUMMARY"
+          .github/scripts/builders-manifest.py versions >> "$GITHUB_OUTPUT"
+          .github/scripts/builders-manifest.py summary >> "$GITHUB_STEP_SUMMARY"
 
   gcc:
     name: >-
@@ -67,13 +67,13 @@ jobs:
           for stages in "$RUNNER_TEMP"/stages/*/; do
             [[ -d $stages ]] || continue
             cache="/home/smoke/.cache/osyx-builders/$(basename "$stages")/stage"
-            .github/scripts/base-distro . mkdir -p "$cache"
-            tar -C "$stages" -cf - . | .github/scripts/base-distro . tar -xpf - -C "$cache"
+            .github/scripts/base-distro.sh . mkdir -p "$cache"
+            tar -C "$stages" -cf - . | .github/scripts/base-distro.sh . tar -xpf - -C "$cache"
           done
 
       - name: compile gcc ${{ needs.versions.outputs.gcc }} from source, install and reinstall it
         id: install
-        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/gcc install
+        run: .github/scripts/base-distro.sh . bash .github/scripts/block-test.sh provisioning/desktop/gcc install
 
       # completed stages need keeping even when a later step fails. keyed on the
       # builder's own stage markers, so only a different build makes a new entry
@@ -87,13 +87,13 @@ jobs:
           stages="$RUNNER_TEMP/stages/$TARGET"
           rm -rf "$stages"
           mkdir -p "$stages"
-          .github/scripts/base-distro . tar -C "/home/smoke/.cache/osyx-builders/$TARGET/stage" -cf - . |
+          .github/scripts/base-distro.sh . tar -C "/home/smoke/.cache/osyx-builders/$TARGET/stage" -cf - . |
             tar -xpf - -C "$stages"
           digest="$(cat "$stages"/*.key | sha256sum | cut -d' ' -f1)"
           echo "key=builders-$TARGET-$RUNNER_ARCH-$digest" >> "$GITHUB_OUTPUT"
 
       - name: uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/gcc uninstall
+        run: .github/scripts/base-distro.sh . bash .github/scripts/block-test.sh provisioning/desktop/gcc uninstall
 
       - name: cache the gcc build
         if: >-
@@ -146,7 +146,7 @@ jobs:
 
       - name: compile the hypr stack from source, install and reinstall it
         id: install
-        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/hyprland install
+        run: .github/scripts/base-distro.sh . bash .github/scripts/block-test.sh provisioning/desktop/hyprland install
 
       - name: save the hypr build
         id: key
@@ -156,7 +156,7 @@ jobs:
         run: *save
 
       - name: uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/block-test.sh provisioning/desktop/hyprland uninstall
+        run: .github/scripts/base-distro.sh . bash .github/scripts/block-test.sh provisioning/desktop/hyprland uninstall
 
       - name: cache the hypr build
         if: >-

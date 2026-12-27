@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export MINIO_ROOT_USER=bucket-test
+export MINIO_ROOT_PASSWORD=bucket-test-local-only
+export BUCKET_TEST_ENDPOINT=http://127.0.0.1:9000
+export BUCKET_TEST_BINARY="$PWD/target/debug/bucket"
+
+minio server /tmp/buckets --address 127.0.0.1:9000 --console-address 127.0.0.1:9001 >/tmp/minio.log 2>&1 &
+minio_pid=$!
+trap 'kill "$minio_pid" 2>/dev/null || true; wait "$minio_pid" 2>/dev/null || true' EXIT
+
+ready=false
+for _ in {1..60}; do
+    if curl --fail --silent "$BUCKET_TEST_ENDPOINT/minio/health/ready" >/dev/null; then
+        ready=true
+        break
+    fi
+    if ! kill -0 "$minio_pid" 2>/dev/null; then
+        cat /tmp/minio.log >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+if [[ "$ready" != true ]]; then
+    cat /tmp/minio.log >&2
+    exit 1
+fi
+
+"$@"

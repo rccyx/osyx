@@ -30,60 +30,60 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: apps brand/svg internals/line_limits.py provisioning/debian-date
+          paths: apps brand/svg packages/icons internals/line_limits.py provisioning/debian-date
           clang-21: true
 
       # the image is a bare machine, so it only gets what `just install` can't
       # install for itself. Everything else comes from the packages.deb files.
       - name: prepare machine
         run: |
-          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
+          .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends python3
           # lingering gives smoke a user manager, which install and uninstall drive
           docker exec base-distro loginctl enable-linger smoke
           docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
 
       - name: install
-        run: .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install
+        run: .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install
 
       - name: install, a second time
         run: |
           # plate has no theme of its own, it waits for a flavor
-          .github/scripts/base-distro . mkdir -p "/home/smoke/.config/osyx/$NAME"
-          echo '# mine' | .github/scripts/base-distro . tee -a "/home/smoke/.config/osyx/$NAME/theme.toml"
-          .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install | tee "$RUNNER_TEMP/again"
+          .github/scripts/base-distro.sh . mkdir -p "/home/smoke/.config/osyx/$NAME"
+          echo '# mine' | .github/scripts/base-distro.sh . tee -a "/home/smoke/.config/osyx/$NAME/theme.toml"
+          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install | tee "$RUNNER_TEMP/again"
           grep -qx "$NAME already installed" "$RUNNER_TEMP/again"
 
       - name: uninstall
         run: |
           settings="/home/smoke/.config/osyx/$NAME"
-          .github/scripts/base-distro . mkdir -p "$settings/icons"
-          echo '<svg/>' | .github/scripts/base-distro . tee "$settings/icons/mine.svg"
-          .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just uninstall
-          .github/scripts/base-distro . test ! -e "/home/smoke/.local/bin/$NAME"
-          .github/scripts/base-distro . test ! -e "/home/smoke/.local/share/osyx/$NAME"
-          .github/scripts/base-distro . test ! -e "/home/smoke/.local/state/osyx/$NAME"
+          .github/scripts/base-distro.sh . mkdir -p "$settings/icons"
+          echo '<svg/>' | .github/scripts/base-distro.sh . tee "$settings/icons/mine.svg"
+          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just uninstall
+          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/bin/$NAME"
+          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/share/osyx/$NAME"
+          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/state/osyx/$NAME"
           # settings and icons belong to the user, uninstall never touches them
-          .github/scripts/base-distro . grep -qx '# mine' "$settings/theme.toml"
-          .github/scripts/base-distro . test -s "$settings/icons/mine.svg"
+          .github/scripts/base-distro.sh . grep -qx '# mine' "$settings/theme.toml"
+          .github/scripts/base-distro.sh . test -s "$settings/icons/mine.svg"
 
       - name: install-dev
-        run: .github/scripts/base-distro "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install-dev
+        run: .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install-dev
 
       - name: clang-format / clang-tidy / Cppcheck / QML / line limit
         run: |
-          .github/scripts/base-distro "$APP" just format-check
-          .github/scripts/base-distro "$APP" env CI=true just lint
+          .github/scripts/base-distro.sh "$APP" just format-check
+          .github/scripts/base-distro.sh "$APP" env CI=true just lint
 
       - name: CTest / ASan / UBSan
         run: |
-          .github/scripts/base-distro "$APP" just test
-          .github/scripts/base-distro "$APP" just sanitizers
+          .github/scripts/base-distro.sh "$APP" just test
+          .github/scripts/base-distro.sh "$APP" just sanitizers
 
       # cmake keeps the compiler a tree was first configured with, so clang
       # gets a clean one. llvm-21 has the archiver and linker plugin Clang needs to
       # optimize the whole program at once
       - name: clang-21 build
         run: |
-          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21 llvm-21
-          .github/scripts/base-distro "$APP" just clean
-          .github/scripts/base-distro "$APP" env CXX=clang++-21 just build
+          .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends clang-21 llvm-21
+          .github/scripts/base-distro.sh "$APP" just clean
+          .github/scripts/base-distro.sh "$APP" env CXX=clang++-21 just build

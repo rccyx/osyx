@@ -12,6 +12,8 @@ opt_ins=home/.config/osyx/provisioning/blocks
 
 ./provisioning/base/essentials/install
 ./packages/blocks/install
+# built in, dkr compiles with it
+./provisioning/runtimes/rust/install
 
 # apt sources, keys, /opt and the tools mise shows everywhere
 leftovers() {
@@ -26,9 +28,11 @@ works() {
         */vscode) code --version ;;
         */brave) brave-browser --version ;;
         */docker) sudo docker info >/dev/null ;;
+        */dkr) dkr --help ;;
         */localsend) command -v localsend_app ;;
         */obsidian) command -v obsidian ;;
         */go) mise exec -- go version ;;
+        */aws-cli) mise exec -- aws --version ;;
         *) mise exec -- "${1##*/}" --version ;;
     esac
 }

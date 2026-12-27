@@ -24,22 +24,22 @@ jobs:
           clang-21: true
 
       - name: just setup
-        run: .github/scripts/base-distro boot/bootscreen just setup
+        run: .github/scripts/base-distro.sh boot/bootscreen just setup
 
       - name: just t
-        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just t
+        run: .github/scripts/base-distro.sh boot/bootscreen env CC=gcc-14 just t
 
       - name: just s
-        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just s
+        run: .github/scripts/base-distro.sh boot/bootscreen env CC=gcc-14 just s
 
       - name: just fc / just l
-        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just fc l
+        run: .github/scripts/base-distro.sh boot/bootscreen env CC=gcc-14 just fc l
 
       - name: just b
-        run: .github/scripts/base-distro boot/bootscreen env CC=gcc-14 just b
+        run: .github/scripts/base-distro.sh boot/bootscreen env CC=gcc-14 just b
 
       - name: clang-21 build
         run: |
-          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends clang-21
-          .github/scripts/base-distro boot/bootscreen rm -rf build
-          .github/scripts/base-distro boot/bootscreen env CC=clang-21 just b
+          .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends clang-21
+          .github/scripts/base-distro.sh boot/bootscreen rm -rf build
+          .github/scripts/base-distro.sh boot/bootscreen env CC=clang-21 just b

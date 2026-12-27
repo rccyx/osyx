@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Reads the builder manifests for CI.
 
-`builders-manifest versions` prints `key=value` lines for $GITHUB_OUTPUT, so job
+`builders-manifest.py versions` prints `key=value` lines for $GITHUB_OUTPUT, so job
 names carry the pinned versions without repeating them in YAML. Hyprland is pinned
 by commit, so its version is the VERSION file Hyprland ships at that commit.
-`builders-manifest summary` prints a Markdown table of everything the builders
+`builders-manifest.py summary` prints a Markdown table of everything the builders
 compile, for $GITHUB_STEP_SUMMARY.
 """
 
@@ -20,14 +20,14 @@ __all__ = ["main"]
 
 
 @dataclass(frozen=True, slots=True)
-class _Source:
+class Source:
     name: str
     url: str
     ref: str
 
 
 @dataclass(frozen=True, slots=True)
-class _Gcc:
+class Gcc:
     version: str
     url: str
     flags: tuple[str, ...]
@@ -96,23 +96,23 @@ def _hyprland_version() -> str:
         return response.read().decode().strip()
 
 
-def _gcc() -> _Gcc:
+def _gcc() -> Gcc:
     manifest = _load(GCC)
     flags = _list(manifest.get("flags"), "flags")
-    return _Gcc(
+    return Gcc(
         version=_string(manifest.get("version"), "version"),
         url=_string(manifest.get("url"), "url"),
         flags=tuple(_string(flag, "flag") for flag in flags),
     )
 
 
-def _sources(manifest: dict[str, object], kind: str) -> list[_Source]:
+def _sources(manifest: dict[str, object], kind: str) -> list[Source]:
     entries = _list(manifest.get(kind), kind)
-    sources: list[_Source] = []
+    sources: list[Source] = []
     for value in entries:
         entry = _table(value, kind)
         sources.append(
-            _Source(
+            Source(
                 name=_string(entry.get("name"), "name"),
                 url=_string(entry.get("url"), "url"),
                 ref=_string(entry.get("ref"), "ref"),

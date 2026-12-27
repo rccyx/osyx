@@ -10,7 +10,7 @@ jobs:
   built-in:
     name: built-in / every block but gcc and Hyprland (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +29,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: provisioning packages/blocks apps home brand internals .github/scripts/provisioning-test.sh
+          paths: provisioning packages/blocks packages/icons apps cmd home brand internals .github/scripts
 
       # smoke never logs in here, lingering gives it the user manager a login would
       - name: prepare machine
@@ -38,10 +38,10 @@ jobs:
           docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
 
       - name: install / reinstall / uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh
+        run: .github/scripts/base-distro.sh . bash .github/scripts/provisioning-test.sh
 
   opt-ins:
-    name: opt-ins / VS Code, Brave, Obsidian, LocalSend, Docker, gh, btop, Bun, Go, pnpm, aliases (${{ matrix.arch }}, install / reinstall / uninstall)
+    name: opt-ins / VS Code, Brave, Obsidian, LocalSend, Docker, dkr, gh, Vault, Terraform, AWS, Railway, btop, Bun, Go, pnpm, aliases (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -62,7 +62,37 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: provisioning/base packages/blocks home .github/scripts/opt-ins-test.sh
+          paths: provisioning packages/blocks home .github/scripts/opt-ins-test.sh
 
       - name: install / reinstall / uninstall
-        run: .github/scripts/base-distro . bash .github/scripts/opt-ins-test.sh
+        run: .github/scripts/base-distro.sh . bash .github/scripts/opt-ins-test.sh
+
+  dkr:
+    name: opt-ins / dkr / (cargo fmt / clippy / cargo test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DKR: home/.config/osyx/provisioning/blocks/containers/dkr
+      MISE: /home/smoke/.local/bin/mise
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: provisioning packages/blocks home/.config/osyx/provisioning .github/scripts/rust-setup.sh
+
+      - name: install essentials and Rust
+        run: .github/scripts/base-distro.sh . bash .github/scripts/rust-setup.sh
+
+      - name: cargo fmt
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo fmt -- --check
+
+      - name: clippy
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo clippy --all-targets --locked -- -D warnings
+
+      - name: cargo test
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo test --locked

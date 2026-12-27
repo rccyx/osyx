@@ -80,7 +80,7 @@ jobs:
         provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
-        .github/scripts/base-distro
+        .github/scripts/base-distro.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-system.yml
@@ -101,11 +101,13 @@ jobs:
       paths: |
         apps
         brand/svg
+        packages/icons
+        packages/ryx
         internals/line_limits.py
         provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
-        .github/scripts/base-distro
+        .github/scripts/base-distro.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-apps.yml
@@ -116,6 +118,33 @@ jobs:
     needs: apps-changes
     if: needs.apps-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-apps.yml
+
+  cmd-changes:
+    name: cmd / changes
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-changes.yml
+    with:
+      paths: |
+        cmd
+        provisioning/base/essentials
+        provisioning/runtimes/rust
+        provisioning/debian-date
+        .github/actions/base-distro
+        .github/images/base-distro/Dockerfile
+        .github/images/cmd
+        .github/scripts/base-distro.sh
+        .github/scripts/rust-setup.sh
+        .github/workflows/ci.yml
+        .github/workflows/on-workflow-call-changes.yml
+        .github/workflows/on-workflow-call-cmd.yml
+      ignore_docs: true
+
+  cmd:
+    name: cmd
+    needs: cmd-changes
+    if: needs.cmd-changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-cmd.yml
 
   boot-changes:
     name: boot / bootscreen / changes
@@ -129,7 +158,7 @@ jobs:
         provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
-        .github/scripts/base-distro
+        .github/scripts/base-distro.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-boot.yml
@@ -158,12 +187,13 @@ jobs:
         apps/.clang-tidy
         boot/iso
         brand
-        home/flavors/themes
+        home/.local/share/osyx/theming/flavors
         internals/line_limits.py
+        packages
         provisioning/debian-date
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
-        .github/scripts/base-distro
+        .github/scripts/base-distro.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-installer.yml
@@ -195,7 +225,9 @@ jobs:
     with:
       paths: |
         provisioning
-        packages/blocks
+        packages
+        cmd
+        .github/scripts/rust-setup.sh
         apps
         builders
         home
@@ -205,8 +237,8 @@ jobs:
         uv.lock
         .github/actions/base-distro
         .github/images/base-distro/Dockerfile
-        .github/scripts/base-distro
-        .github/scripts/builders-manifest
+        .github/scripts/base-distro.sh
+        .github/scripts/builders-manifest.py
         .github/scripts/opt-ins-test.sh
         .github/scripts/block-test.sh
         .github/scripts/provisioning-test.sh
@@ -243,6 +275,8 @@ jobs:
       - system
       - apps-changes
       - apps
+      - cmd-changes
+      - cmd
       - boot-changes
       - boot
       - installer-changes
@@ -262,6 +296,8 @@ jobs:
             ${{ (needs.changes.outputs.changed == 'false' || needs.system-changes.outputs.changed == 'false') && 'system,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'apps-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.apps-changes.outputs.changed == 'false') && 'apps,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'cmd-changes,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || needs.cmd-changes.outputs.changed == 'false') && 'cmd,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'boot-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.boot-changes.outputs.changed == 'false') && 'boot,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'installer-changes,' || '' }}

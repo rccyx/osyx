@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # runs a command as smoke inside the container .github/actions/base-distro booted,
 # from a directory under /workspace.
-# usage: base-distro <directory> <command> [arguments...]
+# usage: base-distro.sh <directory> <command> [arguments...]
 set -euo pipefail
 
 directory=$1

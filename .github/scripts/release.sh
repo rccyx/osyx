@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # releases the ISOs under the date of this commit.
-# usage: release <file>...
+# usage: release.sh <file>...
 set -euo pipefail
 
 version=$(brand/version)

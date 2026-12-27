@@ -1,0 +1,125 @@
+name: cmd
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    name: list the tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      # every workspace member becomes a job, so a new tool gets its checks for free
+      - name: list
+        id: list
+        working-directory: cmd
+        run: |
+          set -euo pipefail
+          matrix="$(./workspace.py matrix)"
+          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
+
+  # the same bare Debian, packages and Rust the installer gives a real machine
+  tool:
+    # libraries skip the release build, so their name says so
+    name: >-
+      ${{ matrix.package }} / (${{ matrix.bin && 'cargo fmt / clippy / cargo test / cargo build --release'
+      || 'cargo fmt / clippy / cargo test' }})
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
+    env:
+      PACKAGE: ${{ matrix.package }}
+      MISE: /home/smoke/.local/bin/mise
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: cmd provisioning packages/blocks .github/scripts
+
+      - name: install essentials and Rust
+        run: .github/scripts/base-distro.sh . bash .github/scripts/rust-setup.sh
+
+      - name: install its Debian packages
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just _setup-apt "$PACKAGE"
+
+      - name: cargo fmt
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just fmt "$PACKAGE"
+
+      - name: clippy
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just l "$PACKAGE"
+
+      - name: cargo test
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just tu "$PACKAGE"
+
+      # libraries have nothing to ship, clippy and the tests already compiled them
+      - name: cargo build --release
+        if: matrix.bin
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just b "$PACKAGE"
+
+  dependencies:
+    name: dependencies / (cargo-deny, licenses / advisories / bans / sources)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: cmd
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: install the pinned Rust
+        run: rustup show active-toolchain
+
+      # it keeps the cargo-deny binary between runs.
+      # only main saves, so a PR can't evict what main relies on
+      - name: restore the cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: cmd
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0, 2026-04-05
+
+      - name: install cargo-deny
+        run: just _setup-deny
+
+      - name: cargo deny
+        run: just deps
+
+  integration:
+    name: bucket / integration / (S3 against MinIO)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0, 2026-04-05
+
+      - name: test bucket against its own S3 server
+        working-directory: cmd
+        run: just ti

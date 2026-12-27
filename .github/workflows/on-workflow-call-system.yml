@@ -47,7 +47,7 @@ jobs:
       # the same list a workstation installs from.
       - name: prepare machine
         run: |
-          .github/scripts/base-distro . sudo apt-get install -y --no-install-recommends python3
+          .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends python3
           # lingering gives smoke a user manager, which just i and just u drive
           docker exec base-distro loginctl enable-linger smoke
           docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done' || {
@@ -56,24 +56,24 @@ jobs:
           }
 
       - name: just setup
-        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just setup
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just setup
 
       - name: just i
-        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc XDG_RUNTIME_DIR=/run/user/1000 just i
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc XDG_RUNTIME_DIR=/run/user/1000 just i
 
       - name: just u
-        run: .github/scripts/base-distro "$COMPONENT" env XDG_RUNTIME_DIR=/run/user/1000 just u
+        run: .github/scripts/base-distro.sh "$COMPONENT" env XDG_RUNTIME_DIR=/run/user/1000 just u
 
       - name: clang-format / clang-tidy / GCC analyzer / Cppcheck
-        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just fc l
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just fc l
 
       - name: CTest / ASan / UBSan
-        run: .github/scripts/base-distro "$COMPONENT" env CC=gcc just t s
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just t s
 
       # cmake keeps the compiler a tree was first configured with, so clang
       # gets a clean one
       - name: clang-21 build
         run: |
-          .github/scripts/base-distro "$COMPONENT" env CC=clang-21 just setup
-          .github/scripts/base-distro system rm -rf build
-          .github/scripts/base-distro "$COMPONENT" env CC=clang-21 just b
+          .github/scripts/base-distro.sh "$COMPONENT" env CC=clang-21 just setup
+          .github/scripts/base-distro.sh system rm -rf build
+          .github/scripts/base-distro.sh "$COMPONENT" env CC=clang-21 just b

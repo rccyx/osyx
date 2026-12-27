@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cargo build --package bucket --locked
+cargo test --package bucket --locked -- --ignored
