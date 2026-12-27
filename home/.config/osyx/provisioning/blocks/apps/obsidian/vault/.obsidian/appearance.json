@@ -1,0 +1,11 @@
+{
+  "theme": "obsidian",
+  "cssTheme": "Things",
+  "accentColor": "#454545",
+  "baseFontSize": 24,
+  "interfaceFontFamily": "Inter 18pt",
+  "textFontFamily": "Inter 18pt",
+  "enabledCssSnippets": ["osyx"],
+  "showViewHeader": true,
+  "showRibbon": true
+}

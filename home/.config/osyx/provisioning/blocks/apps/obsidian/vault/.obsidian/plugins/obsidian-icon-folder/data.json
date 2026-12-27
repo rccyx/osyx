@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "migrated": 6,
+    "iconPacksPath": ".obsidian/icons",
+    "fontSize": 16,
+    "lucideIconPackType": "native"
+  },
+  "Ideas": "LiLightbulb",
+  "Projects": "LiHammer",
+  "Journal": "LiCalendar",
+  "Attachments": "LiPaperclip",
+  "Welcome to OSyx.md": "LiHand"
+}

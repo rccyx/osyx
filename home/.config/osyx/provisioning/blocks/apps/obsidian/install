@@ -43,4 +43,5 @@ else
     sudo tar -xzf "$scratch/$file" --strip-components=1 --no-same-owner -C /opt/obsidian
     sudo install -Dm755 obsidian /usr/local/bin/obsidian
 fi
+./make-vault
 echo "obsidian installed"

@@ -1,0 +1,5 @@
+/* Inter looks thin on dark gray */
+body {
+  --normal-weight: 500;
+  --nav-item-weight: 500;
+}

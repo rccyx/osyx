@@ -1,0 +1,31 @@
+#!/bin/sh
+# a first vault, only for someone who never opened Obsidian
+set -eu
+cd "$(dirname "$0")"
+
+vault=$HOME/Vault
+if [ -e ~/.config/obsidian ] || [ -e "$vault" ]; then
+    exit 0
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+while read -r folder repo version files; do
+    for file in $files; do
+        curl --fail --silent --show-error --location --retry 5 --create-dirs \
+            --output "$scratch/$folder/$file" \
+            "https://github.com/$repo/releases/download/$version/$file"
+    done
+done <downloads
+checksums=$PWD/checksums
+(cd "$scratch" && sha256sum --check --quiet "$checksums")
+
+mkdir -p "$vault"
+cp -r vault/. "$vault"
+cp -r "$scratch"/. "$vault/.obsidian"
+mkdir -p "$vault/Ideas" "$vault/Projects" "$vault/Journal" "$vault/Attachments"
+
+mkdir -p ~/.config/obsidian
+id=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+printf '{"vaults":{"%s":{"path":"%s","ts":%s000,"open":true}}}\n' \
+    "$id" "$vault" "$(date +%s)" >~/.config/obsidian/obsidian.json

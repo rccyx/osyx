@@ -1,0 +1,3 @@
+{
+  "audio-recorder:start": [{ "modifiers": ["Mod"], "key": "R" }]
+}

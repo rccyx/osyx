@@ -1,0 +1,8 @@
+themes/Things colineckert/obsidian-things 2.2.6 manifest.json theme.css
+plugins/calendar liamcain/obsidian-calendar-plugin 1.5.10 main.js manifest.json
+plugins/dataview blacksmithgu/obsidian-dataview 0.5.70 main.js manifest.json styles.css
+plugins/obsidian-excalidraw-plugin zsviczian/obsidian-excalidraw-plugin 2.30.1 main.js manifest.json styles.css
+plugins/obsidian-icon-folder FlorianWoelki/obsidian-iconize 2.14.7 main.js manifest.json styles.css
+plugins/obsidian-mind-map lynchjames/obsidian-mind-map 1.1.0 main.js manifest.json
+plugins/smart-connections brianpetro/obsidian-smart-connections 4.7.2 main.js manifest.json styles.css
+plugins/table-editor-obsidian tgrosinger/advanced-tables-obsidian 0.23.2 main.js manifest.json styles.css
