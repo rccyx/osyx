@@ -8,6 +8,7 @@ if ! compgen -G '/var/lib/osyx-builders/gcc/*.json' >/dev/null; then
     exit 0
 fi
 
-uv sync --quiet --locked --inexact --no-dev --package builders
+# or uv takes mise's newer Python
+uv sync --quiet --locked --inexact --no-dev --python /usr/bin/python3 --package builders
 env PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m builders destroy gcc --yes
 echo "gcc uninstalled"

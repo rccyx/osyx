@@ -11,7 +11,8 @@ builders() {
     env PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m builders "$@"
 }
 
-uv sync --quiet --locked --inexact --no-dev --package builders
+# or uv takes mise's newer Python
+uv sync --quiet --locked --inexact --no-dev --python /usr/bin/python3 --package builders
 if builders doctor gcc >/dev/null 2>&1; then
     echo "gcc already installed"
     exit 0

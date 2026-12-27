@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# what typing python3 gives. Debian's own stays in /usr/bin, its packages need it
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if cmp -s mise.toml ~/.config/mise/conf.d/osyx-python.toml; then
+    echo "python already installed"
+    exit 0
+fi
+
+mise trust --quiet mise.toml
+mise install python
+install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-python.toml
+echo "python installed"
