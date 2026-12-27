@@ -79,7 +79,7 @@ static struct status tool_(const struct theme* theme, const struct icon* icon)
 
   const char* const argv[] = {
       "magick",      source.text, "-trim",     "+repage",   "-resize",
-      "32x32",       "-fill",     "white",     "-colorize", "100",
+      "26x26",       "-fill",     "white",     "-colorize", "100",
       "-background", "none",      "-gravity",  "center",    "-extent",
       "72x72+0+16",  "-strip",    output.text, NULL,
   };
