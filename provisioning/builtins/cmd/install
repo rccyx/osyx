@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# every tool in cmd/, compiled here one by one, then the first flavor
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../../cmd"
+
+../provisioning/runtimes/rust/install
+
+installed=$HOME/.local/state/osyx/blocks/cmd
+commit=$(git rev-parse HEAD:cmd)
+if [[ -f $installed && $(<"$installed") == "$commit" ]]; then
+    echo "cmd already installed"
+    exit 0
+fi
+
+# outside the repo, and it stays after a failure so the next try is quick
+export CARGO_TARGET_DIR=$HOME/.cache/osyx/cmd
+just _setup-apt
+
+mapfile -t tools < <(./workspace.py tools)
+for (( number = 1; number <= ${#tools[@]}; number++ )); do
+    echo "${tools[number - 1]} $number/${#tools[@]}"
+    just i "${tools[number - 1]}"
+done
+
+flavors switch
+rm -rf "$CARGO_TARGET_DIR"
+mkdir -p "${installed%/*}"
+echo "$commit" > "$installed"
+echo "cmd installed"

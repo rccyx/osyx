@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# the libraries it compiled with stay, other blocks use them
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../../cmd"
+
+installed=$HOME/.local/state/osyx/blocks/cmd
+if [[ ! -f $installed ]]; then
+    echo "cmd not installed"
+    exit 0
+fi
+
+just u
+rm "$installed"
+echo "cmd uninstalled"
