@@ -1,9 +1,40 @@
 #!/bin/sh
 # VS Code 1.151.1, 2026-12-19. After that it updates with apt, from Microsoft
 set -eu
+cd "$(dirname "$0")"
+
+# a version someone picked stays, only its name counts
+missing_extensions() {
+    installed=$(code --list-extensions)
+    for extension in $(grep -o '^[^# ]\+' extensions); do
+        echo "$installed" | grep -qix "${extension%@*}" || echo "$extension"
+    done
+}
+
+add_extensions() {
+    set --
+    for extension in $(missing_extensions); do
+        set -- "$@" --install-extension "$extension"
+    done
+    [ $# -eq 0 ] || code "$@"
+}
+
+# only for someone with no settings yet
+default_theme() {
+    settings=${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/settings.json
+    [ ! -e "$settings" ] || return 0
+    mkdir -p "${settings%/*}"
+    printf '{\n    "workbench.colorTheme": "Atom One Dark"\n}\n' >"$settings"
+}
 
 if dpkg-query -W -f '${db:Status-Abbrev}' code 2>/dev/null | grep -q '^ii'; then
-    echo "vscode already installed"
+    if [ -z "$(missing_extensions)" ]; then
+        echo "vscode already installed"
+        exit 0
+    fi
+    add_extensions
+    default_theme
+    echo "vscode installed"
     exit 0
 fi
 
@@ -30,4 +61,6 @@ chmod 755 "$scratch"
 curl --fail --location --progress-bar --output "$scratch/vscode.deb" "$url"
 echo "$sha256  $scratch/vscode.deb" | sha256sum --check --quiet
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/vscode.deb"
+add_extensions
+default_theme
 echo "vscode installed"

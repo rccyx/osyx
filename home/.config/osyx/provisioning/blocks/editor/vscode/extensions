@@ -1,0 +1,47 @@
+# pinned on 2026-12-27. extensions with a pinned version don't update by themselves
+
+# containers
+docker.docker@0.19.2  # Dockerfiles and Compose, from Docker
+ms-vscode-remote.remote-containers@0.491.0  # opens a folder inside a container
+
+# Python
+ms-python.vscode-pylance@2026.4.1  # autocomplete and types
+ms-python.vscode-python-envs@1.46.0  # virtual environments
+ms-python.debugpy@2026.6.0  # the debugger
+ms-python.python@2026.14.0  # Python itself
+ms-python.mypy-type-checker@2026.8.0  # mypy errors in the editor
+
+# C and C++
+ms-vscode.cpptools@1.35.6  # autocomplete and the debugger, instead of clangd
+ms-vscode.cpp-devtools@0.9.3  # more tools for C++
+ms-vscode.cpptools-themes@2.0.0  # themes that color C++ in more detail
+ms-vscode.cmake-tools@1.25.10  # CMake
+ms-vscode.makefile-tools@0.12.17  # Makefiles
+
+# Rust
+rust-lang.rust-analyzer@0.3.3162  # autocomplete and types
+
+# web
+dbaeumer.vscode-eslint@3.0.34  # ESLint errors in the editor
+esbenp.prettier-vscode@12.4.0  # formatting
+bradlc.vscode-tailwindcss@0.16.0  # Tailwind class names
+zignd.html-css-class-completion@1.20.0  # your own CSS class names
+naumovs.color-highlight@2.8.0  # shows colors in the code
+prisma.prisma@31.13.0  # Prisma schemas
+
+# files
+redhat.vscode-yaml@2.0.0  # YAML
+davidanson.vscode-markdownlint@0.63.1  # Markdown style
+yzhang.markdown-all-in-one@3.6.3  # Markdown shortcuts and preview
+unifiedjs.vscode-mdx@2.0.3  # MDX
+tomoki1207.pdf@1.2.2  # opens PDFs
+nefrob.vscode-just-syntax@0.10.2  # justfiles
+
+# Git and the cloud
+eamodio.gitlens@19.8.0  # who changed a line and when
+github.vscode-pull-request-github@0.188.0  # pull requests and issues
+github.vscode-github-actions@0.32.3  # workflows and their runs
+hashicorp.terraform@2.40.1  # Terraform
+
+# the default theme
+akamud.vscode-theme-onedark@2.3.0  # Atom One Dark
