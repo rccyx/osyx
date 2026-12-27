@@ -17,3 +17,19 @@ for arch in x64 ia32 aa64; do
     unzip -p "$archive" "refind-bin-$version/refind/refind_$arch.efi" > "$stage/refind_$arch.efi"
     [[ -s "$stage/refind_$arch.efi" ]]
 done
+
+# BltClearScreen wipes the screen to one color before it draws the background, and rEFInd runs it
+# twice at startup, so the menu flashes. 
+# Our background covers everything, the wipe can go
+_skip_wipe() {
+    local file="$stage/refind_$1.efi" offset="$2" nop="$3"
+    printf '%b' "$nop" | dd of="$file" bs=1 seek="$((offset))" conv=notrunc status=none
+}
+_skip_wipe x64 0x17e5f '\x0f\x1f\x44\x00\x00'
+_skip_wipe ia32 0x1635e '\x0f\x1f\x44\x00\x00'
+_skip_wipe aa64 0x12028 '\x1f\x20\x03\xd5'
+sha256sum --check <<END
+d75b2252cb95339379c782e483be3a594c76cf4560f4299d18970228a0f20345  $stage/refind_x64.efi
+ba076e7809aa0d867a7e2cb5ed94197d4f5efd374ac9ad06ffbf4661a056ad9f  $stage/refind_ia32.efi
+2e0e8026dc640a1367364474202afd526805f994975f3e0a4a3a18de769fa1c0  $stage/refind_aa64.efi
+END
