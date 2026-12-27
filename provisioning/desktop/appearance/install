@@ -3,6 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# adw-gtk3 6.5, 2026-04-13. makes GTK 3 apps look like GTK 4 ones
+version=6.5
+checksum=a81780fadfc432be0fc3d89c4ebb41aa28e4f032d42c36f9789c57dd10cfa41c
+themes=~/.local/share/themes
 defaults=/usr/share/glib-2.0/schemas/90_osyx.gschema.override
 mapfile -t packages < <(grep -o '^[^# ]\+' packages)
 apt() {
@@ -10,13 +14,19 @@ apt() {
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
 }
 
-if dpkg -s "${packages[@]}" &>/dev/null && cmp -s osyx.gschema.override $defaults; then
+if dpkg -s "${packages[@]}" &>/dev/null && cmp -s osyx.gschema.override $defaults && [[ -d $themes/adw-gtk3-dark ]]; then
     echo "appearance already installed"
     exit 0
 fi
 
 apt update
 apt install --no-install-recommends "${packages[@]}"
+download=$(mktemp)
+trap 'rm -f "$download"' EXIT
+curl -fsSL -o "$download" "https://github.com/lassekongo83/adw-gtk3/releases/download/v$version/adw-gtk3v$version.tar.xz"
+sha256sum --quiet -c <<< "$checksum  $download"
+mkdir -p $themes
+tar -xJf "$download" -C $themes adw-gtk3-dark
 cp -r --update=none home/. ~
 ./folder-templates
 if command -v flavors >/dev/null; then flavors switch; fi

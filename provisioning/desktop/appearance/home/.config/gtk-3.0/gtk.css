@@ -1,142 +1,59 @@
-/* the same look as gtk-4.0/gtk.css, GTK 3 has no variables for it */
+/* the same grays as gtk-4.0/gtk.css, adw-gtk3 does everything else */
 @import url("colors.css");
 
-@define-color area #1c2127;
-@define-color side #181c20;
-@define-color hover #35393e;
-@define-color text #dadada;
-@define-color pressed #454545;
+@define-color accent_bg_color @accent;
+@define-color accent_fg_color @accent_text;
+@define-color accent_color @accent;
 
-.background {
-  background-color: @area;
-  color: @text;
-}
+@define-color window_bg_color #1c2127;
+@define-color window_fg_color #dadada;
+@define-color view_bg_color #1c2127;
+@define-color view_fg_color #dadada;
 
-/* only the background is see-through, Hyprland would fade the text too */
-window.background:not(.popup) {
-  background-color: alpha(@area, 0.89);
-}
+@define-color headerbar_bg_color #1c2127;
+@define-color headerbar_fg_color #dadada;
+@define-color headerbar_backdrop_color #1c2127;
 
-.view,
-textview text,
-iconview,
-treeview.view,
-notebook > stack,
-notebook > header {
-  background-color: transparent;
-  color: @text;
-}
+@define-color sidebar_bg_color #181c20;
+@define-color sidebar_fg_color #dadada;
+@define-color sidebar_backdrop_color #181c20;
 
-headerbar,
-.titlebar,
-toolbar,
-menubar,
-actionbar > revealer > box {
-  background-color: transparent;
-  background-image: none;
-  border-color: @hover;
-  box-shadow: none;
-  color: @text;
-}
+@define-color card_bg_color #181c20;
+@define-color card_fg_color #dadada;
+@define-color dialog_bg_color #1c2127;
+@define-color dialog_fg_color #dadada;
+@define-color popover_bg_color #181c20;
+@define-color popover_fg_color #dadada;
 
-.sidebar,
-placessidebar list,
-stacksidebar list,
-list {
-  background-color: alpha(black, 0.15);
-  color: @text;
-}
-
-menu,
-.menu,
-popover.background,
-popover.background list {
-  background-color: @side;
-  color: @text;
-}
-
-menu,
-.menu,
-popover.background {
-  border: 1px solid @hover;
-  border-radius: 9px;
-}
-
+/* old apps pack many more buttons in a window, 34px is too big there */
 button,
 entry,
-spinbutton:not(.vertical),
+spinbutton:not(.vertical) entry,
+spinbutton:not(.vertical) button {
+  min-height: 20px;
+  padding-bottom: 3px;
+  padding-top: 3px;
+}
+
+spinbutton:not(.vertical) {
+  min-height: 0;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+/* what's inside a dropdown is already taller */
 combobox button {
-  background-color: @hover;
-  background-image: none;
-  border-color: transparent;
-  border-radius: 9px;
-  box-shadow: none;
-  color: @text;
-  text-shadow: none;
+  padding-bottom: 1px;
+  padding-top: 1px;
 }
 
-button.flat,
-headerbar button:not(.suggested-action):not(.destructive-action) {
+treeview.view header button {
+  min-height: 0;
+}
+
+/* the round + and - turn into black dots in Audacity */
+spinbutton:not(.vertical) button {
   background-color: transparent;
-}
-
-button:hover,
-button:checked,
-headerbar button:not(.suggested-action):not(.destructive-action):hover,
-headerbar button:not(.suggested-action):not(.destructive-action):checked {
-  background-color: @pressed;
-}
-
-button.suggested-action {
-  background-color: @accent;
-  color: @accent_text;
-}
-
-button.destructive-action {
-  background-color: #c01c28;
-}
-
-entry:focus {
-  border-color: @accent;
-}
-
-row:hover,
-menuitem:hover,
-modelbutton:hover,
-treeview.view:hover {
-  background-color: @hover;
-  color: @text;
-}
-
-row:selected,
-.view:selected,
-treeview.view:selected,
-iconview:selected,
-textview text selection,
-entry selection,
-label selection {
-  background-color: alpha(@accent, 0.35);
-  color: @text;
-}
-
-check:checked,
-radio:checked,
-switch:checked,
-scale highlight,
-progressbar progress {
-  background-color: @accent;
-  background-image: none;
-  border-color: transparent;
-}
-
-button:disabled,
-entry:disabled,
-label:disabled {
-  color: alpha(@text, 0.5);
-}
-
-tooltip,
-tooltip.background {
-  background-color: @side;
-  color: @text;
+  border-radius: 0;
+  margin: 0;
 }
