@@ -16,6 +16,8 @@ fi
 apt update
 apt install --no-install-recommends "${packages[@]}"
 mise trust --quiet mise.toml
-mise install dua
+mise install dua tealdeer
+# tldr has no examples until it downloads them
+mise exec -- tldr --update
 install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-tools.toml
 echo "tools installed"

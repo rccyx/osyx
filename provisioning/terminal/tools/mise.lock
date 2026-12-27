@@ -18,3 +18,20 @@ checksum = "sha256:ac21dbe2fab3037e1089d26a306f532425802ca4bc0bc88352b3fd58e36ae
 checksum_source = "mise-versions"
 url = "https://github.com/Byron/dua-cli/releases/download/v2.31.0/dua-v2.31.0-x86_64-unknown-linux-musl.tar.gz"
 url_api = "https://api.github.com/repos/Byron/dua-cli/releases/assets/278669736"
+
+[[tools.tealdeer]]
+version = "1.9.1"
+backend = "aqua:tealdeer-rs/tealdeer"
+specifiers = ["1.9.1"]
+
+[tools.tealdeer."platforms.linux-arm64"]
+checksum = "sha256:247746dd2d18f0135da79b849bb6b49e45262e2fe4318adfc3082dc6ce3ee968"
+checksum_source = "mise-versions"
+url = "https://github.com/tealdeer-rs/tealdeer/releases/download/v1.9.1/tealdeer-linux-aarch64-musl"
+url_api = "https://api.github.com/repos/tealdeer-rs/tealdeer/releases/assets/673322969"
+
+[tools.tealdeer."platforms.linux-x64"]
+checksum = "sha256:5a9c3f0691b9cf375ee5c99de802885f3d50498cf686a539e2ddda028eb6b4f6"
+checksum_source = "mise-versions"
+url = "https://github.com/tealdeer-rs/tealdeer/releases/download/v1.9.1/tealdeer-linux-x86_64-musl"
+url_api = "https://api.github.com/repos/tealdeer-rs/tealdeer/releases/assets/673323057"
