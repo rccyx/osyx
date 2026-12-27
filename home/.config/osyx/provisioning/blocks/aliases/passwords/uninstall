@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -e ~/.config/osyx/zsh/aliases-passwords.zsh ]; then
+    echo "passwords not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/genpass_hard ~/.local/bin/genpass_mid ~/.config/osyx/zsh/aliases-passwords.zsh
+echo "passwords uninstalled"

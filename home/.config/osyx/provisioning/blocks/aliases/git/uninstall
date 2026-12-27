@@ -6,5 +6,6 @@ if [ ! -e ~/.config/osyx/zsh/aliases-git.zsh ]; then
     exit 0
 fi
 
-rm -f ~/.local/bin/dlb ~/.local/bin/mpr ~/.config/osyx/zsh/aliases-git.zsh
+rm -f ~/.local/bin/gck ~/.config/osyx/zsh/aliases-git.zsh ~/.config/osyx/git/aliases.conf
+rm -rf ~/.config/osyx/theming/templates/git
 echo "git uninstalled"

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# wl-clipboard and fzf stay, other programs use them
+set -euo pipefail
+
+if [[ ! -e ~/.local/bin/ccmd ]]; then
+    echo "aliases not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/{cop,ccmd,cpf} ~/.local/lib/osyx/clipboard.zsh
+echo "aliases uninstalled"

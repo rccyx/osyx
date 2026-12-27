@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# settings, aliases and commands, essentials brings Git itself. your own ~/.gitconfig wins over these
+# settings only, essentials brings Git itself. your own ~/.gitconfig wins over these
 set -euo pipefail
 cd "$(dirname "$0")"
 

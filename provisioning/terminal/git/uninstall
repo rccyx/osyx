@@ -8,5 +8,5 @@ if [[ ! -e ~/.config/git/config ]]; then
     exit 0
 fi
 
-rm -rf ~/.config/git/config ~/.config/osyx/git/config ~/.config/osyx/git/aliases.conf ~/.config/osyx/zsh/git.zsh ~/.local/bin/gck ~/.local/bin/bllc
+rm -rf ~/.config/git/config ~/.config/osyx/git/config
 echo "git uninstalled"
