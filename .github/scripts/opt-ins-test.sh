@@ -22,14 +22,12 @@ leftovers() {
 
 works() {
     case $1 in
-        aliases/clipboard) test -x ~/.local/bin/cop ;;
         aliases/*) test -f ~/.config/osyx/zsh/"${1/\//-}.zsh" ;;
         */vscode) code --version ;;
         */brave) brave-browser --version ;;
         */docker) sudo docker info >/dev/null ;;
         */localsend) command -v localsend_app ;;
         */obsidian) command -v obsidian ;;
-        */nautilus) command -v nautilus ;;
         */go) mise exec -- go version ;;
         *) mise exec -- "${1##*/}" --version ;;
     esac

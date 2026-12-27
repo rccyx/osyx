@@ -14,10 +14,19 @@ fi
 repo=$GITHUB_SERVER_URL/$GH_REPO
 notes="Built by GitHub Actions from [\`${GITHUB_SHA:0:7}\`]($repo/commit/$GITHUB_SHA) in [this run]($repo/actions/runs/$GITHUB_RUN_ID).
 
-Check a download before booting it:
+Check a download before booting it.
+
+Intel or AMD:
 
 \`\`\`bash
 gh attestation verify osyx-amd64.iso --repo $GH_REPO \\
+    --source-ref refs/heads/main --deny-self-hosted-runners
+\`\`\`
+
+ARM:
+
+\`\`\`bash
+gh attestation verify osyx-arm64.iso --repo $GH_REPO \\
     --source-ref refs/heads/main --deny-self-hosted-runners
 \`\`\`"
 

@@ -41,7 +41,7 @@ jobs:
         run: .github/scripts/base-distro . bash .github/scripts/provisioning-test.sh
 
   opt-ins:
-    name: opt-ins / VS Code, Brave, Obsidian, LocalSend, Nautilus, Docker, gh, btop, Bun, Go, pnpm, aliases (${{ matrix.arch }}, install / reinstall / uninstall)
+    name: opt-ins / VS Code, Brave, Obsidian, LocalSend, Docker, gh, btop, Bun, Go, pnpm, aliases (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
