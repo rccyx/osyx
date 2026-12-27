@@ -2,11 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if ! dpkg -s neovim &>/dev/null; then
+if [[ ! -f ~/.config/mise/conf.d/osyx-neovim.toml ]]; then
     echo "neovim not installed"
     exit 0
 fi
 
-sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y neovim
-rm -rf ~/.config/nvim
+mise trust --quiet mise.toml
+mise uninstall "neovim@$(mise current neovim)"
+rm ~/.config/mise/conf.d/osyx-neovim.toml ~/.local/bin/vv
+if cmp -s home/.config/nvim/init.lua ~/.config/nvim/init.lua; then
+    rm -r ~/.config/nvim
+fi
 echo "neovim uninstalled"

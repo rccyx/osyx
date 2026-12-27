@@ -92,21 +92,11 @@ def test_script_inside_a_flavor_never_runs(tmp_path: Path) -> None:
 def test_first_install_runs_the_hooks(tmp_path: Path) -> None:
     desktop = Desktop(tmp_path)
     desktop.flavor(desktop.shipped / "cinnabar")
-    shutil.copy(HOOKS / "nvim", desktop.hooks)
+    script(desktop.hooks / "zed", 'printf "%s" "$1" > "$HOME/zed"')
 
     desktop.run("init", "cinnabar")
 
-    assert desktop.read(".local/state/osyx/nvim/theme") == "ashen\n"
-
-
-def test_nvim_uses_vague_for_a_flavor_it_does_not_know(tmp_path: Path) -> None:
-    desktop = Desktop(tmp_path)
-    desktop.flavor(desktop.personal / "lava")
-    shutil.copy(HOOKS / "nvim", desktop.hooks)
-
-    desktop.run("apply", "lava")
-
-    assert desktop.read(".local/state/osyx/nvim/theme") == "vague\n"
+    assert desktop.read("zed") == "cinnabar"
 
 
 @pytest.mark.parametrize("editor", ["VSCodium", "Code"])

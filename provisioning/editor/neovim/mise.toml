@@ -1,0 +1,5 @@
+[tools]
+neovim = "0.13.0" # 2026-12-09
+
+[tool_alias]
+neovim.backend = "aqua:neovim/neovim"
