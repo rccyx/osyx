@@ -1,0 +1,76 @@
+name: submodules
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Monday opens it
+    - cron: "0 6 * * 3" # Wednesday closes it
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: submodules
+  cancel-in-progress: false
+
+jobs:
+  # I merge it by hand, so OSyx stays on the versions that work
+  update:
+    if: github.event.schedule != '0 6 * * 3'
+    name: open a PR with the newest ryx, asryx, thyx and lookas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # keeps its credentials to push the branch. GitHub runs no CI on a PR
+      # opened with its own token, so this one is mine
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: open the PR
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          BRANCH: update-submodules
+        run: |
+          set -euo pipefail
+          git submodule --quiet update --init --remote
+          if git diff --quiet; then
+            echo 'everything is already the newest'
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --quiet --create "$BRANCH"
+          git commit --quiet --all --message 'update submodules'
+          git push --quiet --force origin "$BRANCH"
+
+          open="$(gh pr list --head "$BRANCH" --json number --jq length)"
+          if [[ "$open" == 0 ]]; then
+            gh pr create --head "$BRANCH" --title 'update submodules' \
+              --body 'The newest commit of each. It closes itself on Wednesday if nobody merges it.'
+          fi
+
+  close:
+    name: close the PR if it's still open
+    if: github.event.schedule == '0 6 * * 3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: close it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: update-submodules
+        run: |
+          set -euo pipefail
+          open="$(gh pr list --head "$BRANCH" --json number --jq length)"
+          if [[ "$open" == 0 ]]; then
+            echo 'nothing to close'
+            exit 0
+          fi
+          gh pr close "$BRANCH" --delete-branch
