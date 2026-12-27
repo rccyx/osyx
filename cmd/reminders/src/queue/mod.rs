@@ -107,7 +107,7 @@ const LOCK_WAIT: Duration = Duration::from_secs(3);
 impl Queue {
     pub fn open() -> Result<Self, Error> {
         let state = _state().context(StateSnafu)?;
-        Self::_open(&state.join("notify"))
+        Self::_open(&state.join("reminders"))
     }
 
     // another holder means a service already delivers, which is a

@@ -59,7 +59,7 @@ invisible=1
 ignore-timeout=1
 default-timeout=1
 
-# cmd/notify
-[app-name=notify]
+# cmd/reminders
+[app-name=reminders]
 ignore-timeout=0
 default-timeout=0

@@ -2,7 +2,7 @@
 Description=Deliver OSYX reminders
 
 [Service]
-ExecStart=/usr/local/bin/notify serve
+ExecStart=/usr/local/bin/reminders serve
 Restart=on-failure
 RestartSec=5s
 UMask=0077

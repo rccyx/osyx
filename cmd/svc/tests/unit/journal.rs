@@ -17,7 +17,7 @@ fn preserves_binary_journal_message() -> Outcome {
 #[test]
 fn journal_scope_and_filters_are_native_arguments() {
     let query = Query {
-        unit: Some("notify".into()),
+        unit: Some("reminders".into()),
         follow: true,
         boot: Some("-1".into()),
         lines: 20,
@@ -29,7 +29,7 @@ fn journal_scope_and_filters_are_native_arguments() {
             "--no-pager",
             "--user",
             "--lines=20",
-            "--unit=notify.service",
+            "--unit=reminders.service",
             "--boot=-1",
             "--follow"
         ]

@@ -29,7 +29,7 @@ pub fn run(queue: &mut Queue) -> Result<(), Error> {
     loop {
         if let Some(error) = _deliver(queue)? {
             eprintln!(
-                "notify: {}",
+                "reminders: {}",
                 tui::escape_control(&tui::error_chain(&error))
             );
         }
@@ -121,7 +121,7 @@ fn _send(reminder: &Reminder) -> Result<(), Error> {
             "--kill-after=1s",
             "5s",
             "notify-send",
-            "--app-name=notify",
+            "--app-name=reminders",
             "--urgency=critical",
             "--expire-time=0",
             "--category=reminder",

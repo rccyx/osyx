@@ -34,7 +34,7 @@ svc logs docker --follow
 svc logs --boot=-1
 svc logs --priority warning --since "1 hour ago"
 svc logs --kernel
-svc --user restart notify
+svc --user restart reminders
 ```
 
 ## TUI

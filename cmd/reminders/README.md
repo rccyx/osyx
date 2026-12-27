@@ -1,12 +1,12 @@
-# notify
+# reminders
 
 Persistent desktop reminders for OSyx. Schedule them from the shell, open the agenda when you want to see or change them.
 
 ```sh
-notify
-notify 8h45m "check the oven"
-notify 31m "meeting wth @xyz on calcom"
-notify 4m "call @xyz"
+reminders
+reminders 8h45m "check the oven"
+reminders 31m "meeting wth @xyz on calcom"
+reminders 4m "call @xyz"
 ```
 
 A delay is a whole number followed by `h` or `m`, or hours followed by minutes. Lowercase units, no spaces. `8h`, `45m`, `8h45m`, and `90m` work. Reminders must be less than 24 hours away. CLI takes whole minutes, up to `23h59m`. Agenda also takes seconds, up to `23:59:59`. Days, repeated units, bare numbers, negative values, and fractions get rejected. Quote messages that contain spaces.
@@ -29,17 +29,17 @@ New reminders open on the time wheels, Minutes selected, one minute set. Left an
 From the cmd root:
 
 ```sh
-just i notify
+just i reminders
 ```
 
 Installs the binary, enables the systemd user service at login, starts it immediately. Reinstalling restarts the service with the new binary.
 
 ```sh
-just u notify
+just u reminders
 ```
 
 Stops and removes the service and binary. Database stays. 
 
-The SQLite database is `$XDG_STATE_HOME/notify/reminders.sqlite3`. Default state directory is `~/.local/state`.
+The SQLite database is `$XDG_STATE_HOME/reminders/reminders.sqlite3`. Default state directory is `~/.local/state`.
 
 Delete it manually if you want to.

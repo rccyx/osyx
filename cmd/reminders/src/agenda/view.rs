@@ -151,10 +151,10 @@ fn _agenda(frame: &mut Frame<'_>, region: Region<&mut Agenda<'_>>) {
         theme,
     });
     let title = if agenda._history {
-        " notify · History ".to_owned()
+        " reminders · History ".to_owned()
     } else {
         format!(
-            " notify · {due} due · {} upcoming ",
+            " reminders · {due} due · {} upcoming ",
             agenda._rows.len().saturating_sub(due)
         )
     };

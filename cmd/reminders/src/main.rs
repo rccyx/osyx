@@ -35,7 +35,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     };
     eprintln!(
-        "notify: {}",
+        "reminders: {}",
         tui::escape_control(&tui::error_chain(&error))
     );
     ExitCode::FAILURE
