@@ -1,0 +1,36 @@
+#!/bin/sh
+# Tor Browser 16.0.4, 2026-12
+set -eu
+
+if [ -x ~/.local/lib/tor-browser/Browser/start-tor-browser ]; then
+    echo "tor-browser already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://archive.torproject.org/tor-package-archive/torbrowser/16.0.4/tor-browser-linux-x86_64-16.0.4.tar.xz
+        sha256=8c2a2a21b697264e5e6fdd9d0646429db14672d2c0d0b4dae3b5c93dca121855
+        ;;
+    arm64)
+        url=https://archive.torproject.org/tor-package-archive/torbrowser/16.0.4/tor-browser-linux-aarch64-16.0.4.tar.xz
+        sha256=ab682eda5be62bc0341e05973c31a5f4b04fb6d7414b5c67482d058953b61c45
+        ;;
+    *)
+        echo "Tor Browser only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/tor-browser.tar.xz" "$url"
+echo "$sha256  $scratch/tor-browser.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils libasound2t64 \
+    libgtk-3-0t64 libx11-xcb1
+# in the home folder, so it can update itself
+mkdir -p ~/.local/lib/tor-browser ~/.local/bin
+tar -xJf "$scratch/tor-browser.tar.xz" --strip-components=1 -C ~/.local/lib/tor-browser
+printf '#!/bin/sh\nexec ~/.local/lib/tor-browser/Browser/start-tor-browser "$@"\n' > ~/.local/bin/tor-browser
+chmod +x ~/.local/bin/tor-browser
+echo "tor-browser installed"

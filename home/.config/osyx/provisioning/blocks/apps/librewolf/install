@@ -1,0 +1,32 @@
+#!/bin/sh
+# LibreWolf 162.0.1, 2026-12-13. it doesn't update itself
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' librewolf 2>/dev/null | grep -q '^ii'; then
+    echo "librewolf already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://dl.librewolf.net/librewolf/162.0.1-1/librewolf-162.0.1-1-linux-x86_64-deb.deb
+        sha256=f63fb9bac28e2d1552494d5cc958046980605d502219e692ddb5775404da2248
+        ;;
+    arm64)
+        url=https://dl.librewolf.net/librewolf/162.0.1-1/librewolf-162.0.1-1-linux-arm64-deb.deb
+        sha256=02f1a7db5fe244caaa49b2620f76be42b37968e0fba9283c4cfd986e6865b64d
+        ;;
+    *)
+        echo "LibreWolf only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+# apt reads the file as its own user
+chmod 755 "$scratch"
+curl --fail --location --progress-bar --output "$scratch/librewolf.deb" "$url"
+echo "$sha256  $scratch/librewolf.deb" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch/librewolf.deb"
+echo "librewolf installed"

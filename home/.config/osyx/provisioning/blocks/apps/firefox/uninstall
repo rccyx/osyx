@@ -1,0 +1,11 @@
+#!/bin/sh
+# your profile stays in ~/.mozilla. the libraries stay too, other apps use them
+set -eu
+
+if [ ! -d ~/.local/lib/firefox ]; then
+    echo "firefox not installed"
+    exit 0
+fi
+
+rm -rf ~/.local/lib/firefox ~/.local/bin/firefox
+echo "firefox uninstalled"

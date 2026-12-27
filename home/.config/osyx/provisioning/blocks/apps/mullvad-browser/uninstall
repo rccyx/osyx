@@ -1,0 +1,11 @@
+#!/bin/sh
+# bookmarks and settings live in its folder, so they go too. the libraries stay, other apps use them
+set -eu
+
+if [ ! -d ~/.local/lib/mullvad-browser ]; then
+    echo "mullvad-browser not installed"
+    exit 0
+fi
+
+rm -rf ~/.local/lib/mullvad-browser ~/.local/bin/mullvad-browser
+echo "mullvad-browser uninstalled"

@@ -1,0 +1,11 @@
+#!/bin/sh
+# bookmarks and settings live in its folder, so they go too. the libraries stay, other apps use them
+set -eu
+
+if [ ! -d ~/.local/lib/tor-browser ]; then
+    echo "tor-browser not installed"
+    exit 0
+fi
+
+rm -rf ~/.local/lib/tor-browser ~/.local/bin/tor-browser
+echo "tor-browser uninstalled"

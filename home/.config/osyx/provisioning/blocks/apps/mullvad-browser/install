@@ -1,0 +1,36 @@
+#!/bin/sh
+# Mullvad Browser 16.0.4, 2026-12-08
+set -eu
+
+if [ -x ~/.local/lib/mullvad-browser/Browser/start-mullvad-browser ]; then
+    echo "mullvad-browser already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://github.com/mullvad/mullvad-browser/releases/download/16.0.4/mullvad-browser-linux-x86_64-16.0.4.tar.xz
+        sha256=d84c0439872b2e7bc021be9a6e8d5e486337eb84c4adddbc39309393687764ac
+        ;;
+    arm64)
+        url=https://github.com/mullvad/mullvad-browser/releases/download/16.0.4/mullvad-browser-linux-aarch64-16.0.4.tar.xz
+        sha256=1d6cdeda7d728dcb175aa3f04fca0be5146623e5ed702ed1a475c09e8710709a
+        ;;
+    *)
+        echo "Mullvad Browser only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/mullvad-browser.tar.xz" "$url"
+echo "$sha256  $scratch/mullvad-browser.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils libasound2t64 \
+    libgtk-3-0t64 libx11-xcb1
+# in the home folder, so it can update itself
+mkdir -p ~/.local/lib/mullvad-browser ~/.local/bin
+tar -xJf "$scratch/mullvad-browser.tar.xz" --strip-components=1 -C ~/.local/lib/mullvad-browser
+printf '#!/bin/sh\nexec ~/.local/lib/mullvad-browser/Browser/start-mullvad-browser "$@"\n' > ~/.local/bin/mullvad-browser
+chmod +x ~/.local/bin/mullvad-browser
+echo "mullvad-browser installed"

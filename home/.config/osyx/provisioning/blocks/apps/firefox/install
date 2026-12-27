@@ -1,0 +1,36 @@
+#!/bin/sh
+# Firefox 162.0.2, 2026-12-21
+set -eu
+
+if [ -x ~/.local/lib/firefox/firefox ]; then
+    echo "firefox already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://archive.mozilla.org/pub/firefox/releases/162.0.2/linux-x86_64/en-US/firefox-162.0.2.tar.xz
+        sha256=3d49013a713e8b3d17782bfc691fc1990f8a29b95c6548b6916b9c7a15106a31
+        ;;
+    arm64)
+        url=https://archive.mozilla.org/pub/firefox/releases/162.0.2/linux-aarch64/en-US/firefox-162.0.2.tar.xz
+        sha256=de62283e2f965c2e25a55d51e65842b96da354445abaa22417a1eceee81d5dac
+        ;;
+    *)
+        echo "Firefox only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/firefox.tar.xz" "$url"
+echo "$sha256  $scratch/firefox.tar.xz" | sha256sum --check --quiet
+sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y xz-utils libasound2t64 \
+    libgtk-3-0t64 libx11-xcb1
+# in the home folder, so it can update itself
+mkdir -p ~/.local/lib/firefox ~/.local/bin
+tar -xJf "$scratch/firefox.tar.xz" --strip-components=1 -C ~/.local/lib/firefox
+printf '#!/bin/sh\nexec ~/.local/lib/firefox/firefox "$@"\n' > ~/.local/bin/firefox
+chmod +x ~/.local/bin/firefox
+echo "firefox installed"
