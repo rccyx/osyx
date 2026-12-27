@@ -1,0 +1,23 @@
+background-color=#{{ mako_bg }}cc
+text-color=#{{ mako_text }}
+border-color=#{{ tmux_pane_active_border }}aa
+progress-color=#{{ tmux_pane_active_border }}aa
+format=<span foreground="#{{ mako_text }}" weight="bold">%s</span>\n<span foreground="#{{ mako_text }}">%b</span>
+
+[urgency=low]
+background-color=#{{ kitty_selection_bg }}cc
+text-color=#{{ mako_text }}
+border-color=#{{ tmux_pane_active_border }}aa
+progress-color=#{{ tmux_pane_active_border }}aa
+
+[urgency=normal]
+background-color=#{{ mako_bg }}cc
+text-color=#{{ mako_text }}
+border-color=#{{ tmux_pane_active_border }}aa
+progress-color=#{{ tmux_pane_active_border }}aa
+
+[urgency=critical]
+background-color=#{{ mako_bg }}cc
+text-color=#{{ mako_text }}
+border-color=#{{ starship_error }}aa
+progress-color=#{{ starship_error }}aa

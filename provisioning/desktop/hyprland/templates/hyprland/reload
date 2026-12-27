@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 0
+hyprctl reload

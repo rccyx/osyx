@@ -1,0 +1,190 @@
+format = """
+[](#{{ starship_os_bg }})\
+[\U0010E000 ](fg:#{{ starship_os_fg }} bg:#{{ starship_os_bg }})\
+[](bg:#{{ starship_dir_bg }} fg:#{{ starship_os_bg }})\
+$directory\
+[](fg:#{{ starship_dir_bg }} bg:#{{ starship_git_branch_bg }})\
+$git_branch\
+$git_status\
+[](fg:#{{ starship_git_branch_bg }} bg:#{{ starship_langs_bg }})\
+$nodejs\
+$rust\
+$golang\
+$zsh\
+$vscode\
+$python\
+$php\
+$kotlin\
+$scala\
+$java\
+$zig\
+$nim\
+$elixir\
+$haskell\
+$ocaml\
+$ruby\
+$perl\
+$dart\
+$swift\
+$julia\
+$dotnet\
+$lua\
+$c\
+$cpp\
+[](fg:#{{ starship_langs_bg }} bg:#{{ starship_time_bg }})\
+$time\
+[ ](fg:#{{ starship_time_bg }})\
+\n$character"""
+
+[directory]
+style = "fg:#{{ starship_dir_fg }} bg:#{{ starship_dir_bg }}"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music"     = " "
+"Pictures"  = " "
+
+[git_branch]
+style = "bg:#{{ starship_git_branch_bg }}"
+format = '[[ $symbol $branch ](fg:#{{ starship_git_branch_fg }} bg:#{{ starship_git_branch_bg }})]($style)'
+
+[git_status]
+style = "fg:#{{ starship_git_status_fg }} bg:#{{ starship_git_branch_bg }}"
+format = '[[($all_status$ahead_behind )](fg:#{{ starship_git_status_fg }} bg:#{{ starship_git_branch_bg }})]($style)'
+conflicted = "‼"
+ahead      = "⇡"
+behind     = "⇣"
+diverged   = "↕"
+up_to_date = "✓"
+untracked  = ""
+stashed    = " "
+modified   = "●"
+staged     = "[++\\($count\\)](fg:#{{ starship_success }})"
+renamed    = "➜"
+deleted    = "✖"
+
+[character]
+success_symbol = "[✔](fg:#{{ starship_success }})"
+error_symbol   = "[✖](fg:#{{ starship_error }})"
+
+[nodejs]
+symbol = ""
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[rust]
+symbol = ""
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[golang]
+symbol = ""
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[python]
+symbol = ""
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[php]
+symbol = ""
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[time]
+disabled    = false
+time_format = "%R"
+style       = "bg:#{{ starship_time_bg }}"
+format      = '[[ $time ](fg:#{{ starship_time_fg }} bg:#{{ starship_time_bg }})]($style)'
+
+[lua]
+symbol = "\ue620"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[c]
+symbol = "\ue61e "
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[cpp]
+disabled = false
+detect_files = ["CMakeLists.txt"]
+symbol = "\ue61d "
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[kotlin]
+symbol = "\ue634"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[scala]
+symbol = "\ue737"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[java]
+symbol = "\ue738"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[zig]
+symbol = "\ue6a9"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[nim]
+symbol = "\ue677"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[elixir]
+symbol = "\ue62d"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[haskell]
+symbol = "\ue777"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[ocaml]
+symbol = "\ue67a"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[ruby]
+symbol = "\ue739"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[perl]
+symbol = "\ue769"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[dart]
+symbol = "\ue798"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[swift]
+symbol = "\ue755"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[julia]
+symbol = "\ue624"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'
+
+[dotnet]
+symbol = "\ue77f"
+style  = "bg:#{{ starship_langs_bg }}"
+format = '[[ $symbol ($version) ](fg:#{{ starship_langs_fg }} bg:#{{ starship_langs_bg }})]($style)'

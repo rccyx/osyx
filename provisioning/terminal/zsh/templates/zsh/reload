@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# shells sitting at a prompt restart now, busy ones when their command ends
+set -euo pipefail
+
+stamp=~/.local/state/osyx/zsh/reload
+mkdir -p "${stamp%/*}"
+date +%s%N >"$stamp"
+
+while read -r pid group front tty name; do
+    [[ $tty != "?" && $group == "$front" && $name =~ ^-?zsh$ ]] || continue
+    # without a handler USR1 kills the shell, and one that's still starting has none
+    caught=$(awk '/^SigCgt/ { print $2 }' "/proc/$pid/status" 2>/dev/null) || continue
+    if [[ -n $caught ]] && ((16#$caught >> 9 & 1)); then
+        kill -USR1 "$pid" || true
+    fi
+done < <(ps -u "$UID" -o pid=,pgid=,tpgid=,tty=,comm=)

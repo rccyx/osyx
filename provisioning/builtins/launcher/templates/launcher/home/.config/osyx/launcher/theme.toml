@@ -1,0 +1,7 @@
+[theme]
+background = "#{{ kitty_bg }}"
+surface = "#{{ starship_git_branch_bg }}"
+foreground = "#{{ tui_foreground }}"
+muted = "#{{ tui_muted }}"
+accent = "#{{ tui_accent }}"
+border = "#{{ hyprland_active_border }}"

@@ -1,0 +1,7 @@
+[theme]
+foreground = "#{{ tui_foreground }}"
+accent = "#{{ tui_accent }}"
+muted = "#{{ tui_muted }}"
+success = "#{{ tui_success }}"
+warning = "#{{ tui_warning }}"
+error = "#{{ tui_error }}"

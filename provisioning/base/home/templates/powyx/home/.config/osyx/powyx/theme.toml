@@ -1,0 +1,2 @@
+[theme]
+confirm = "#{{ powyx_confirm }}"

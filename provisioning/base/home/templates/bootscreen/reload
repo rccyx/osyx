@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+command -v bootscreen >/dev/null || exit 0
+log=~/.cache/osyx/bootscreen/sync.log
+mkdir -p "${log%/*}"
+# a sync rebuilds the initramfs, that takes longer than the switch
+setsid --fork bootscreen sync </dev/null &>>"$log"

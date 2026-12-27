@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pgrep -u "$UID" -x yazi >/dev/null || exit 0
+ya emit-to 0 app:theme

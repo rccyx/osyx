@@ -1,0 +1,6 @@
+[theme]
+tint = "#{{ bootscreen_tint }}"
+accent = "#{{ bootscreen_accent }}"
+{% if wallpaper is defined %}
+wallpaper = "{{ wallpaper }}"
+{% endif %}

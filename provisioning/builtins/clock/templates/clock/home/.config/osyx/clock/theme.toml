@@ -1,0 +1,7 @@
+[theme]
+foreground = "#{{ clock_foreground }}"
+accent = "#{{ clock_accent }}"
+muted = "#{{ clock_muted }}"
+success = "#{{ clock_success }}"
+warning = "#{{ clock_warning }}"
+error = "#{{ clock_error }}"
