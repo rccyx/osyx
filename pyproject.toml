@@ -21,7 +21,6 @@ tui = { workspace = true }
 [tool.uv.workspace]
 members = [
     "builders",
-    "home/flavors",
     "internals/*",
 ]
 

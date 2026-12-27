@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # ~/.config/osyx stays, that one is yours
 set -euo pipefail
-cd "$(dirname "$0")"
 
-if [[ ! -d ~/flavors ]]; then
+theming=~/.local/share/osyx/theming
+if [[ ! -d $theming/flavors ]]; then
     echo "home not installed"
     exit 0
 fi
 
-rm -rf ~/flavors
-sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y python3-jinja2
+rm -rf $theming/{flavors,templates}
 echo "home uninstalled"

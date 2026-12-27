@@ -11,4 +11,5 @@ mise trust --quiet mise.toml
 mise install yazi
 install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-yazi.toml
 cp -r --update=none home/. ~
+if command -v flavors >/dev/null; then flavors switch; fi
 echo "yazi installed"

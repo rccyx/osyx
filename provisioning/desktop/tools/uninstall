@@ -9,4 +9,5 @@ if ! dpkg -s xwayland mako-notifier power-profiles-daemon upower brightnessctl f
 fi
 
 sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y xwayland mako-notifier power-profiles-daemon upower brightnessctl ffmpeg mpv wev
+rm -rf ~/.config/mako
 echo "tools uninstalled"

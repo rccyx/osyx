@@ -1,7 +1,7 @@
 local variables = __require("variables")
 local mod = variables.mod
 
-hl.bind("ALT + R", hl.dsp.exec_cmd([[python3 "$HOME/flavors/generate.py" apply rotate]]))
+hl.bind("ALT + R", hl.dsp.exec_cmd("flavors rotate"))
 
 local shot_full = [["$HOME/.local/bin/shot" full]]
 local shot_region = [["$HOME/.local/bin/shot" region]]

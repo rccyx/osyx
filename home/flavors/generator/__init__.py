@@ -1,1 +1,0 @@
-"""Theme file generator internals."""

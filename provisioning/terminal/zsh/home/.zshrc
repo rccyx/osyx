@@ -29,9 +29,7 @@ source "$_zsh_config_root/zsh/tools.zsh"
 
 source "$_zsh_config_root/zsh/interactive.zsh"
 
-for _zsh_file in "$_zsh_config_root"/*/themes.zsh(N.); do
-  source "$_zsh_file"
-done
+source "$_zsh_config_root/zsh/flavors.zsh"
 
 for _zsh_file in "$_osy_config_root"/zsh/*.zsh(N.); do
   # zsh/env.zsh already loaded it, before Oh My Zsh

@@ -30,7 +30,7 @@ foreach(theme IN LISTS themes)
   endif()
   set(tint "${CMAKE_MATCH_1}")
   file(WRITE "${out}/name.js" ".pragma library\nvar name = \"${theme}\";\n")
-  set(wallpaper "${repo}/home/flavors/themes/${theme}/background.jpg")
+  set(wallpaper "${repo}/home/.local/share/osyx/theming/flavors/${theme}/background.jpg")
   add_custom_command(
     OUTPUT "${out}/background.png"
     COMMAND magick "${wallpaper}" -auto-orient

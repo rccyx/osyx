@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ../gcc/install
 cp -r --update=none home/. ~
+if command -v flavors >/dev/null; then flavors switch; fi
 cd ../../..
 
 debian=20261220T000000Z

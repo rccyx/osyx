@@ -37,7 +37,6 @@ EXCLUDE_RE: re.Pattern[str] = re.compile(
 FOCUS_RE: re.Pattern[str] = re.compile(
     r"""(?x)(
         ^config/|
-        ^packages/flavors/|
         ^provisioning/|
         ^scripts/|
         ^\.vscode/|
