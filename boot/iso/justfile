@@ -16,6 +16,8 @@ iso arch=host:
         *) echo "iso: pick x86 or arm"; exit 1 ;;
     esac
     mkdir -p out
+    # the build only reads the repo, so ryx has to be there first
+    git -C ../.. submodule --quiet update --init packages/ryx
     packages=$(grep -oh '^[^# ]\+' {{apps}}/orch/packages.deb {{apps}}/apps/installer/packages.deb | xargs)
     builder=osyx-iso:$arch-$(cat Dockerfile - <<<"$packages" | sha256sum | cut -c1-12)
     docker image inspect "$builder" >/dev/null 2>&1 ||

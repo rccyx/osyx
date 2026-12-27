@@ -50,6 +50,7 @@ layer() {
 checkout() {
   git clone --quiet --depth 1 file:///osyx "$layer/opt/osyx"
   git -C "$layer/opt/osyx" remote set-url origin https://github.com/rccyx/osyx
+  git -C "$layer/opt/osyx" submodule --quiet update --init
   printf 'iso: installs OSyx %s\n' "$(git -C "$layer/opt/osyx" log -1 --format='%h %s')"
 }
 
@@ -85,7 +86,6 @@ assemble() {
 
 export DEBIAN_FRONTEND=noninteractive
 export CXX=clang++ CMAKE_CXX_COMPILER_LAUNCHER=ccache
-export OSYX_DEPS=$work/deps
 # the repo is mounted from outside, git refuses one another user owns
 git config --global --replace-all safe.directory '*'
 cd "$installer"
