@@ -1,16 +1,30 @@
-[[apps]]
-name = "Chromium"
-icon = "chromium"
-command = ["chromium"]
 
 [[apps]]
-name = "GitHub"
-icon = "github"
+name = "Google Calendar"
+icon = "google-calendar"
 type = "web"
 browser = "chromium"
 profile = "Default"
-url = "https://github.com"
-aliases = ["gh"]
+url = "https://calendar.google.com"
+aliases = ["cal"]
+
+
+
+[[apps]]
+name = "Slack"
+icon = "slack"
+type = "web"
+browser = "chromium"
+profile = "Default"
+url = "https://app.slack.com/client"
+
+
+
+[[apps]]
+name = "VSCodium"
+icon = "vscode"
+command = ["codium"]
+aliases = ["code", "vs"]
 
 [[apps]]
 name = "YouTube"
@@ -22,27 +36,54 @@ url = "https://youtube.com"
 aliases = ["yt"]
 
 [[apps]]
-name = "VSCodium"
-icon = "vscode"
-command = ["codium"]
-aliases = ["code", "vs"]
+name = "Chromium"
+icon = "chromium"
+command = ["chromium"]
+
+
+
 
 [[apps]]
-name = "Slack"
-icon = "slack"
-type = "web"
-browser = "chromium"
-profile = "Default"
-url = "https://app.slack.com/client"
+name = "Vault"
+icon = "vault"
+command = ["kitty", "vlt"]
+aliases = ["vlt", "secrets"]
+
+
 
 [[apps]]
-name = "Discord"
-icon = "discord"
-type = "web"
-browser = "chromium"
-profile = "Default"
-url = "https://discord.com/app"
-aliases = ["dc"]
+name = "VPN"
+icon = "vpn"
+command = ["kitty", "vpn"]
+aliases = ["wireguard"]
+
+[[apps]]
+name = "2FA"
+icon = "2fa"
+command = ["kitty", "tfa"]
+aliases = ["tfa", "codes"]
+
+
+[[apps]]
+name = "Reminders"
+icon = "reminders"
+command = ["kitty", "reminders"]
+aliases = ["notifications"]
+
+
+
+
+[[apps]]
+name = "Clock"
+icon = "clock"
+command = ["kitty", "clock"]
+
+[[apps]]
+name = "Files"
+icon = "nautilus"
+command = ["nautilus"]
+aliases = ["nautilus"]
+
 
 [[apps]]
 name = "Reddit"
@@ -51,6 +92,25 @@ type = "web"
 browser = "chromium"
 profile = "Default"
 url = "https://www.reddit.com"
+
+[[apps]]
+name = "Mastodon"
+icon = "mastodon"
+type = "web"
+browser = "chromium"
+profile = "Default"
+url = "https://mastodon.social"
+
+
+[[apps]]
+name = "GitHub"
+icon = "github"
+type = "web"
+browser = "chromium"
+profile = "Default"
+url = "https://github.com"
+aliases = ["gh"]
+
 
 [[apps]]
 name = "SoundCloud"
@@ -62,14 +122,6 @@ url = "https://soundcloud.com"
 aliases = ["sc"]
 
 [[apps]]
-name = "Mastodon"
-icon = "mastodon"
-type = "web"
-browser = "chromium"
-profile = "Default"
-url = "https://mastodon.social"
-
-[[apps]]
 name = "Twitter"
 icon = "x"
 type = "web"
@@ -77,6 +129,17 @@ browser = "chromium"
 profile = "Default"
 url = "https://x.com"
 aliases = ["x"]
+
+[[apps]]
+name = "Discord"
+icon = "discord"
+type = "web"
+browser = "chromium"
+profile = "Default"
+url = "https://discord.com/app"
+aliases = ["dc"]
+
+
 
 [[apps]]
 name = "Instagram"
@@ -113,11 +176,6 @@ profile = "Default"
 url = "https://translate.google.com"
 aliases = ["tr"]
 
-[[apps]]
-name = "Files"
-icon = "nautilus"
-command = ["nautilus"]
-aliases = ["nautilus"]
 
 [[apps]]
 name = "Image Viewer"
@@ -138,11 +196,6 @@ command = ["gnome-calculator"]
 aliases = ["calc"]
 
 [[apps]]
-name = "Clock"
-icon = "clock"
-command = ["kitty", "clock"]
-
-[[apps]]
 name = "Plate"
 icon = "plate"
 command = ["kitty", "plate"]
@@ -153,12 +206,6 @@ name = "Audio Visualizer"
 icon = "lookas"
 command = ["kitty", "lookas"]
 aliases = ["lookas"]
-
-[[apps]]
-name = "Proc"
-icon = "proc"
-command = ["kitty", "proc"]
-aliases = ["processes", "task manager"]
 
 [[apps]]
 name = "Wi-Fi"
@@ -178,28 +225,13 @@ command = ["kitty", "battery"]
 aliases = ["power"]
 
 [[apps]]
-name = "Reminders"
-icon = "reminders"
-command = ["kitty", "reminders"]
-aliases = ["notifications"]
+name = "Proc"
+icon = "proc"
+command = ["kitty", "proc"]
+aliases = ["processes", "task manager"]
 
-[[apps]]
-name = "2FA"
-icon = "2fa"
-command = ["kitty", "tfa"]
-aliases = ["tfa", "codes"]
 
-[[apps]]
-name = "Vault"
-icon = "vault"
-command = ["kitty", "vlt"]
-aliases = ["vlt", "secrets"]
 
-[[apps]]
-name = "VPN"
-icon = "vpn"
-command = ["kitty", "vpn"]
-aliases = ["wireguard"]
 
 [[apps]]
 name = "USB"
