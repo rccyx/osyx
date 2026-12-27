@@ -26,7 +26,7 @@ bool _has_a_shape(const QImage& image)
 
 void every_shipped_icon_draws_a_shape()
 {
-  const QDir folder(QStringLiteral(LAUNCHER_SOURCE_DIR "/icons"));
+  const QDir folder(QStringLiteral(LAUNCHER_SOURCE_DIR "/../../../packages/icons"));
   const auto files = folder.entryList(QStringList{"*.svg"}, QDir::Files);
   check(!files.isEmpty());
   launcher::Icons icons(QStringList{folder.path()});

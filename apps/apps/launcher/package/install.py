@@ -5,8 +5,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1]
 BUILT = APP / "build/release/launcher"
 BINARY = Path.home() / ".local/bin/launcher"
-APP_ICONS = APP.parents[2] / "packages/icons/apps"
-ICONS = Path.home() / ".local/share/osyx/launcher/icons"
+PACKAGE = APP.parents[2] / "packages/icons"
+ICONS = Path.home() / ".local/share/osyx/icons"
 SETTINGS = Path.home() / ".config/osyx/launcher"
 
 
@@ -23,20 +23,18 @@ def _install_binary() -> bool:
     return True
 
 
-def _files(folder: Path) -> dict[Path, bytes]:
-    return {
-        file.relative_to(folder): file.read_bytes()
-        for file in folder.rglob("*")
-        if file.is_file()
-    }
+def _icons(folder: Path) -> dict[str, bytes]:
+    return {file.name: file.read_bytes() for file in folder.glob("*.svg")}
 
 
 def _install_icons() -> bool:
-    if _files(ICONS) == _files(APP_ICONS):
+    if _icons(ICONS) == _icons(PACKAGE):
         return False
     if ICONS.exists():
         shutil.rmtree(ICONS)
-    shutil.copytree(APP_ICONS, ICONS)
+    ICONS.mkdir(parents=True)
+    for icon in PACKAGE.glob("*.svg"):
+        shutil.copy(icon, ICONS)
     return True
 
 

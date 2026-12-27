@@ -139,8 +139,8 @@ int _open_workspace(bool offscreen)
   const QDir settings(QDir::home().filePath(".config/osyx/launcher"));
   WorkspaceConfig workspace{
       .apps = {},
-      .icons = {settings.filePath("icons"),
-               QDir::home().filePath(".local/share/osyx/launcher/icons")},
+      .icons = {QDir::home().filePath(".config/osyx/icons"),
+               QDir::home().filePath(".local/share/osyx/icons")},
       .theme_path = settings.filePath("theme.toml"),
       .theme = {}
   };

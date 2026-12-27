@@ -192,7 +192,7 @@ void shipped_catalog_is_valid_and_every_app_has_an_icon()
   const ryx::Result apps =
       launcher::config::load_catalog(source.filePath("config/config.toml"));
   check(apps.has_value() && !apps->empty());
-  const QString icons = source.filePath("../../../packages/icons/apps");
+  const QString icons = source.filePath("../../../packages/icons");
   for (const auto& app : *apps) {
     check(!launcher::resolve_icon({icons}, app.icon).isEmpty());
   }
