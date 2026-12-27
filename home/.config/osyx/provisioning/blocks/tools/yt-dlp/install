@@ -1,0 +1,33 @@
+#!/bin/sh
+# yt-dlp 2026.12.12. when a site stops working, yt-dlp -U gets the newest one
+set -eu
+cd "$(dirname "$0")"
+
+if [ -x ~/.local/bin/yt-dlp ]; then
+    echo "yt-dlp already installed"
+    exit 0
+fi
+
+case $(dpkg --print-architecture) in
+    amd64)
+        url=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux
+        sha256=57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a
+        ;;
+    arm64)
+        url=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux_aarch64
+        sha256=13bfe554bc33a4c476a57f95484ddc3003a67d57381002ce2193005b84cbb81a
+        ;;
+    *)
+        echo "yt-dlp only comes for amd64 and arm64" >&2
+        exit 1
+        ;;
+esac
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+curl --fail --location --progress-bar --output "$scratch/yt-dlp" "$url"
+echo "$sha256  $scratch/yt-dlp" | sha256sum --check --quiet
+install -Dm755 "$scratch/yt-dlp" ~/.local/bin/yt-dlp
+# our zsh loads everything in there
+install -Dm644 aliases.zsh ~/.config/osyx/zsh/yt-dlp.zsh
+echo "yt-dlp installed"

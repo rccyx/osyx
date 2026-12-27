@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -x ~/.local/bin/yt-dlp ]; then
+    echo "yt-dlp not installed"
+    exit 0
+fi
+
+rm -f ~/.local/bin/yt-dlp ~/.config/osyx/zsh/yt-dlp.zsh
+echo "yt-dlp uninstalled"
