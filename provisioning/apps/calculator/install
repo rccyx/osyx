@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# the calculator, desktop/appearance styles it
+set -euo pipefail
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s gnome-calculator &>/dev/null; then
+    echo "calculator already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends gnome-calculator
+echo "calculator installed"

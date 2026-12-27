@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# the PDF reader, desktop/appearance styles it
+set -euo pipefail
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s papers &>/dev/null; then
+    echo "papers already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends papers
+# or Chromium opens them
+xdg-mime default org.gnome.Papers.desktop application/pdf
+echo "papers installed"

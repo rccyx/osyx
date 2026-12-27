@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! dpkg -s gnome-calculator &>/dev/null; then
+    echo "calculator not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y gnome-calculator
+echo "calculator uninstalled"

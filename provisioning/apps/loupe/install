@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# the image viewer, desktop/appearance styles it
+set -euo pipefail
+
+apt() {
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+if dpkg -s loupe &>/dev/null; then
+    echo "loupe already installed"
+    exit 0
+fi
+
+apt update
+apt install --no-install-recommends loupe
+# or Chromium opens them
+xdg-mime default org.gnome.Loupe.desktop \
+    image/jpeg image/png image/gif image/webp image/avif \
+    image/heic image/jxl image/svg+xml image/bmp image/tiff
+echo "loupe installed"
