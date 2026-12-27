@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if [ ! -x ~/.local/bin/dkr ]; then
+    echo "dkr not installed"
+    exit 0
+fi
+
+rm ~/.local/bin/dkr
+echo "dkr uninstalled"

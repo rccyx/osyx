@@ -1,0 +1,10 @@
+cognitive-complexity-threshold = 10
+too-many-arguments-threshold = 2
+type-complexity-threshold = 160
+enum-variant-size-threshold = 128
+too-many-lines-threshold = 60
+excessive-nesting-threshold = 3
+
+disallowed-methods = [
+    { path = "std::process::exit", reason = "Return an ExitCode from main" },
+]

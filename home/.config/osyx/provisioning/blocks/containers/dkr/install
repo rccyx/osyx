@@ -1,0 +1,16 @@
+#!/bin/sh
+# the Docker console, compiled here
+set -eu
+cd "$(dirname "$0")"
+
+if [ -x ~/.local/bin/dkr ]; then
+    echo "dkr already installed"
+    exit 0
+fi
+
+# outside the block, so nothing big lands in a Git repo
+target=${XDG_CACHE_HOME:-$HOME/.cache}/osyx/dkr
+trap 'rm -rf "$target"' EXIT
+CARGO_TARGET_DIR=$target cargo build --release --locked
+install -Dm755 "$target/release/dkr" ~/.local/bin/dkr
+echo "dkr installed"
