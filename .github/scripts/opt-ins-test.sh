@@ -12,7 +12,6 @@ opt_ins=home/.config/osyx/provisioning/blocks
 
 ./provisioning/base/essentials/install
 ./packages/blocks/install
-# built in, dkr compiles with it
 ./provisioning/runtimes/rust/install
 
 # apt sources, keys, /opt and the tools mise shows everywhere
@@ -27,6 +26,18 @@ works() {
         aliases/*) test -f ~/.config/osyx/zsh/"${1/\//-}.zsh" ;;
         */vscode) code --version ;;
         */brave) brave-browser --version ;;
+        */chrome) google-chrome --version ;;
+        */firefox) ~/.local/bin/firefox --version ;;
+        */librewolf) librewolf --version ;;
+        */tor-browser | */mullvad-browser | */audacity | */gimp | */krita | */kdenlive | */telegram)
+            command -v "${1##*/}" || test -x ~/.local/bin/"${1##*/}"
+            ;;
+        */blender | */thunderbird) PATH="$HOME/.local/bin:$PATH" "${1##*/}" --version ;;
+        */discord | */spotify) command -v "${1##*/}" ;;
+        */signal) command -v signal-desktop ;;
+        */obs-studio) obs --version ;;
+        */libreoffice) libreoffice26.8 --version ;;
+        */yt-dlp) ~/.local/bin/yt-dlp --version ;;
         */docker) sudo docker info >/dev/null ;;
         */dkr) dkr --help ;;
         */localsend) command -v localsend_app ;;
