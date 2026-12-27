@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tmux list-sessions &>/dev/null || exit 0
+tmux source-file ~/.config/tmux/colors.conf

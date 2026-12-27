@@ -8,4 +8,5 @@ if ! dpkg -s tmux &>/dev/null; then
 fi
 
 sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y tmux
+rm -rf ~/.tmux/plugins/{tpm,tmux-sensible,tmux-resurrect,tmux-continuum} ~/.local/bin/txkill
 echo "tmux uninstalled"

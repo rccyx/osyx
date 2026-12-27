@@ -7,11 +7,23 @@ apt() {
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
 }
 
-if dpkg -s tmux &>/dev/null; then
+plugins=~/.tmux/plugins
+clone() {
+    git init --quiet "$plugins/$1"
+    git -C "$plugins/$1" fetch --quiet --depth 1 "https://github.com/tmux-plugins/$1" "$2"
+    git -C "$plugins/$1" checkout --quiet FETCH_HEAD
+}
+
+if dpkg -s tmux &>/dev/null && [[ -d $plugins/tmux-continuum/.git && -e ~/.local/bin/txkill ]]; then
     echo "tmux already installed"
     exit 0
 fi
 
 apt update
 apt install --no-install-recommends tmux
+clone tpm e261deb1b47614eed3400089ce7197dc68acc4eb            # 2026-05-17
+clone tmux-sensible 25cb91f42d020f675bb0a2ce3fbd3a5d96119efa  # 2022-08-14
+clone tmux-resurrect cff343cf9e81983d3da0c8562b01616f12e8d548 # 2023-03-06
+clone tmux-continuum 0698e8f4b17d6454c71bf5212895ec055c578da0 # 2024-01-20
+install -Dm755 home/.local/bin/txkill ~/.local/bin/txkill
 echo "tmux installed"

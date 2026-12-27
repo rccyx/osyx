@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# without this save, the next tmux has nothing to bring back
+rm -f ~/.tmux/resurrect/last "${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect/last"
+
+if ! tmux list-sessions &>/dev/null; then
+    echo "tmux isn't running"
+    exit 0
+fi
+tmux kill-server
