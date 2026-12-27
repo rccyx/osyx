@@ -1,0 +1,29 @@
+[package]
+name = "net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Wireless network browser and controls for Linux"
+keywords = ["wifi", "iwd", "linux", "tui"]
+categories = ["command-line-interface"]
+default-run = "net"
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+nix = { workspace = true, features = ["net"] }
+qrcode = { version = "=0.14.1", default-features = false }
+ratatui = { workspace = true, features = ["crossterm"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+snafu.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros", "signal", "process", "net", "io-util"] }
+tui.workspace = true
+zbus = { workspace = true, features = ["service"] }
+zeroize.workspace = true
+
+[lints]
+workspace = true

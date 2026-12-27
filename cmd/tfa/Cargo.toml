@@ -1,0 +1,30 @@
+[package]
+name = "tfa"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "GPG encrypted terminal authenticator"
+keywords = ["totp", "authenticator", "gpg", "tui"]
+categories = ["authentication", "command-line-utilities"]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+data-encoding.workspace = true
+gpg-store.workspace = true
+hmac.workspace = true
+ratatui = { workspace = true, features = ["crossterm"] }
+sha1.workspace = true
+snafu.workspace = true
+tui.workspace = true
+wl-clipboard-rs.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

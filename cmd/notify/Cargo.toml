@@ -1,0 +1,28 @@
+[package]
+name = "notify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Persistent desktop reminders and terminal agenda for OSYX"
+readme = "README.md"
+keywords = ["reminders", "wayland", "tui"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+nix = { workspace = true, features = ["fs"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+snafu.workspace = true
+time = { workspace = true, features = ["formatting", "large-dates", "local-offset", "macros"] }
+tui.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

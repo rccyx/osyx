@@ -1,0 +1,124 @@
+set shell := ["bash", "-eu", "-c"]
+export RUST_BACKTRACE := "1"
+
+default:
+    @just --list
+
+# each crate lists its own apt packages, with why, in its Cargo.toml under
+# [package.metadata.system]
+setup: _setup-apt _setup-deny
+
+f package="":
+    cargo fmt {{ if package == "" { "--all" } else { "--package " + package } }}
+
+ck: fmt deps l tu b
+
+# fmt, l, tu and b run on the whole workspace, or on one crate like `just l record`
+
+fmt package="":
+    cargo fmt {{ if package == "" { "--all" } else { "--package " + package } }} -- --check
+
+# this checks deps
+deps:
+    cargo deny --locked --all-features check --hide-inclusion-graph
+
+# lint
+l package="":
+    cargo clippy {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-targets --all-features --locked -- -D warnings
+
+# tests-unit
+tu package="":
+    cargo test {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-targets --all-features --locked
+
+b package="":
+    cargo build {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-features --release --locked
+
+# tests-integration
+# starts the pinned OSS MinIO server inside Docker and runs the same integration tests as GitHub Actions.
+# Integration tests create and delete their own buckets and do everything in an isolated container.
+# right now integration only tests buckets
+ti:
+    docker build --platform linux/amd64 --file ../.github/images/cmd/trixie/Dockerfile --build-context scripts=../.github/images/cmd/trixie --tag cmd-integration .
+    docker run --rm --init --platform linux/amd64 --network none cmd-integration
+
+# install
+# you can do, `just i <PACKAGE>` or do `just i` to install everything at once, although it will most likely bog your machine, this is heavy
+i package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    package={{quote(package)}}
+    binaries=$(just _binaries "$package")
+    selection=(--workspace)
+    if [[ -n "$package" ]]; then selection=(--package "$package"); fi
+    cargo build "${selection[@]}" --bins --release --locked
+    while IFS=$'\t' read -r binary source; do
+        sudo install -o root -g root -m 0755 "$source" "/usr/local/bin/$binary"
+        rm -f -- "$HOME/.local/bin/$binary"
+
+        if [[ "$binary" == notify ]]; then
+            notify_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/notify.service"
+            install -Dm644 notify/systemd/notify.service "$notify_unit"
+            systemctl --user enable notify.service
+            # the OS installer has no session, so there it starts at the first login
+            if [[ -d /run/systemd/system ]]; then
+                systemctl --user daemon-reload
+                systemctl --user restart notify.service
+            fi
+        fi
+    done <<<"$binaries"
+
+# same concept as install, but this is uninstall
+u package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    binaries=$(just _binaries {{quote(package)}})
+    while IFS=$'\t' read -r binary _source; do
+        if [[ "$binary" == notify ]]; then
+            notify_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/notify.service"
+            if [[ -f "$notify_unit" ]]; then
+                systemctl --user disable --now notify.service
+                rm -- "$notify_unit"
+                systemctl --user daemon-reload
+            fi
+        fi
+
+        sudo rm -f -- "/usr/local/bin/$binary"
+        rm -f -- "$HOME/.local/bin/$binary"
+    done <<<"$binaries"
+
+# with a crate name it installs only what that crate and its workspace
+# dependencies need. CI does that since the runner already has the base toolchain
+[private]
+_setup-apt package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    packages="$(./workspace.py apt {{ package }})"
+    if [[ -z "$packages" ]]; then
+        exit 0
+    fi
+    # the same Debian day everything else in OSyx comes from
+    day=$(grep -v '^#' ../provisioning/debian-date)
+    apt() {
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o "APT::Snapshot=$day" \
+            -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+    }
+    apt update
+    # it's one package name per line
+    # shellcheck disable=SC2086
+    apt install --no-install-recommends $packages
+
+# cargo-deny backs just deps. it's pinned so CI and local runs agree
+[private]
+_setup-deny:
+    cargo install --locked --version 0.22.0 cargo-deny
+
+[private]
+_binaries package="":
+    @cargo metadata --no-deps --locked --format-version 1 | jq -er --arg package {{quote(package)}} '\
+      .target_directory as $target | \
+      [.packages[] | select($package == "" or .name == $package)] | \
+      if length == 0 then error("unknown workspace package: " + $package) else . end | \
+      [.[].targets[] | select(.kind | index("bin")) | \
+        if (.name | test("^[a-zA-Z0-9_-]+$")) then [.name, ($target + "/release/" + .name)] | @tsv \
+        else error("invalid binary name: " + .name) end] | \
+      if length == 0 then error("package has no binaries: " + $package) else .[] end'

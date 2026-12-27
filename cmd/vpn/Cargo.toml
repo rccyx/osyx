@@ -1,0 +1,32 @@
+[package]
+name = "vpn"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Encrypted WireGuard profile manager for Linux"
+keywords = ["wireguard", "vpn", "cli", "tui"]
+categories = ["command-line-utilities"]
+default-run = "vpn"
+
+[dependencies]
+base64.workspace = true
+clap = { workspace = true, features = ["derive"] }
+gpg-store.workspace = true
+ipnet.workspace = true
+nix = { workspace = true, features = ["fs", "term", "user"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+snafu.workspace = true
+tui.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

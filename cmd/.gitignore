@@ -1,0 +1,4 @@
+/target/
+.env
+.envrc
+__pycache__/

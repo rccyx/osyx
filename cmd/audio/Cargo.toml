@@ -1,0 +1,36 @@
+[package]
+name = "audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Live Linux audio mixer"
+keywords = ["audio", "pipewire", "mixer", "tui"]
+categories = ["command-line-utilities", "multimedia::audio"]
+
+[features]
+default = ["cli"]
+cli = ["dep:clap", "dep:ratatui", "dep:tui"]
+
+[[bin]]
+name = "audio"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[package.metadata.system]
+apt = [
+    "libpulse-dev",  # libpulse-binding links the PulseAudio client
+]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"], optional = true }
+pulse = { package = "libpulse-binding", version = "=2.30.1" }
+ratatui = { workspace = true, features = ["crossterm"], optional = true }
+snafu.workspace = true
+tui = { workspace = true, optional = true }
+
+[lints]
+workspace = true

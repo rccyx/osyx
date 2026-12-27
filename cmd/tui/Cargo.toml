@@ -1,0 +1,27 @@
+[package]
+name = "tui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Terminal sessions and OSYX TUI theme styling for CMD"
+keywords = ["terminal", "tui"]
+categories = ["command-line-interface"]
+
+[features]
+graphics = ["dep:image", "dep:nix", "dep:ratatui-image"]
+
+[dependencies]
+snafu.workspace = true
+image = { workspace = true, optional = true }
+nix = { workspace = true, optional = true, features = ["poll"] }
+ratatui-image = { workspace = true, optional = true }
+ratatui = { workspace = true, features = ["crossterm"] }
+serde = { workspace = true, features = ["derive"] }
+toml.workspace = true
+
+[lints]
+workspace = true

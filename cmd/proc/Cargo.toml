@@ -1,0 +1,25 @@
+[package]
+name = "proc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Lightweight Linux process and resource manager"
+keywords = ["linux", "process", "terminal"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+ratatui = { workspace = true, features = ["unstable-rendered-line-info"] }
+rustix = { workspace = true, features = ["param", "process"] }
+snafu.workspace = true
+tui.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

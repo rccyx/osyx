@@ -1,0 +1,29 @@
+[package]
+name = "vlt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "GPG-encrypted terminal file manager"
+keywords = ["gpg", "files", "linux", "tui"]
+categories = ["command-line-utilities", "filesystem"]
+
+[package.metadata.system]
+apt = ["gnupg"]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+gpg-store.workspace = true
+nix = { workspace = true, features = ["fs", "resource", "user"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+rustix = { workspace = true, features = ["fs"] }
+snafu.workspace = true
+tempfile.workspace = true
+tui.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

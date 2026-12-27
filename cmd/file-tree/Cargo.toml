@@ -1,0 +1,21 @@
+[package]
+name = "file-tree"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Local directory listing and recursive traversal"
+keywords = ["files", "linux"]
+categories = ["command-line-utilities", "filesystem"]
+
+[dependencies]
+ignore.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

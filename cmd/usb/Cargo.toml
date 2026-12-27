@@ -1,0 +1,28 @@
+[package]
+name = "usb"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "USB hardware browser, storage controls and imaging for Linux"
+keywords = ["usb", "udisks", "linux", "tui"]
+categories = ["command-line-interface", "filesystem"]
+default-run = "usb"
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+nix = { workspace = true, features = ["fs"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+snafu.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time", "macros"] }
+tui.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

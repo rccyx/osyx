@@ -1,0 +1,48 @@
+[package]
+name = "record"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Wayland screen recorder"
+keywords = ["wayland", "recording", "screen", "linux"]
+categories = ["command-line-utilities"]
+default-run = "record"
+
+[package.metadata.system]
+apt = [
+    "libpipewire-0.3-dev",  # pipewire crate, ScreenCast portal capture
+    "libspa-0.2-dev",       # SPA headers that libpipewire's headers include
+    "libavcodec-dev",       # ffmpeg-next codec, H.264 and AAC encoding
+    "libavformat-dev",      # ffmpeg-next format, MP4 muxing
+    "libavutil-dev",        # ffmpeg-sys-next always links it
+    "libswscale-dev",       # ffmpeg-next software-scaling, frame resizing
+    "libclang-dev",         # bindgen generates the pipewire and ffmpeg bindings
+]
+
+[dependencies]
+audio.workspace = true
+clap = { workspace = true, features = ["derive"] }
+nix = { workspace = true, features = ["fs", "poll"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+serde = { workspace = true, features = ["derive"] }
+toml.workspace = true
+time = { workspace = true, features = ["formatting", "local-offset", "macros"] }
+wl-clipboard-rs.workspace = true
+zbus.workspace = true
+tokio = { workspace = true, features = ["rt", "time", "net", "macros"] }
+futures-util.workspace = true
+signal-hook = "=0.4.4"
+snafu.workspace = true
+wayland-client = "=0.31.14"
+wayland-protocols = { version = "=0.32.12", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
+ffmpeg-next = { version = "=9.1.0", default-features = false, features = ["codec", "format", "software-scaling"] }
+pipewire = "=0.10.1"
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,23 @@
+[package]
+name = "battery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Read-only Linux battery dashboard"
+keywords = ["battery", "linux", "power", "tui"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+ratatui = { workspace = true, features = ["crossterm"] }
+snafu.workspace = true
+tui.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

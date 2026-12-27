@@ -1,0 +1,26 @@
+[package]
+name = "gpg-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Private GPG encrypted file storage"
+keywords = ["gpg", "encryption", "storage"]
+categories = ["cryptography"]
+
+[package.metadata.system]
+apt = [
+    "gnupg",  # the store encrypts and decrypts through gpg
+]
+
+[dependencies]
+snafu.workspace = true
+tempfile.workspace = true
+zeroize.workspace = true
+nix = { workspace = true, features = ["user", "fs"] }
+
+[lints]
+workspace = true

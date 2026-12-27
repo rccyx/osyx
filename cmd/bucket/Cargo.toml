@@ -1,0 +1,31 @@
+[package]
+name = "bucket"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Terminal file browser and transfers for S3 and R2"
+keywords = ["s3", "r2", "storage", "tui"]
+categories = ["command-line-utilities", "filesystem"]
+
+[package.metadata.system]
+apt = [
+    "cmake",  # aws-lc-sys falls back to CMake to build its crypto
+]
+
+[dependencies]
+snafu.workspace = true
+clap = { workspace = true, features = ["derive", "env"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+tui.workspace = true
+file-tree.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "fs", "io-util", "sync", "time", "signal"] }
+aws-config = "=1.13.3"
+aws-sdk-s3 = { version = "=1.161.0", default-features = false, features = ["default-https-client", "http-1x", "rt-tokio", "sigv4a"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

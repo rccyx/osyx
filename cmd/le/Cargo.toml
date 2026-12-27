@@ -1,0 +1,33 @@
+[package]
+name = "le"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Load dotenv files into the current shell"
+keywords = ["dotenv", "environment", "shell", "tui"]
+categories = ["command-line-utilities"]
+
+[package.metadata.system]
+apt = [
+    "git",  # the picker scans from the repo root when there is one
+]
+
+[dependencies]
+adotenv = "=0.9.11"
+clap = { workspace = true, features = ["derive"] }
+ratatui = { workspace = true, features = ["crossterm"] }
+serde_json.workspace = true
+snafu.workspace = true
+tui.workspace = true
+file-tree.workspace = true
+nucleo.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,24 @@
+[package]
+name = "fp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Manage fingerprint enrollment and verification through fprintd"
+keywords = ["fingerprint", "fprintd", "dbus", "tui"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+futures-util = { version = "=0.3.34", default-features = false }
+ratatui = { workspace = true, features = ["crossterm"] }
+snafu.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tui.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true
