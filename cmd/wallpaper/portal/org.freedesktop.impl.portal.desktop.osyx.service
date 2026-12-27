@@ -1,0 +1,4 @@
+# starts wallpaper when an app wants to set one. swww is in mise, so it needs that PATH
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.osyx
+Exec=/bin/sh -c 'PATH="$HOME/.local/share/mise/shims:$PATH" exec /usr/local/bin/wallpaper portal'

@@ -20,9 +20,11 @@ png = "=0.18.1"
 rand = "=0.10.4"
 snafu.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
 url = "=2.5.9"
 ratatui = { workspace = true, features = ["crossterm"] }
 tui = { workspace = true, features = ["graphics"] }
+zbus = { workspace = true, features = ["service"] }
 
 [lints]
 workspace = true

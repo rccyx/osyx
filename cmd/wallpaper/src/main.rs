@@ -1,6 +1,7 @@
 mod error;
 mod gallery;
 mod library;
+mod portal;
 mod swww;
 mod thumbnail;
 
@@ -24,6 +25,10 @@ enum Action {
         about = "apply a random image from the gallery directory"
     )]
     Random,
+    #[command(
+        about = "answer apps that set the wallpaper, D-Bus starts it"
+    )]
+    Portal,
 }
 
 fn main() -> ExitCode {
@@ -42,6 +47,7 @@ fn _run() -> Result<(), Error> {
         None => Ok(gallery::run(library::root()?)?),
         Some(Action::Set { file }) => Ok(swww::apply(&file)?),
         Some(Action::Random) => _random(),
+        Some(Action::Portal) => Ok(portal::serve()?),
     }
 }
 

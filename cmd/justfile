@@ -55,14 +55,24 @@ i package="":
         sudo install -o root -g root -m 0755 "$source" "/usr/local/bin/$binary"
         rm -f -- "$HOME/.local/bin/$binary"
 
-        if [[ "$binary" == notify ]]; then
-            notify_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/notify.service"
-            install -Dm644 notify/systemd/notify.service "$notify_unit"
-            systemctl --user enable notify.service
+        if [[ "$binary" == reminders ]]; then
+            reminder_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/reminders.service"
+            install -Dm644 reminders/systemd/reminders.service "$reminder_unit"
+            systemctl --user enable reminders.service
             # the OS installer has no session, so there it starts at the first login
             if [[ -d /run/systemd/system ]]; then
                 systemctl --user daemon-reload
-                systemctl --user restart notify.service
+                systemctl --user restart reminders.service
+            fi
+        fi
+
+        # so "set as background" works in other apps
+        if [[ "$binary" == wallpaper ]]; then
+            sudo install -Dm644 wallpaper/portal/osyx.portal -t /usr/share/xdg-desktop-portal/portals
+            sudo install -Dm644 wallpaper/portal/*.service -t /usr/share/dbus-1/services
+            # it only looks for new ones when it starts
+            if [[ -d /run/systemd/system ]]; then
+                systemctl --user try-restart xdg-desktop-portal.service
             fi
         fi
     done <<<"$binaries"
@@ -73,13 +83,18 @@ u package="":
     set -euo pipefail
     binaries=$(just _binaries {{quote(package)}})
     while IFS=$'\t' read -r binary _source; do
-        if [[ "$binary" == notify ]]; then
-            notify_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/notify.service"
-            if [[ -f "$notify_unit" ]]; then
-                systemctl --user disable --now notify.service
-                rm -- "$notify_unit"
+        if [[ "$binary" == reminders ]]; then
+            reminder_unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/reminders.service"
+            if [[ -f "$reminder_unit" ]]; then
+                systemctl --user disable --now reminders.service
+                rm -- "$reminder_unit"
                 systemctl --user daemon-reload
             fi
+        fi
+
+        if [[ "$binary" == wallpaper ]]; then
+            sudo rm -f /usr/share/xdg-desktop-portal/portals/osyx.portal \
+                /usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.osyx.service
         fi
 
         sudo rm -f -- "/usr/local/bin/$binary"

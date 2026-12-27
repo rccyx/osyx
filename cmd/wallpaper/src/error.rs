@@ -1,4 +1,4 @@
-use crate::{gallery, library, swww};
+use crate::{gallery, library, portal, swww};
 use snafu::Snafu;
 use std::path::PathBuf;
 
@@ -10,6 +10,9 @@ pub enum Error {
 
     #[snafu(transparent)]
     Library { source: library::Error },
+
+    #[snafu(transparent)]
+    Portal { source: portal::Error },
 
     #[snafu(transparent)]
     Swww { source: swww::Error },
