@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 # the headers stay, other blocks compile with them
 set -euo pipefail
-cd "$(dirname "$0")"
 
-if [[ ! -f ~/.config/mise/conf.d/osyx-lookas.toml ]]; then
+if [[ ! -x $HOME/.local/bin/lookas ]]; then
     echo "lookas not installed"
     exit 0
 fi
 
-mise trust --quiet mise.toml
-mise uninstall "lookas@$(mise current lookas)"
-rm ~/.config/mise/conf.d/osyx-lookas.toml
+rm -rf ~/.local/bin/lookas ~/.local/state/osyx/blocks/lookas
 echo "lookas uninstalled"

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# mise compiles it with Cargo
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 ../../runtimes/rust/install
 
@@ -11,14 +10,21 @@ apt() {
         -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
 }
 
-if dpkg -s "${packages[@]}" &>/dev/null && cmp -s mise.toml ~/.config/mise/conf.d/osyx-lookas.toml; then
+source=../../../packages/lookas
+git submodule --quiet update --init "$source"
+installed=$HOME/.local/state/osyx/blocks/lookas
+commit=$(git -C "$source" rev-parse HEAD)
+if [[ -x $HOME/.local/bin/lookas && -f $installed && $(<"$installed") == "$commit" ]]; then
     echo "lookas already installed"
     exit 0
 fi
 
 apt update
 apt install --no-install-recommends "${packages[@]}"
-mise trust --quiet mise.toml
-mise install lookas
-install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-lookas.toml
+target=$(mktemp -d)
+trap 'rm -rf "$target"' EXIT
+cargo build --release --locked --manifest-path "$source/Cargo.toml" --target-dir "$target"
+install -Dm755 "$target/release/lookas" "$HOME/.local/bin/lookas"
+mkdir -p "${installed%/*}"
+echo "$commit" > "$installed"
 echo "lookas installed"

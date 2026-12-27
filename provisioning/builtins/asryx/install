@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
-# always the newest commit on main, it's ours so it isn't pinned
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 
-url=https://github.com/rccyx/asryx
+git submodule --quiet update --init packages/asryx
 installed=$HOME/.local/state/osyx/blocks/asryx
-
-newest=$(git ls-remote --exit-code "$url" refs/heads/main | cut -f1)
-if [[ -x $HOME/.local/bin/asryx && -f $installed && $(<"$installed") == "$newest" ]]; then
+commit=$(git -C packages/asryx rev-parse HEAD)
+if [[ -x $HOME/.local/bin/asryx && -f $installed && $(<"$installed") == "$commit" ]]; then
     echo "asryx already installed"
     exit 0
 fi
 
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
-git clone --quiet --depth 1 --branch main "$url" "$scratch/asryx"
-cd "$scratch/asryx"
-./package/install
+packages/asryx/package/install --osyx
 mkdir -p "${installed%/*}"
-git rev-parse HEAD > "$installed"
+echo "$commit" > "$installed"
 echo "asryx installed"
