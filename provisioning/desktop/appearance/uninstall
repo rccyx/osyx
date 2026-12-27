@@ -11,6 +11,6 @@ fi
 sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y nwg-look
 sudo rm -f /usr/share/glib-2.0/schemas/90_osyx.gschema.override
 sudo glib-compile-schemas /usr/share/glib-2.0/schemas
-rm -rf ~/.local/share/icons/OSyx{,-*} ~/.local/share/osyx/theming/templates/gtk
+rm -rf ~/.local/share/icons/OSyx{,-*} ~/.local/share/osyx/theming/templates/gtk/icons/*
 rm -f ~/.config/gtk-3.0/{gtk.css,colors.css,settings.ini} ~/.config/gtk-4.0/{gtk.css,colors.css}
 echo "appearance uninstalled"

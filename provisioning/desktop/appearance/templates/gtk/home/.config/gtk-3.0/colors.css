@@ -1,2 +1,0 @@
-@define-color accent #{{ tmux_pane_active_border }};
-@define-color accent_text #{{ tmux_message_fg }};

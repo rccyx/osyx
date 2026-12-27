@@ -36,6 +36,11 @@ text = "e2c5bc"
 border = "cc8c79"
 progress = "c26a4f"
 
+[gtk]
+accent = "cc8c79"
+accent_fg = "100908"
+shade = "c26a4f"
+
 [kitty]
 bg = "100908"
 fg = "e2c5bc"

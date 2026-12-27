@@ -1,0 +1,4 @@
+[files]
+"gtk-3.css" = "~/.config/gtk-3.0/colors.css"
+"gtk-4.css" = "~/.config/gtk-4.0/colors.css"
+"icons" = "~/.local/share/icons/OSyx" # folder-templates makes it

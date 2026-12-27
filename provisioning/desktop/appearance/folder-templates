@@ -3,10 +3,10 @@
 set -euo pipefail
 
 adwaita=/usr/share/icons/Adwaita/scalable
-icons=~/.local/share/osyx/theming/templates/gtk/home/.local/share/icons/OSyx
+icons=~/.local/share/osyx/theming/templates/gtk/icons
 mkdir -p $icons/{places,status}
 
 for file in $(grep -l '#438de6' $adwaita/places/*.svg $adwaita/status/folder-open.svg); do
-    sed -E -e 's/#(438de6|62a0ea)/#{{ starship_dir_bg }}/g' \
-        -e 's/#(a4caee|afd4ff|c0d5ea)/#{{ starship_os_bg }}/g' "$file" >"$icons/${file#"$adwaita/"}"
+    sed -E -e 's/#(438de6|62a0ea)/#{{ gtk_shade }}/g' \
+        -e 's/#(a4caee|afd4ff|c0d5ea)/#{{ gtk_accent }}/g' "$file" >"$icons/${file#"$adwaita/"}"
 done

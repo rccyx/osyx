@@ -18,9 +18,8 @@ fi
 apt update
 apt install --no-install-recommends "${packages[@]}"
 cp -r --update=none home/. ~
-mkdir -p ~/.local/share/osyx/theming/templates
-cp -r templates/. ~/.local/share/osyx/theming/templates
 ./folder-templates
+if command -v flavors >/dev/null; then flavors switch; fi
 # only defaults, whatever someone picks in nwg-look still wins
 sudo install -Dm644 osyx.gschema.override $defaults
 sudo glib-compile-schemas "${defaults%/*}"
