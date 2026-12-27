@@ -1,5 +1,4 @@
 import hashlib
-import os
 import platform
 import shutil
 import subprocess
@@ -8,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORCH = ROOT / "orch"
-DEPS = Path(os.environ.get("OSYX_DEPS", ROOT / ".deps"))
+DEPS = ROOT / ".deps"
 
 
 def debian(app: str, dev: bool) -> None:
@@ -40,19 +39,13 @@ def _apt(*command: str) -> None:
     subprocess.run(["sudo", "apt-get", *flags, *command], check=True)
 
 
-def git() -> None:
-    for line in _lines(ORCH / "packages.git"):
-        name, url, commit = line.split()
-        checkout = DEPS / name
-        subprocess.run(["git", "init", "--quiet", checkout], check=True)
-        command = ("git", "-C", checkout)
-        head = subprocess.run(
-            [*command, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
-        )
-        if head.stdout.strip() != commit:
-            fetch = ("fetch", "--quiet", "--depth=1", url, commit)
-            subprocess.run([*command, *fetch], check=True)
-            subprocess.run([*command, "checkout", "--quiet", commit], check=True)
+def ryx() -> None:
+    command = ("git", "-C", ROOT.parent, "submodule")
+    status = subprocess.run(
+        [*command, "status", "packages/ryx"], capture_output=True, text=True, check=True
+    ).stdout
+    if not status.startswith(" "):
+        subprocess.run([*command, "update", "--init", "packages/ryx"], check=True)
 
 
 def tar() -> None:

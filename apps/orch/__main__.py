@@ -21,10 +21,10 @@ def main() -> None:
     match sys.argv[1:]:
         case ["packages"]:
             packages.debian(app, dev=False)
-            packages.git()
+            packages.ryx()
         case ["dev"]:
             packages.debian(app, dev=True)
-            packages.git()
+            packages.ryx()
             packages.tar()
             build.configure(app, "test")
             _link_editor(app)
