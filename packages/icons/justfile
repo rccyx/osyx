@@ -1,0 +1,7 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+# every app icon in alphabetical order, in the browser
+preview:
+    @mkdir -p build
+    @{ echo 'const ids = ['; basename -s .svg apps/*.svg | LC_ALL=C sort | sed 's/.*/  "&",/'; echo '];'; } >build/icons.js
+    @xdg-open preview.html

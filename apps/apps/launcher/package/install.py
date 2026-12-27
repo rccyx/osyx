@@ -5,6 +5,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1]
 BUILT = APP / "build/release/launcher"
 BINARY = Path.home() / ".local/bin/launcher"
+APP_ICONS = APP.parents[2] / "packages/icons/apps"
 ICONS = Path.home() / ".local/share/osyx/launcher/icons"
 SETTINGS = Path.home() / ".config/osyx/launcher"
 
@@ -31,11 +32,11 @@ def _files(folder: Path) -> dict[Path, bytes]:
 
 
 def _install_icons() -> bool:
-    if _files(ICONS) == _files(APP / "icons"):
+    if _files(ICONS) == _files(APP_ICONS):
         return False
     if ICONS.exists():
         shutil.rmtree(ICONS)
-    shutil.copytree(APP / "icons", ICONS)
+    shutil.copytree(APP_ICONS, ICONS)
     return True
 
 

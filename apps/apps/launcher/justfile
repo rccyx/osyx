@@ -54,10 +54,3 @@ uninstall:
 
 clean:
     rm -rf build
-
-preview-icons: _list-icons
-    @xdg-open tests/icons.html
-
-_list-icons:
-    @mkdir -p build
-    @{ echo 'const ids = ['; basename -s .svg icons/*.svg | sed 's/.*/  "&",/'; echo '];'; } > build/icons.js

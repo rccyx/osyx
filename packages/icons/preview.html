@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launcher icons</title>
+<title>App icons</title>
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; padding: 28px; background: #17191d; color: #eee; font: 14px system-ui, sans-serif; }
@@ -17,10 +17,10 @@ a[data-failed] img { visibility: hidden; }
 </style>
 </head>
 <body>
-<h1>Launcher icons</h1>
+<h1>App icons</h1>
 <p id="status"></p>
 <main id="icons"></main>
-<script src="../build/icons.js"></script>
+<script src="build/icons.js"></script>
 <script>
 const grid = document.getElementById('icons');
 const status = document.getElementById('status');
@@ -32,7 +32,7 @@ function report() {
 report();
 for (const id of ids) {
   const link = document.createElement('a');
-  link.href = `../icons/${id}.svg`;
+  link.href = `apps/${id}.svg`;
   const img = document.createElement('img');
   img.alt = id;
   img.onload = () => { loaded++; report(); };
