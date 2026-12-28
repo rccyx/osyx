@@ -2,14 +2,10 @@
 
 One Cargo workspace for the Rust CLIs/TUIs in this directory.
 
-This is not super unique to osyx specifically, but it works out the box, if you want to take a tool from here and adopt it to your own distro, you can. Read deps below.
-
-This workspace is independent of `apps/` and `packages/`.
-
 From this directory:
 
 ```sh
-cargo fmt --all
+cargo fmt --all # or just format
 cargo check --workspace
 cargo test --workspace
 cargo run -p vpn
@@ -41,16 +37,6 @@ cargo run -p bucket
 cargo run -p disk
 ```
 
-Inside a CLI directory, Cargo selects that package:
-
-```sh
-cd vpn
-cargo run
-cargo test
-cargo clippy
-```
-
-`cargo fmt --all` formats every workspace member from either location. The shared Justfile is also available from CLI directories; Just finds it in the parent directory and runs recipes from the workspace root.
 
 | Command | Action |
 |---|---|
