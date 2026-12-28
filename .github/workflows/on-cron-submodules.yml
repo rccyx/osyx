@@ -14,7 +14,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # I merge it by hand, so OSyx stays on the versions that work
+  # I merge it by hand, so OSyx ALWAYS stays on the versions that work regardless if main failed
+  # only prod deployable if I press go when CI is green
   update:
     if: github.event.schedule != '0 6 * * 3'
     name: open a PR with the newest ryx, asryx, thyx and lookas
