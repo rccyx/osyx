@@ -3,17 +3,17 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .build import ROOT, build
+from .build import ROOT, build, source
 
 JOBS = (os.cpu_count() or 2) if os.environ.get("CI") else 2
 
 
 def lint(app: str) -> None:
-    source = ROOT / "apps" / app
+    code = source(app)
     directory = build(app, "test")
 
     commands: list[list[str | Path]] = [
-        ["python3", ROOT.parent / "internals/line_limits.py", source],
+        ["python3", ROOT.parent / "internals/line_limits.py", code],
         [
             "cppcheck",
             "--check-level=exhaustive",
@@ -24,18 +24,18 @@ def lint(app: str) -> None:
             "--library=qt",
             "--library=posix",
             f"--project={directory / 'compile_commands.json'}",
-            f"--file-filter={source}/src/*.cpp",
-            *(f"--library={config}" for config in source.glob("cppcheck.cfg")),
+            f"--file-filter={code}/src/*.cpp",
+            *(f"--library={config}" for config in code.glob("cppcheck.cfg")),
         ],
     ]
-    if qml := sorted(source.rglob("ui/**/*.qml")):
-        design = sorted((ROOT / "design").rglob("*.qml"))
-        imports: list[str | Path] = ["-I", source / "ui", "-I", ROOT]
+    if qml := sorted(code.rglob("ui/**/*.qml")):
+        design = sorted((ROOT / "packages/design").rglob("*.qml"))
+        imports: list[str | Path] = ["-I", code / "ui", "-I", ROOT / "packages"]
         commands.append(["/usr/lib/qt6/bin/qmllint", *imports, *qml, *design])
     commands += [
         ["clang-tidy", "--quiet", "-p", directory, path]
         for folder in ("src", "tests")
-        for path in sorted((source / folder).rglob("*.cpp"))
+        for path in sorted((code / folder).rglob("*.cpp"))
     ]
 
     with ThreadPoolExecutor(JOBS) as pool:

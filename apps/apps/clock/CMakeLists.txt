@@ -1,10 +1,10 @@
 add_app(clock)
 pkg_check_modules(CLOCK REQUIRED IMPORTED_TARGET pangocairo>=1.50 fontconfig sqlite3 libnotify)
-target_link_libraries(clock_core PUBLIC PkgConfig::CLOCK)
+target_link_libraries(clock_core PUBLIC PkgConfig::CLOCK osyx::errors)
 
 if(BUILD_TESTS)
   get_property(tests DIRECTORY PROPERTY TESTS)
-  # Fontconfig keeps its fonts until the process ends, which counts as a leak
+  # Fontconfig keeps its fonts until the process ends, which counts as  a leak
   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/leaks" "leak:libfontconfig.so\n")
   set_tests_properties(${tests} PROPERTIES
     ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_BINARY_DIR}/leaks"

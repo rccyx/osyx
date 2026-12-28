@@ -38,6 +38,8 @@ uninstall app="*": (_each "uninstall" app)
 clean app="*": (_each "clean" app)
 
 _each recipe app:
-    @for file in apps/{{app}}/justfile; do \
+    @files=$(compgen -G 'apps/{{app}}/justfile'; compgen -G 'packages/{{app}}/justfile') || true; \
+    [[ -n $files ]] || { echo "no app or package called {{app}}"; exit 1; }; \
+    for file in $files; do \
         if [[ {{app}} != '*' ]] || grep -q '^{{recipe}}:' "$file"; then just --justfile "$file" {{recipe}}; fi; \
     done

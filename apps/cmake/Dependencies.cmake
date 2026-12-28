@@ -1,4 +1,4 @@
-# what every app uses. an app's own libraries go in its own CMakeLists.txt
+#  an app's own libraries go in its own CMakeLists.txt
 
 # apps find their Debian libraries through pkg-config
 find_package(PkgConfig REQUIRED)

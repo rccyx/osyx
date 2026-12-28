@@ -4,8 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def source(name: str) -> Path:
+    app = ROOT / "apps" / name
+    return app if app.is_dir() else ROOT / "packages" / name
+
+
 def folder(app: str, preset: str) -> Path:
-    return ROOT / "apps" / app / "build" / preset
+    return source(app) / "build" / preset
 
 
 def configure(app: str, preset: str) -> Path:

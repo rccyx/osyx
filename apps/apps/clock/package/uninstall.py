@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -23,10 +24,16 @@ def _remove_worker() -> None:
     subprocess.run([*systemctl, "daemon-reload"], check=True)
 
 
+def _remove_log() -> None:
+    if runtime := os.environ.get("XDG_RUNTIME_DIR"):
+        (Path(runtime) / "osyx/clock.log").unlink(missing_ok=True)
+
+
 def main() -> None:
     installed = any(path.exists() for path in (BINARY, *UNITS, *FOLDERS))
     _remove_worker()
     BINARY.unlink(missing_ok=True)
+    _remove_log()
     for folder in FOLDERS:
         if folder.exists():
             shutil.rmtree(folder)

@@ -5,13 +5,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from .build import ROOT, source
+
 ORCH = ROOT / "orch"
 DEPS = ROOT / ".deps"
 
 
 def debian(app: str, dev: bool) -> None:
-    lists = [ORCH / "packages.deb", ROOT / "apps" / app / "packages.deb"]
+    lists = [ORCH / "packages.deb", source(app) / "packages.deb"]
     if dev:
         lists.append(ORCH / "dev-packages.deb")
     wanted = {name for path in lists for name in _lines(path)}

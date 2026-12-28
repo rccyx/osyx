@@ -1,8 +1,9 @@
 #include "app/app.hpp"
+#include "errors/log.hpp"
 
-#include <cstdio>
 #include <cstdlib>
-#include <print>
+#include <format>
+#include <string>
 
 int main()
 {
@@ -11,10 +12,7 @@ int main()
     return EXIT_SUCCESS;
   }
   const auto& [message, path, cause] = outcome.error();
-  std::print(stderr, "plate: {}", message);
-  if (path) {
-    std::print(stderr, " [{}]", path->string());
-  }
-  std::println(stderr, ": {}", cause);
+  const auto where = path ? std::format(" [{}]", path->string()) : std::string{};
+  osyx::errors::report("plate", std::format("{}{}: {}", message, where, cause));
   return EXIT_FAILURE;
 }

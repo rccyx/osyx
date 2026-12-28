@@ -106,9 +106,15 @@ function(add_app name)
   endif()
 endfunction()
 
-# one app at a time, so it builds without the libraries of the others
-set(APP "" CACHE STRING "App to build")
-if(NOT EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/CMakeLists.txt")
-  message(FATAL_ERROR "Unknown app: ${APP}")
+# one app at a time, so it builds without the libraries of the others. a package
+# can build alone too, that's how it gets its own compile_commands.json
+set(APP "" CACHE STRING "App or package to build")
+if(EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/CMakeLists.txt")
+  # only the apps that link it compile it
+  add_subdirectory(packages/errors EXCLUDE_FROM_ALL)
+  add_subdirectory("apps/${APP}")
+elseif(EXISTS "${PROJECT_SOURCE_DIR}/packages/${APP}/CMakeLists.txt")
+  add_subdirectory("packages/${APP}")
+else()
+  message(FATAL_ERROR "Unknown app or package: ${APP}")
 endif()
-add_subdirectory("apps/${APP}")

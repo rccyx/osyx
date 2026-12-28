@@ -1,8 +1,9 @@
 #include "app/app.hpp"
+#include "errors/log.hpp"
 
-#include <cstdio> // IWYU pragma: keep
 #include <cstdlib>
-#include <print>
+#include <format>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -13,12 +14,11 @@ int _exit_status(const clock_app::RunOutcome& outcome)
   }
 
   const auto& [tag, message, cause, path] = outcome.error();
-  std::print(stderr, "clock: {}: {}", tag, message);
-  if (path) {
-    std::print(stderr, " [{}]", path->string());
-  }
-  std::println(stderr, ": {} ({} {})", cause.message(), cause.category().name(),
-               cause.value());
+  const auto where = path ? std::format(" [{}]", path->string()) : std::string{};
+  osyx::errors::report("clock",
+                       std::format("{}: {}{}: {} ({} {})", tag, message, where,
+                                   cause.message(), cause.category().name(),
+                                   cause.value()));
   return EXIT_FAILURE;
 }
 }
@@ -31,6 +31,6 @@ int main(int argc, char** argv)
   if (argc == 2 && std::string_view(argv[1]) == "--internal-worker") {
     return _exit_status(clock_app::run_worker());
   }
-  std::println(stderr, "clock: this application takes no arguments");
+  osyx::errors::report("clock", "this application takes no arguments");
   return EXIT_FAILURE;
 }
