@@ -17,6 +17,7 @@ Window {
 
     readonly property real scaleFactor: Math.min(1, width * Spacing.widthFraction / Spacing.contentWidth, height * Spacing.heightFraction / Spacing.contentHeight)
 
+    property bool opened: false
     property bool closing: false
 
     Binding {
@@ -33,9 +34,18 @@ Window {
         exitAnimation.start();
     }
 
-    onVisibleChanged: {
-        if (visible && !closing)
+    onOpenedChanged: {
+        if (!closing)
             entrance.start();
+    }
+
+    Connections {
+        target: root
+        enabled: !root.opened
+
+        function onFrameSwapped() {
+            root.opened = true;
+        }
     }
 
     Item {
@@ -70,7 +80,7 @@ Window {
             property: "opacity"
             from: 0
             to: 1
-            duration: Motion.entrance
+            duration: Motion.backdrop
             easing.type: Easing.OutQuart
         }
         NumberAnimation {
@@ -80,6 +90,14 @@ Window {
             to: 1
             duration: Motion.entrance
             easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: grid
+            property: "scale"
+            from: 0.94
+            to: 1
+            duration: Motion.transition * 1.5
+            easing.type: Easing.OutBack
         }
     }
 
@@ -97,6 +115,13 @@ Window {
             target: content
             property: "opacity"
             to: 0
+            duration: Motion.exit
+            easing.type: Easing.InCubic
+        }
+        NumberAnimation {
+            target: grid
+            property: "scale"
+            to: 0.94
             duration: Motion.exit
             easing.type: Easing.InCubic
         }
@@ -163,6 +188,7 @@ Window {
             anchors.right: parent.right
             scaleFactor: root.scaleFactor
             backend: root.backend
+            opened: root.opened
         }
 
         Item {

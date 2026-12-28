@@ -3,11 +3,13 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QObject>
 #include <QPoint>
 #include <QTest>
 #include <QWheelEvent>
 #include <Qt>
 #include <QtNumeric>
+#include <algorithm>
 
 namespace {
 void tab_goes_through_the_pages_and_wraps_to_the_first()
@@ -62,6 +64,24 @@ void changing_page_fades_without_sliding()
   QTest::keyClick(overlay.window(), Qt::Key_Tab);
   check(qFuzzyIsNull(overlay.item("pageContent")->x()));
 }
+
+void tiles_only_rise_when_the_launcher_opens()
+{
+  const auto settled = [](const Overlay& overlay) {
+    const auto entrances = overlay.window()->findChildren<QObject*>(
+        "rise", Qt::FindChildrenRecursively);
+    check(!entrances.isEmpty());
+    return std::ranges::none_of(entrances, [](const QObject* rise) {
+      return rise->property("running").toBool();
+    });
+  };
+  Overlay overlay(numbered_apps(22));
+  check(QTest::qWaitFor([&] { return settled(overlay); }));
+  QTest::keyClick(overlay.window(), Qt::Key_Tab);
+  check(settled(overlay));
+  overlay.type("app");
+  check(settled(overlay));
+}
 }
 
 int main(int argc, char** argv)
@@ -72,4 +92,5 @@ int main(int argc, char** argv)
   dragging_right_goes_back_without_launching();
   wheel_down_opens_the_next_page();
   changing_page_fades_without_sliding();
+  tiles_only_rise_when_the_launcher_opens();
 }

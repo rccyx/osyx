@@ -8,6 +8,7 @@ Item {
 
     required property var backend
     required property real scaleFactor
+    required property bool opened
     readonly property int columnCount: backend.featured ? 12 : 3
     readonly property int rowCount: backend.featured ? 4 : 3
     readonly property real gap: Metrics.gap * scaleFactor
@@ -25,18 +26,25 @@ Item {
 
         Repeater {
             model: root.backend.tiles
-            delegate: AppTile {
+            delegate: Entrance {
+                id: entry
                 required property var modelData
                 required property int index
-                app: modelData
-                colors: root.backend.theme
-                scaleFactor: root.scaleFactor
-                selected: root.backend.selected === index
+                opened: root.opened
+                order: index
                 x: modelData.column * (root.cellWidth + root.gap)
                 y: modelData.row * (root.cellHeight + root.gap)
                 width: modelData.columns * (root.cellWidth + root.gap) - root.gap
                 height: modelData.rows * (root.cellHeight + root.gap) - root.gap
-                onClicked: root.backend.activate(index)
+
+                AppTile {
+                    anchors.fill: parent
+                    app: entry.modelData
+                    colors: root.backend.theme
+                    scaleFactor: root.scaleFactor
+                    selected: root.backend.selected === entry.index
+                    onClicked: root.backend.activate(entry.index)
+                }
             }
         }
 
