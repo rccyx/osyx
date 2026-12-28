@@ -2,8 +2,7 @@ name: submodules
 
 on:
   schedule:
-    - cron: "0 6 * * 1" # Monday opens it
-    - cron: "0 6 * * 3" # Wednesday closes it
+    - cron: "0 6 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -17,21 +16,21 @@ jobs:
   # I merge it by hand, so OSyx ALWAYS stays on the versions that work regardless if main failed
   # only prod deployable if I press go when CI is green
   update:
-    if: github.event.schedule != '0 6 * * 3'
     name: open a PR with the newest ryx, asryx, thyx and lookas
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
     steps:
-      # keeps its credentials to push the branch. GitHub runs no CI on a PR
-      # opened with its own token, so this one is mine
+      # keeps its credentials to push the branch
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
-        with:
-          token: ${{ secrets.GH_PAT }}
 
       - name: open the PR
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ github.token }}
           BRANCH: update-submodules
         run: |
           set -euo pipefail
@@ -47,31 +46,16 @@ jobs:
           git commit --quiet --all --message 'update submodules'
           git push --quiet --force origin "$BRANCH"
 
-          open="$(gh pr list --head "$BRANCH" --json number --jq length)"
-          if [[ "$open" == 0 ]]; then
-            gh pr create --head "$BRANCH" --title 'update submodules' \
-              --body 'The newest commit of each. It closes itself on Wednesday if nobody merges it.'
-          fi
+          # GitHub starts no CI on what its own token pushes
+          gh workflow run ci.yml --ref "$BRANCH"
 
-  close:
-    name: close the PR if it's still open
-    if: github.event.schedule == '0 6 * * 3'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: close it
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          BRANCH: update-submodules
-        run: |
-          set -euo pipefail
           open="$(gh pr list --head "$BRANCH" --json number --jq length)"
           if [[ "$open" == 0 ]]; then
-            echo 'nothing to close'
-            exit 0
+            gh pr create --head "$BRANCH" --title 'update submodules' --body-file - <<'BODY'
+          Moves ryx, asryx, thyx and lookas to the latest commit on their main.
+
+          I build these in their own repos. OSyx pins one commit of each, so a change there only gets in when I merge it here, after CI passes.
+
+          This opens on the 1st of each month. If I haven't merged it by the next one, it moves to the latest commits again.
+          BODY
           fi
-          gh pr close "$BRANCH" --delete-branch
