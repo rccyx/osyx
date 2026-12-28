@@ -18,7 +18,8 @@
 #include <utility>
 
 namespace {
-const QString ICONS = QStringLiteral(LAUNCHER_SOURCE_DIR "/icons");
+const QString ICONS =
+    QStringLiteral(LAUNCHER_SOURCE_DIR "/../../../packages/icons");
 
 QVector<launcher::App> _shipped_apps(int count)
 {
