@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# runs every install or uninstall it finds under a folder
+# runs every install or uninstall it finds under a folder. a folder with
+# only a mise.toml gets the tool it's named after
 set -euo pipefail
 
 fail() {
@@ -7,13 +8,17 @@ fail() {
     exit 1
 }
 
-# a folder with an install is a block, anything else is a folder of blocks
+# a folder with an install or a mise.toml is a block, any other is a folder of blocks
 find_blocks() {
     local folder=$1 child name
     local -A listed=()
     if [[ -f $folder/install || -f $folder/uninstall ]]; then
         [[ -f $folder/$action ]] || fail "$folder has no $action"
         [[ -x $folder/$action ]] || fail "$folder/$action isn't executable"
+        blocks+=("$folder")
+        return
+    fi
+    if [[ -f $folder/mise.toml ]]; then
         blocks+=("$folder")
         return
     fi
@@ -30,6 +35,46 @@ find_blocks() {
         name=${child##*/}
         if [[ -d $child && -z ${listed[$name]:-} ]]; then find_blocks "$child"; fi
     done
+}
+
+# every step ends in || return, because set -e does nothing in here
+mise_install() {
+    local tool=$1 config=$2
+    mise trust --quiet mise.toml || return
+    if cmp -s mise.toml "$config" && mise where "$tool" &>/dev/null; then
+        echo "$tool already installed"
+        return
+    fi
+    mise install "$tool" || return
+    # mise only sees the tool everywhere once it's in the global config
+    install -Dm644 mise.toml "$config" || return
+    echo "$tool installed"
+}
+
+mise_uninstall() {
+    local tool=$1 config=$2 version
+    if [[ ! -f $config ]]; then
+        echo "$tool not installed"
+        return
+    fi
+    mise trust --quiet mise.toml || return
+    if mise where "$tool" &>/dev/null; then
+        version=$(mise current "$tool") || return
+        mise uninstall "$tool@$version" || return
+    fi
+    rm "$config" || return
+    echo "$tool uninstalled"
+}
+
+run() {
+    local tool
+    cd -- "$1" || return
+    if [[ -f $action ]]; then
+        "./$action"
+        return
+    fi
+    tool=$(basename "$1")
+    "mise_$action" "$tool" "${XDG_CONFIG_HOME:-$HOME/.config}/mise/conf.d/osyx-$tool.toml"
 }
 
 action=${1:-}
@@ -58,5 +103,5 @@ for (( number = 1; number <= total; number++ )); do
     fi
     name=${block#"$PWD"/}
     echo "$action · $name [$number/$total]"
-    (cd -- "$block" && "./$action") || fail "$name failed to $action"
+    (run "$block") || fail "$name failed to $action"
 done

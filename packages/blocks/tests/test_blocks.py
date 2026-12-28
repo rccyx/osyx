@@ -106,6 +106,41 @@ def test_uninstall_without_a_folder_has_nothing_to_do(tmp_path: Path) -> None:
     assert "nothing to uninstall" in refused.stderr
 
 
+def test_mise_file_is_enough_for_a_block(tmp_path: Path) -> None:
+    _tool(tmp_path, "tools/gh")
+    config = tmp_path / ".config/mise/conf.d/osyx-gh.toml"
+
+    installed = _with_mise(tmp_path, "install")
+    assert installed.stdout == "install · tools/gh [1/1]\ngh installed\n"
+    assert config.read_text() == '[tools]\ngh = "1.0.0"\n'
+    assert "gh already installed" in _with_mise(tmp_path, "install").stdout
+
+    assert "gh uninstalled" in _with_mise(tmp_path, "uninstall").stdout
+    assert not config.exists()
+    assert "gh not installed" in _with_mise(tmp_path, "uninstall").stdout
+    assert _ran(tmp_path) == ["mise install gh", "mise uninstall gh@1.0.0"]
+
+
+def test_failing_mise_never_counts_as_installed(tmp_path: Path) -> None:
+    _tool(tmp_path, "tools/gh")
+    (tmp_path / "broken").touch()
+
+    stopped = _with_mise(tmp_path, "install")
+
+    assert stopped.returncode == 1
+    assert "tools/gh failed to install" in stopped.stderr
+    assert not (tmp_path / ".config").exists()
+
+
+def test_own_scripts_win_over_the_mise_file(tmp_path: Path) -> None:
+    block = _block(tmp_path, "tools/node")
+    (block / "mise.toml").write_text('[tools]\nnode = "1.0.0"\n')
+
+    _blocks(tmp_path, "install", "tools")
+
+    assert _ran(tmp_path) == ["install node"]
+
+
 def test_installs_and_uninstalls_itself(tmp_path: Path) -> None:
     command = tmp_path / ".local/bin/blocks"
 
@@ -141,6 +176,38 @@ def _block(root: Path, name: str) -> Path:
     for action in ("install", "uninstall"):
         _script(block / action, f'echo "{action} {block.name}" >> "{root}/ran"')
     return block
+
+
+def _tool(root: Path, name: str) -> None:
+    block = root / name
+    block.mkdir(parents=True)
+    (block / "mise.toml").write_text(f'[tools]\n{block.name} = "1.0.0"\n')
+    (root / "bin").mkdir()
+    # stands in for mise, a has- file is a tool it installed
+    _script(
+        root / "bin/mise",
+        f"""cd "{root}"
+case $1 in
+    where) test -e "has-$2" ;;
+    current) echo 1.0.0 ;;
+    install) test ! -e broken && echo "mise install $2" >> ran && touch "has-$2" ;;
+    uninstall) echo "mise uninstall $2" >> ran && rm "has-${{2%@*}}" ;;
+esac""",
+    )
+
+
+def _with_mise(root: Path, action: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [BLOCKS, action, "tools"],
+        cwd=root,
+        env={
+            "PATH": f"{root}/bin:{os.environ['PATH']}",
+            "HOME": str(root),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 def _script(path: Path, body: str) -> None:

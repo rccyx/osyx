@@ -6,8 +6,13 @@ base=${1:-}
 opt_ins=home/.config/osyx/provisioning/blocks
 
 picked=()
-for script in "$opt_ins"/*/*/install; do
-    folder=${script%/install}
+# blocks installs some of them itself, so a change there tests them all
+if [[ -n "$base" ]] && ! git diff --quiet "$base" HEAD -- packages/blocks/blocks; then
+    base=
+fi
+
+for folder in "$opt_ins"/*/*/; do
+    folder=${folder%/}
     if [[ -z "$base" ]] || ! git diff --quiet "$base" HEAD -- "$folder" ":(exclude)$folder/*.md"; then
         picked+=("${folder#"$opt_ins"/}")
     fi
