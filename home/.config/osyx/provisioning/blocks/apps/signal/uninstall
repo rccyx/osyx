@@ -8,5 +8,7 @@ if ! dpkg-query -W -f '${db:Status-Abbrev}' signal-desktop 2>/dev/null | grep -q
 fi
 
 sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y signal-desktop
+# its package leaves a marker file in there
+sudo rm -rf /opt/Signal
 sudo rm -f /etc/apt/sources.list.d/signal-desktop.list /usr/share/keyrings/signal-desktop.asc
 echo "signal uninstalled"
