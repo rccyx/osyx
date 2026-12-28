@@ -34,3 +34,11 @@ inline constexpr std::array<@constant@_FILE, @count@> @constant@{{
 ")
   target_include_directories(${target} PUBLIC "${folder}")
 endfunction()
+
+# embed_design(launcher_core) puts the shared QML in the binary. Qt looks for
+# modules in /qt/qml, so "import design" finds it
+function(embed_design target)
+  set(design "${PROJECT_SOURCE_DIR}/packages/design")
+  file(GLOB_RECURSE shared CONFIGURE_DEPENDS "${design}/*.qml" "${design}/qmldir")
+  qt_add_resources(${target} design PREFIX /qt/qml/design BASE "${design}" FILES ${shared})
+endfunction()

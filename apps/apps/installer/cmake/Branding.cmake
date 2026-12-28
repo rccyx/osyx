@@ -33,7 +33,7 @@ foreach(theme IN LISTS themes)
   set(wallpaper "${repo}/home/.local/share/osyx/theming/flavors/${theme}/background.jpg")
   add_custom_command(
     OUTPUT "${out}/background.png"
-    COMMAND magick "${wallpaper}" -auto-orient
+    COMMAND magick "${wallpaper}" -auto-orient # tuff backgrounds trick
             -resize 1920x1080^ -gravity center -extent 1920x1080 -alpha off
             -blur 0x18 -fill "${tint}" -colorize 54% -background "${tint}"
             -vignette 0x120 -alpha remove -strip "PNG32:${out}/background.png"
@@ -46,7 +46,7 @@ add_custom_target(backgrounds ALL DEPENDS ${backgrounds})
 install(DIRECTORY "${branding}"
         DESTINATION "${CMAKE_INSTALL_FULL_SYSCONFDIR}/calamares/branding")
 # Calamares looks for QML modules here, so "import design" finds the shared one
-install(DIRECTORY "${PROJECT_SOURCE_DIR}/design"
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/packages/design"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/calamares/qml")
 install(DIRECTORY "${INSTALLER_DEPS}/fonts/"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/fonts/osyx")

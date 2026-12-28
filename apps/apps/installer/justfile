@@ -42,11 +42,11 @@ lint: && modules
 
 format:
     @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
-    @find ui ../../design -name '*.qml' | xargs -n 1 qmlformat -i
+    @find ui ../../packages/design -name '*.qml' | xargs -n 1 qmlformat -i
 
 format-check:
     @find src tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
-    @find ui ../../design -name '*.qml' | while read -r file; do qmlformat "$file" | diff -u "$file" -; done
+    @find ui ../../packages/design -name '*.qml' | while read -r file; do qmlformat "$file" | diff -u "$file" -; done
 
 modules:
     #!/usr/bin/env bash

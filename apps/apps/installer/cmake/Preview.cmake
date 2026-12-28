@@ -1,4 +1,4 @@
-# just app shows the real screens with made-up disks and steps, it installs nothing
+# just app shows the real screens with made-up disks and steps, it installs nothing ofc
 set(preview "${CMAKE_CURRENT_BINARY_DIR}/preview")
 set(modules "${CMAKE_CURRENT_BINARY_DIR}/src")
 file(GLOB configs CONFIGURE_DEPENDS config/modules/*.conf)
@@ -19,4 +19,4 @@ file(REMOVE "${preview}/qml")
 file(MAKE_DIRECTORY "${preview}/qml")
 file(CREATE_LINK "${INSTALLER_DEPS}/calamares/prefix/share/calamares/qml/calamares"
      "${preview}/qml/calamares" SYMBOLIC)
-file(CREATE_LINK "${PROJECT_SOURCE_DIR}/design" "${preview}/qml/design" SYMBOLIC)
+file(CREATE_LINK "${PROJECT_SOURCE_DIR}/packages/design" "${preview}/qml/design" SYMBOLIC)

@@ -179,7 +179,7 @@ jobs:
       paths: |
         apps/apps/installer
         apps/cmake
-        apps/design
+        apps/packages
         apps/orch
         apps/CMakeLists.txt
         apps/CMakePresets.json
