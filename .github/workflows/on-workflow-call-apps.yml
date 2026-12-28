@@ -43,30 +43,6 @@ jobs:
           docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
 
       - name: install
-        run: .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install
-
-      - name: install, a second time
-        run: |
-          # plate has no theme of its own, it waits for a flavor
-          .github/scripts/base-distro.sh . mkdir -p "/home/smoke/.config/osyx/$NAME"
-          echo '# mine' | .github/scripts/base-distro.sh . tee -a "/home/smoke/.config/osyx/$NAME/theme.toml"
-          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install | tee "$RUNNER_TEMP/again"
-          grep -qx "$NAME already installed" "$RUNNER_TEMP/again"
-
-      - name: uninstall
-        run: |
-          settings="/home/smoke/.config/osyx/$NAME"
-          .github/scripts/base-distro.sh . mkdir -p "$settings/icons"
-          echo '<svg/>' | .github/scripts/base-distro.sh . tee "$settings/icons/mine.svg"
-          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just uninstall
-          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/bin/$NAME"
-          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/share/osyx/$NAME"
-          .github/scripts/base-distro.sh . test ! -e "/home/smoke/.local/state/osyx/$NAME"
-          # settings and icons belong to the user, uninstall never touches them
-          .github/scripts/base-distro.sh . grep -qx '# mine' "$settings/theme.toml"
-          .github/scripts/base-distro.sh . test -s "$settings/icons/mine.svg"
-
-      - name: install-dev
         run: .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install-dev
 
       - name: clang-format / clang-tidy / Cppcheck / QML / line limit
@@ -78,6 +54,20 @@ jobs:
         run: |
           .github/scripts/base-distro.sh "$APP" just test
           .github/scripts/base-distro.sh "$APP" just sanitizers
+
+      # settings and icons belong to the user, install and uninstall never touch them.
+      # the provisioner checks the rest of both
+      - name: install and uninstall keep your settings
+        run: |
+          settings="/home/smoke/.config/osyx/$NAME"
+          .github/scripts/base-distro.sh . mkdir -p "$settings/icons"
+          # plate has no theme of its own, it waits for a flavor
+          echo '# mine' | .github/scripts/base-distro.sh . tee -a "$settings/theme.toml"
+          echo '<svg/>' | .github/scripts/base-distro.sh . tee "$settings/icons/mine.svg"
+          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just install
+          .github/scripts/base-distro.sh "$APP" env XDG_RUNTIME_DIR=/run/user/1000 just uninstall
+          .github/scripts/base-distro.sh . grep -qx '# mine' "$settings/theme.toml"
+          .github/scripts/base-distro.sh . grep -qx '<svg/>' "$settings/icons/mine.svg"
 
       # cmake keeps the compiler a tree was first configured with, so clang
       # gets a clean one. llvm-21 has the archiver and linker plugin Clang needs to
