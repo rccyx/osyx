@@ -11,8 +11,6 @@ license = "Apache-2.0"
 repository = "https://github.com/rccyx/osyx"
 publish = false
 
-# the base toolchain every crate needs. just setup installs it with the
-# per-crate lists below, CI skips it since GitHub's runner image ships it.
 [workspace.metadata.system]
 apt = [
     "build-essential",  # C compiler and linker for native build scripts
@@ -22,36 +20,41 @@ apt = [
 ]
 
 [workspace.dependencies]
-audio = { path = "audio", default-features = false }
-base64 = "=0.23.1"
-data-encoding = "=2.11.1"
-hmac = "=0.13.0"
-sha1 = "=0.11.0"
-clap = "=4.6.7"
+audio = { path = "audio", default-features = false } # the audio mixer, record reuses its device list
+base64 = "=0.23.1" # checks the keys in a VPN profile & tfa logic needs it too
+data-encoding = "=2.11.1" # base32, what 2FA secrets are written in. base64 can't read it
+hmac = "=0.13.0" # 2FA codes are an HMAC
+sha1 = "=0.11.0" # the hash 2FA codes are made with
+clap = "=4.6.7" # everything CLI related
+# reads D-Bus signals one by one as they come
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
-ratatui = { version = "=0.30.2", default-features = false }
-ratatui-image = { version = "=11.1.0", default-features = false, features = ["crossterm"] }
-image = { version = "=0.25.10", default-features = false }
-zbus = { version = "=6.3.0", default-features = false, features = ["proxy", "tokio"] }
-serde = "1.0"
-serde_json = "=1.0.157"
-snafu = "=0.9.2"
-ipnet = "=2.12.2"
-tempfile = "=3.27.0"
-zeroize = "=1.9.0"
-wl-clipboard-rs = "=0.9.5"
-gpg-store = { path = "gpg-store" }
-nix = "=0.31.3"
-rustix = "=1.1.6"
-tui = { path = "tui" }
-file-tree = { path = "file-tree" }
-toml = { version = "=1.2.1", default-features = false, features = ["parse", "serde"] }
-nucleo = "=0.5.0"
-ignore = "=0.4.34"
-minijinja = { version = "=3.1.0", default-features = false, features = ["builtins", "debug", "std_collections"] }
-tokio = "=1.54.1"
-time = "=0.3.55"
-tar = { version = "=0.4.46", default-features = false }
+ratatui = { version = "=0.30.2", default-features = false } # everything TUIs
+ratatui-image = { version = "=11.1.0", default-features = false, features = ["crossterm"] } # pictures inside the terminal (wallpaper uses this)
+image = { version = "=0.25.10", default-features = false } # opens the pictures ratatui-image shows, resizes wallpapers
+zbus = { version = "=6.9.0", default-features = false, features = ["proxy", "tokio"] } # talk to NetworkManager, BlueZ, systemd and the rest
+serde = "1.0"  # 1 is good
+serde_json = "=1.0.157" # hmmm
+snafu = "=0.9.2" # anyhow and eyre can't compete with this
+ipnet = "=2.12.2" # checks the addresses in a VPN profile
+tempfile = "=3.27.0" # files that delete themselves, so a crash leaves no half written one
+zeroize = "=1.9.0" # wipes passwords and keys from memory
+wl-clipboard-rs = "=0.9.5" # copies to the Wayland clipboard
+gpg-store = { path = "gpg-store" } # our GPG encrypted files, for vpn, vlt and tfa & anything gpg related
+## these do the same thing, but not really
+nix = "=0.31.3" # Linux calls std doesn't have, locks, mounts, free space, etc
+rustix = "=1.1.6" # the Linux calls nix doesn't have, statx for gpgyx, pidfd for proc
+##
+tui = { path = "tui" } # our colors, keys, text boxes, borders, etc, every interface shares them
+file-tree = { path = "file-tree" } # our file listing, for command, gpgyx, bucket, le, etc
+
+toml = { version = "=1.2.1", default-features = false, features = ["parse", "serde"] } # good enough
+nucleo = "=0.5.0" # fuzzy search, fuzzy everywhere here
+ignore = "=0.4.34" # walks folders and respects .gitignore
+
+minijinja = { version = "=3.1.0", default-features = false, features = ["builtins", "debug", "std_collections"] } # flavors used to be Python with Jinja2, now it's Rust, but still need a templating engine
+tokio = "=1.54.1" # won't update for a while
+time = "=0.3.55" # good
+tar = { version = "=0.4.46", default-features = false } # good
 
 [profile.release]
 opt-level = 3
