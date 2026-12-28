@@ -4,6 +4,7 @@ pub use selection::{Marks, Movement, navigate};
 pub use session::Session;
 pub use terminal::Input;
 pub use text::{error_chain, escape_control};
+pub use text_box::TextBox;
 pub use theme::{Highlight, Panel, Region, Scene, Theme};
 
 mod error;
@@ -14,6 +15,7 @@ mod selection;
 mod session;
 mod terminal;
 mod text;
+mod text_box;
 mod theme;
 
 pub struct FrameArea<'a, 'frame> {

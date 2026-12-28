@@ -4,6 +4,7 @@ mod format;
 mod guard;
 mod mount;
 mod parse;
+pub mod permission;
 mod raw;
 
 use nix::sys::statvfs::{FsFlags, statvfs};

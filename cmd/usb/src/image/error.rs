@@ -53,16 +53,6 @@ pub enum Error {
     #[snafu(display("can't create {}", path.display()))]
     CreatePartial { path: PathBuf, source: io::Error },
 
-    #[snafu(display(
-        "incomplete backup retained at {}",
-        path.display()
-    ))]
-    Incomplete {
-        path: PathBuf,
-        #[snafu(source(from(Error, Box::new)))]
-        source: Box<Self>,
-    },
-
     #[snafu(display("can't flush backup {}", path.display()))]
     FlushBackup { path: PathBuf, source: io::Error },
 
@@ -73,11 +63,16 @@ pub enum Error {
     Publish { path: PathBuf, source: nix::Error },
 
     #[snafu(display(
-        "operation canceled, target may contain partial data"
+        "canceled, a drive being flashed needs flashing again"
     ))]
     Canceled,
 
-    #[snafu(display("verification canceled"))]
+    #[snafu(display("can't reread the drive to check it"))]
+    Forget { source: nix::Error },
+
+    #[snafu(display(
+        "the image is written, but the check was canceled"
+    ))]
     VerifyCanceled,
 
     #[snafu(display("can't read image bytes"))]

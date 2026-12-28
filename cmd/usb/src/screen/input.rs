@@ -4,11 +4,10 @@ use super::state::{
 };
 use crate::storage::{Format, Table};
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
-use std::path::PathBuf;
 
 struct Press<T> {
     popup: Box<T>,
-    key: KeyCode,
+    key: KeyEvent,
 }
 
 pub fn key(state: &mut State, key: KeyEvent) -> Effect {
@@ -23,7 +22,7 @@ pub fn key(state: &mut State, key: KeyEvent) -> Effect {
         return Effect::Quit;
     }
     if state.popup.is_some() {
-        return _popup(state, key.code);
+        return _popup(state, key);
     }
     match key.code {
         KeyCode::Char('q') => return Effect::Quit,
@@ -38,6 +37,7 @@ pub fn key(state: &mut State, key: KeyEvent) -> Effect {
         KeyCode::Char('m') => return state.shortcut(Action::Mount),
         KeyCode::Char('u') => return state.shortcut(Action::Unmount),
         KeyCode::Char('e') => return state.shortcut(Action::Eject),
+        KeyCode::Char('f') => return state.shortcut(Action::Flash),
         KeyCode::Char('t') if state.tab == Tab::Devices => {
             state.tree = !state.tree;
             state.cursor.select(Some(0));
@@ -58,7 +58,7 @@ impl State {
             popup: mut menu,
             key,
         } = press;
-        match key {
+        match key.code {
             KeyCode::Up => {
                 menu.cursor = menu.cursor.saturating_sub(1);
             }
@@ -71,7 +71,7 @@ impl State {
             _ => (),
         }
         let chosen = menu.actions.get(menu.cursor).copied();
-        if let (KeyCode::Enter, Some(action)) = (key, chosen) {
+        if let (KeyCode::Enter, Some(action)) = (key.code, chosen) {
             return self.action(Selected {
                 target: menu.target,
                 action,
@@ -86,12 +86,10 @@ impl State {
             popup: mut form,
             key,
         } = press;
-        if key != KeyCode::Enter || form.path.is_empty() {
-            _text(&mut form.path, key);
+        let Some(path) = form.picker.key(key) else {
             self.popup = Some(Popup::Path(form));
             return Effect::None;
-        }
-        let path = PathBuf::from(&form.path);
+        };
         let flash = form.action == Action::Flash;
         let request = Request {
             target: form.target,
@@ -114,7 +112,7 @@ impl State {
             popup: mut form,
             key,
         } = press;
-        if key != KeyCode::Enter {
+        if key.code != KeyCode::Enter {
             _format(&mut form, key);
             self.popup = Some(Popup::Format(form));
             return;
@@ -127,6 +125,7 @@ impl State {
             label,
             ..
         } = *form;
+        let label = label.value().to_owned();
         let operation = if prepare {
             Operation::Prepare { fs, table, label }
         } else {
@@ -140,8 +139,8 @@ impl State {
             popup: mut confirm,
             key,
         } = press;
-        if key != KeyCode::Enter {
-            _text(&mut confirm.typed, key);
+        if key.code != KeyCode::Enter {
+            confirm.typed.key(key);
             self.popup = Some(Popup::Confirm(confirm));
             return Effect::None;
         }
@@ -150,7 +149,7 @@ impl State {
             .target
             .device
             .file_name()
-            .is_some_and(|name| name == confirm.typed.as_str());
+            .is_some_and(|name| name == confirm.typed.value());
         if typed {
             return Effect::Run(Box::new(confirm.request));
         }
@@ -159,21 +158,22 @@ impl State {
         Effect::None
     }
 
-    fn _on_search(&mut self, key: KeyCode) {
-        if key == KeyCode::Enter {
+    fn _on_search(&mut self, key: KeyEvent) {
+        if key.code == KeyCode::Enter {
             return;
         }
-        _text(&mut self.search, key);
-        self.cursor.select(Some(0));
+        if self.search.key(key) {
+            self.cursor.select(Some(0));
+        }
         self.popup = Some(Popup::Search);
     }
 }
 
-fn _popup(state: &mut State, key: KeyCode) -> Effect {
+fn _popup(state: &mut State, key: KeyEvent) -> Effect {
     let Some(popup) = state.popup.take() else {
         return Effect::None;
     };
-    if key == KeyCode::Esc {
+    if key.code == KeyCode::Esc {
         return Effect::None;
     }
     match popup {
@@ -195,9 +195,9 @@ fn _popup(state: &mut State, key: KeyCode) -> Effect {
     }
 }
 
-fn _format(form: &mut FormatForm, key: KeyCode) {
+fn _format(form: &mut FormatForm, key: KeyEvent) {
     let fields = if form.prepare { 3 } else { 2 };
-    match key {
+    match key.code {
         KeyCode::Tab | KeyCode::Down => {
             form.field = form
                 .field
@@ -226,16 +226,8 @@ fn _format(form: &mut FormatForm, key: KeyCode) {
                 Table::Gpt
             };
         }
-        key if form.field == 1 => _text(&mut form.label, key),
-        _ => (),
-    }
-}
-
-fn _text(value: &mut String, key: KeyCode) {
-    match key {
-        KeyCode::Char(c) if !c.is_control() => value.push(c),
-        KeyCode::Backspace => {
-            value.pop();
+        _ if form.field == 1 => {
+            form.label.key(key);
         }
         _ => (),
     }

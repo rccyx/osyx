@@ -4,12 +4,15 @@ mod stream;
 use crate::storage::{Block, Bus, ImageDevice, ImageRequest};
 use error::{
     CapacitySnafu, CreatePartialSnafu, EmptyImageSnafu, ExistsSnafu,
-    FlushBackupSnafu, FlushDeviceSnafu, IncompleteSnafu,
+    FlushBackupSnafu, FlushDeviceSnafu, ForgetSnafu,
     InspectImageSnafu, NoFilenameSnafu, OpenImageSnafu, PublishSnafu,
     RewindSnafu, SameDriveSnafu, SpaceSnafu, TooLargeSnafu,
 };
 use nix::{
-    fcntl::{AT_FDCWD, RenameFlags, renameat2},
+    fcntl::{
+        AT_FDCWD, PosixFadviseAdvice, RenameFlags, posix_fadvise,
+        renameat2,
+    },
     sys::statvfs::statvfs,
 };
 use snafu::{OptionExt, ResultExt, ensure};
@@ -92,6 +95,15 @@ pub async fn flash(
     if !request.verify {
         return Ok(());
     }
+    // the kernel still has what was just written in memory, without this
+    // the check would read that instead of the drive
+    posix_fadvise(
+        &target,
+        0,
+        0,
+        PosixFadviseAdvice::POSIX_FADV_DONTNEED,
+    )
+    .context(ForgetSnafu)?;
     source.seek(SeekFrom::Start(0)).context(RewindSnafu)?;
     target.seek(SeekFrom::Start(0)).context(RewindSnafu)?;
     stream::verify(
@@ -125,7 +137,7 @@ pub async fn backup(
         .create_new(true)
         .open(&partial)
         .context(CreatePartialSnafu { path: &partial })?;
-    stream::copy(
+    let saved = stream::copy(
         &mut Stream {
             source: &mut file,
             target: &mut target,
@@ -134,11 +146,18 @@ pub async fn backup(
         },
         &mut control,
     )
-    .context(IncompleteSnafu { path: &partial })?;
-    target
-        .sync_all()
-        .context(FlushBackupSnafu { path: &partial })?;
+    .and_then(|()| {
+        target
+            .sync_all()
+            .context(FlushBackupSnafu { path: &partial })
+    });
     drop(target);
+    if saved.is_err() {
+        // half a backup is useless and would block the next try. the
+        // backup's own error is the one worth showing
+        let _removed = std::fs::remove_file(&partial);
+    }
+    saved?;
     renameat2(
         AT_FDCWD,
         &partial,

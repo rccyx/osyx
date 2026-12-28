@@ -3,12 +3,13 @@ use super::{
     bus::Endpoint,
     error::{
         AlreadyMountedSnafu, MountSnafu, NotMountableSnafu,
-        NotMountedSnafu, PowerOffSnafu, SharedEnclosureSnafu,
-        StillMountedSnafu, SystemDriveSnafu, UnmountSnafu,
+        NotMountedSnafu, ParentGoneSnafu, PowerOffSnafu,
+        SharedEnclosureSnafu, StillMountedSnafu, SystemDriveSnafu,
+        UnmountSnafu,
     },
     guard,
 };
-use snafu::{ResultExt, ensure};
+use snafu::{OptionExt, ResultExt, ensure};
 use zbus::Variant;
 
 pub struct MountRequest<'a> {
@@ -53,6 +54,36 @@ impl Bus {
         let block = storage.volume(&expected.device)?;
         expected.same(block)?;
         self._unmount(block).await
+    }
+
+    // reading or writing a whole drive needs all of it unmounted
+    pub async fn release(&self, target: &Block) -> Result<(), Error> {
+        let storage = self.snapshot().await?;
+        target.same(storage.target(&target.device)?)?;
+        let device = &target.device;
+        let drive = storage
+            .drives
+            .iter()
+            .find(|drive| {
+                drive.block.device == *device
+                    || drive
+                        .volumes
+                        .iter()
+                        .any(|volume| volume.device == *device)
+            })
+            .context(ParentGoneSnafu { device })?;
+        ensure!(!drive.block.system, SystemDriveSnafu { device });
+        for block in &drive.volumes {
+            guard::can_unmount(block)?;
+        }
+        for block in drive
+            .volumes
+            .iter()
+            .filter(|block| !block.mounts.is_empty())
+        {
+            self._unmount(block).await?;
+        }
+        Ok(())
     }
 
     pub async fn eject(

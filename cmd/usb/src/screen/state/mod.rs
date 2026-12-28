@@ -1,6 +1,8 @@
 mod action;
 mod operation;
+mod picker;
 
+use super::Error;
 use crate::{
     hardware::Device,
     image::Progress,
@@ -8,8 +10,10 @@ use crate::{
 };
 use ratatui::widgets::ListState;
 use std::path::PathBuf;
+use tui::TextBox;
 
 pub use action::Selected;
+pub use picker::{Entry, Kind, Picker, Purpose};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -79,7 +83,7 @@ pub struct Menu {
 pub struct PathForm {
     pub target: Block,
     pub action: Action,
-    pub path: String,
+    pub picker: Picker,
 }
 
 pub struct FormatForm {
@@ -87,13 +91,13 @@ pub struct FormatForm {
     pub prepare: bool,
     pub fs: Format,
     pub table: Table,
-    pub label: String,
+    pub label: TextBox,
     pub field: usize,
 }
 
 pub struct Confirmation {
     pub request: Request,
-    pub typed: String,
+    pub typed: TextBox,
 }
 
 pub struct State {
@@ -103,7 +107,7 @@ pub struct State {
     pub tree: bool,
     pub icons: bool,
     pub cursor: ListState,
-    pub search: String,
+    pub search: TextBox,
     pub popup: Option<Popup>,
     pub message: String,
     pub storage_ok: bool,
@@ -122,7 +126,7 @@ impl State {
             tree: false,
             icons,
             cursor: ListState::default(),
-            search: String::new(),
+            search: TextBox::default(),
             popup: None,
             message: READING.into(),
             storage_ok: false,
@@ -137,6 +141,14 @@ impl State {
             .into_iter()
             .filter(|row| self._row_matches(row))
             .collect()
+    }
+
+    pub fn drive_name(&self, target: &Block) -> String {
+        self.storage
+            .drives
+            .iter()
+            .find(|drive| drive.block.device == target.device)
+            .map_or_else(|| target.name(), |drive| drive.name.clone())
     }
 
     pub fn visible_devices(&self) -> Vec<&Device> {
@@ -180,6 +192,7 @@ impl State {
 
     pub fn update(&mut self, storage: Storage) {
         let old = self.selected();
+        let back = !self.storage_ok;
         self.storage = storage;
         self.storage_ok = true;
         if self.tab == Tab::Storage {
@@ -189,9 +202,13 @@ impl State {
                 .position(|row| Some(row) == old.as_ref());
             self.cursor.select(position.or(Some(0)));
         }
-        if self.message == READING {
+        if back {
             self.message = "USB devices ready".into();
         }
+    }
+
+    pub fn fail(&mut self, error: &Error) {
+        self.message = tui::error_chain(error);
     }
 
     pub fn begin(&mut self, label: Option<&str>) {
@@ -243,9 +260,7 @@ impl State {
     }
 
     fn _matches(&self, text: &str) -> bool {
-        self.search.is_empty()
-            || text
-                .to_lowercase()
-                .contains(&self.search.to_lowercase())
+        text.to_lowercase()
+            .contains(&self.search.value().to_lowercase())
     }
 }

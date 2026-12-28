@@ -1,8 +1,14 @@
-use super::super::state::{
-    Action, Confirmation, FormatForm, Menu, Operation, PathForm,
-    Popup, State,
+use super::{
+    super::state::{
+        Action, Confirmation, FormatForm, Menu, Operation, PathForm,
+        Popup, State,
+    },
+    picker,
 };
-use crate::{image::Progress, storage::bytes};
+use crate::{
+    image::Progress,
+    storage::{Format, bytes},
+};
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
@@ -114,20 +120,24 @@ fn _rate(progress: &Progress) -> String {
 fn _text(popup: &Popup, state: &State) -> Text {
     match popup {
         Popup::Actions(menu) => _menu(menu),
-        Popup::Path(form) => _path(form),
+        Popup::Path(form) => _path(form, state),
         Popup::Format(form) => _format(form),
         Popup::Confirm(confirm) => _confirm(confirm),
         Popup::Search => Text {
             title: "Search".into(),
             body: format!(
                 "/ {}\n\nEnter apply   Esc close",
-                state.search
+                state.search.shown()
             ),
         },
     }
 }
 
 fn _menu(menu: &Menu) -> Text {
+    let hint = menu
+        .actions
+        .get(menu.cursor)
+        .map_or("", |action| action.hint());
     let body = menu
         .actions
         .iter()
@@ -139,7 +149,12 @@ fn _menu(menu: &Menu) -> Text {
                 action.label()
             )
         })
-        .chain([String::new(), "Enter select   Esc back".into()])
+        .chain([
+            String::new(),
+            hint.into(),
+            String::new(),
+            "Enter select   Esc back".into(),
+        ])
         .collect::<Vec<_>>()
         .join("\n");
     Text {
@@ -148,19 +163,21 @@ fn _menu(menu: &Menu) -> Text {
     }
 }
 
-fn _path(form: &PathForm) -> Text {
-    let kind = if form.action == Action::Flash {
-        "Image"
+fn _path(form: &PathForm, state: &State) -> Text {
+    let keys = if form.action == Action::Flash {
+        "↑↓ choose   Tab complete   Enter select   Esc cancel"
     } else {
-        "Output"
+        "↑↓ folder   Tab open folder   Enter save   Esc cancel"
     };
     Text {
         title: form.action.label().into(),
         body: format!(
-            "Target: {} ({})\n\n{kind} path:\n› {}\n\nEnter continue   Esc cancel",
-            form.target.device.display(),
+            "{} · {} · {}\n\n› {}\n\n{}\n{keys}",
+            state.drive_name(&form.target),
             bytes(form.target.size),
-            form.path
+            form.target.device.display(),
+            form.picker.input.shown(),
+            picker::rows(&form.picker)
         ),
     }
 }
@@ -176,22 +193,27 @@ fn _format(form: &FormatForm) -> Text {
         String::new()
     };
     let title = if form.prepare {
-        "Prepare drive"
+        "Erase drive"
     } else {
-        "Format partition"
+        "Erase partition"
+    };
+    let label = if form.field == 1 {
+        form.label.shown()
+    } else {
+        form.label.value().into()
     };
     Text {
         title: title.into(),
         body: format!(
-            "Target: {} · {}\n\n{} Filesystem  {:?}\n\
-             {} Label       {}{table}\n\n\
+            "Target: {} · {}\n\n{} Filesystem  {:?} · {}\n\
+             {} Name        {label}{table}\n\n\
              ↑↓ field   ←→ change   Enter review   Esc cancel",
             form.target.device.display(),
             bytes(form.target.size),
             _marker(form.field == 0),
             form.fs,
-            _marker(form.field == 1),
-            form.label
+            _works_on(form.fs),
+            _marker(form.field == 1)
         ),
     }
 }
@@ -227,8 +249,17 @@ fn _confirm(confirm: &Confirmation) -> Text {
             request.target.name(),
             bytes(request.target.size),
             request.target.device.display(),
-            confirm.typed
+            confirm.typed.shown()
         ),
+    }
+}
+
+const fn _works_on(fs: Format) -> &'static str {
+    match fs {
+        Format::Exfat => "works on Linux, Windows and Mac",
+        Format::Fat32 => "works everywhere, files up to 4 GB",
+        Format::Ntfs => "made for Windows",
+        Format::Ext4 => "only for Linux",
     }
 }
 

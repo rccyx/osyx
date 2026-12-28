@@ -126,7 +126,9 @@ impl Work {
         match task._join() {
             Ok(Outcome::Browse(mount)) => return Some(mount),
             Ok(Outcome::Message(message)) => state.message = message,
-            Err(error) => state.message = tui::error_chain(&error),
+            Err(error) => {
+                state.message = _plain(&tui::error_chain(&error));
+            }
         }
         if let Some(snapshot) = self.snapshot.take() {
             snapshot.abort();
@@ -188,6 +190,18 @@ impl Drop for Task {
     }
 }
 
+// D-Bus puts its own name for the error before the readable part
+fn _plain(message: &str) -> String {
+    message
+        .split(' ')
+        .filter(|word| {
+            !(word.starts_with("org.freedesktop.")
+                && word.ends_with(':'))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn _execute(request: Request, feed: &Feed) -> Result<Outcome, Error> {
     // a full channel drops the sample, the next one replaces it anyway
     let mut report = |progress| {
@@ -210,6 +224,9 @@ async fn _operate(
 ) -> Result<Outcome, Error> {
     let Request { target, operation } = request;
     let target = &target;
+    if operation.needs_unmount() {
+        Bus::open().await?.release(target).await?;
+    }
     let message = match operation {
         Operation::Browse => {
             return Ok(Outcome::Browse(_browse(target).await?));
@@ -248,7 +265,7 @@ async fn _operate(
                 label: &label,
             };
             Bus::open().await?.format(format).await?;
-            "Partition formatted".into()
+            "The partition is empty and ready".into()
         }
         Operation::Prepare { fs, table, label } => {
             let format = FormatRequest {
@@ -258,7 +275,7 @@ async fn _operate(
             };
             let prepare = PrepareRequest { format, table };
             Bus::open().await?.prepare(prepare).await?;
-            "Drive prepared".into()
+            "The drive is empty and ready".into()
         }
     };
     Ok(Outcome::Message(message))
@@ -281,3 +298,7 @@ async fn _browse(target: &storage::Block) -> Result<Mount, Error> {
     target.same(block)?;
     Ok(Mount::open(block)?)
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/message.rs"]
+mod tests;

@@ -1,3 +1,5 @@
+mod footer;
+mod picker;
 mod popup;
 
 use super::state::{State, Tab};
@@ -14,11 +16,6 @@ use ratatui::{
 };
 use tui::{Highlight, Panel, Region, Scene, escape_control};
 
-const STORAGE_KEYS: &str = " ↑↓ navigate  Tab switch  Enter actions  \
-    b browse  m mount  u unmount  e eject  / search  q quit";
-const DEVICE_KEYS: &str =
-    " ↑↓ navigate  Tab switch  t list/tree  / search  q quit";
-
 pub fn draw(frame: &mut Frame<'_>, scene: Scene<&mut State>) {
     let Scene { state, theme } = scene;
     let area = frame.area();
@@ -31,11 +28,11 @@ pub fn draw(frame: &mut Frame<'_>, scene: Scene<&mut State>) {
         );
         return;
     }
-    let [header, tabs, body, footer] = Layout::vertical([
+    let [header, tabs, body, bottom] = Layout::vertical([
         Constraint::Length(2),
         Constraint::Length(1),
         Constraint::Min(6),
-        Constraint::Length(5),
+        Constraint::Length(footer::height(state, area.width)),
     ])
     .areas(area);
     _header(
@@ -62,10 +59,10 @@ pub fn draw(frame: &mut Frame<'_>, scene: Scene<&mut State>) {
             theme,
         },
     );
-    _footer(
+    footer::draw(
         frame,
         &Region {
-            area: footer,
+            area: bottom,
             state: &*state,
             theme,
         },
@@ -114,37 +111,10 @@ fn _tabs(frame: &mut Frame<'_>, region: &Region<&State>) {
             tab(" Devices ", state.tab == Tab::Devices),
             Span::raw(format!(
                 " / {}",
-                escape_control(&state.search)
+                escape_control(state.search.value())
             )),
         ])),
         area,
-    );
-}
-
-fn _footer(frame: &mut Frame<'_>, region: &Region<&State>) {
-    let &Region { area, state, theme } = region;
-    let [activity, keys] = Layout::vertical([
-        Constraint::Length(3),
-        Constraint::Length(2),
-    ])
-    .areas(area);
-    frame.render_widget(
-        Paragraph::new(escape_control(&state.message))
-            .wrap(Wrap { trim: false })
-            .block(theme.panel(Panel {
-                title: " Activity ",
-                focused: false,
-            })),
-        activity,
-    );
-    let help = if state.tab == Tab::Storage {
-        STORAGE_KEYS
-    } else {
-        DEVICE_KEYS
-    };
-    frame.render_widget(
-        Paragraph::new(help).wrap(Wrap { trim: false }),
-        keys,
     );
 }
 

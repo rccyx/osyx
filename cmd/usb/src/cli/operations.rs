@@ -6,6 +6,7 @@ use crate::{
     image::{self, Progress},
     storage::{
         self, Bus, FormatRequest, PrepareRequest, Table, bytes,
+        permission,
     },
 };
 use clap::Args;
@@ -75,6 +76,8 @@ pub async fn flash(flash: Flash) -> Result<(), Error> {
             bytes(drive.block.size)
         ),
     })?;
+    permission::ask()?;
+    Bus::open().await?.release(&drive.block).await?;
     let cancel = AtomicBool::new(false);
     let request = image::Flash {
         image: &flash.image,
@@ -95,6 +98,8 @@ pub async fn backup(backup: Backup) -> Result<(), Error> {
         .await?
         .drive(&backup.device)?
         .clone();
+    permission::ask()?;
+    Bus::open().await?.release(&drive.block).await?;
     let cancel = AtomicBool::new(false);
     let request = image::Backup {
         device: &drive.block,
@@ -121,6 +126,7 @@ pub async fn format(format: Format) -> Result<(), Error> {
             format.fs.native()
         ),
     })?;
+    bus.release(&volume).await?;
     bus.format(FormatRequest {
         target: &volume,
         format: format.fs,
@@ -142,6 +148,7 @@ pub async fn prepare(prepare: Prepare) -> Result<(), Error> {
             bytes(drive.block.size)
         ),
     })?;
+    bus.release(&drive.block).await?;
     bus.prepare(PrepareRequest {
         format: FormatRequest {
             target: &drive.block,

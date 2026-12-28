@@ -1,27 +1,20 @@
 use super::{
-    _cancel, _fd_path, _file, Choice, Control, Error, Fingerprint,
-    Kind, Pick, Progress, Request, entries,
+    _cancel, _fd_path, Choice, Control, Error, Fingerprint, Kind,
+    Pick, Request, entries,
     error::{
-        ChangedDuringSnafu, ChunkSnafu, CreateDirectorySnafu,
-        CreateTemporarySnafu, DestinationChangedSnafu,
-        DirectoryChangedSnafu, DirectoryReplaceSnafu,
-        FlushDirectorySnafu, FlushFileSnafu, InspectDestinationSnafu,
-        InspectDirectorySnafu, InspectEntrySnafu, LengthSnafu,
-        PublishSnafu, ReadFileSnafu, SourceChangedSnafu,
-        UnresolvedSnafu, WriteFileSnafu,
+        CreateDirectorySnafu, DirectoryChangedSnafu,
+        DirectoryReplaceSnafu, FlushDirectorySnafu,
+        InspectDirectorySnafu, InspectEntrySnafu, SourceChangedSnafu,
+        UnresolvedSnafu,
     },
     originals::{self, Copied},
+    single::{self, FileCopy},
     usb_directory,
 };
-use nix::{
-    fcntl::{OFlag, RenameFlags, openat, renameat2},
-    sys::stat::{Mode, mkdirat},
-};
-use snafu::{OptionExt, ResultExt, ensure};
+use nix::sys::stat::{Mode, mkdirat};
+use snafu::{ResultExt, ensure};
 use std::{
-    ffi::OsStr,
     fs::{self, File},
-    io::{Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -29,15 +22,6 @@ struct CopyDir<'a> {
     source: &'a File,
     target: &'a File,
     relative: PathBuf,
-}
-
-#[derive(Clone, Copy)]
-struct FileCopy<'a> {
-    source: &'a File,
-    target: &'a File,
-    name: &'a OsStr,
-    replace: Option<Fingerprint>,
-    expected_source: Option<Fingerprint>,
 }
 
 struct EntryCopy<'a, 'b> {
@@ -49,15 +33,6 @@ struct Tree<'a, 'b> {
     copied: &'a mut Vec<Copied>,
     control: &'a mut Control<'b>,
 }
-
-struct Transfer<'a> {
-    source: &'a mut File,
-    target: &'a mut File,
-    name: &'a OsStr,
-    total: u64,
-}
-
-const BUFFER: usize = 1024 * 1024;
 
 pub fn execute(
     request: &Request,
@@ -148,7 +123,7 @@ fn _copy_single(
     input: EntryCopy<'_, '_>,
 ) -> Result<Vec<Copied>, Error> {
     let EntryCopy { pick, control } = input;
-    let fingerprint = _copy_file(
+    let fingerprint = single::copy(
         FileCopy {
             source: &request.source,
             target: &request.target,
@@ -195,7 +170,7 @@ fn _copy_tree(
             target.sync_all().context(FlushDirectorySnafu)?;
             continue;
         }
-        let fingerprint = _copy_file(
+        let fingerprint = single::copy(
             FileCopy {
                 source: dir.source,
                 target: dir.target,
@@ -225,117 +200,6 @@ fn _copy_tree(
         directory: true,
     });
     Ok(())
-}
-
-fn _copy_file(
-    input: FileCopy<'_>,
-    control: &mut Control<'_>,
-) -> Result<Fingerprint, Error> {
-    let path = Path::new(input.name);
-    let mut source = _file(input.source, input.name)?;
-    let meta =
-        source.metadata().context(InspectEntrySnafu { path })?;
-    let fingerprint = Fingerprint::_read(&meta);
-    ensure!(
-        input
-            .expected_source
-            .is_none_or(|expected| expected == fingerprint),
-        SourceChangedSnafu { path }
-    );
-    // the source inode keeps temporary names apart, and copies run one at a time
-    let temp = format!(
-        ".usb-{}-{}.partial",
-        std::process::id(),
-        fingerprint.ino
-    );
-    let fd = openat(
-        input.target,
-        Path::new(&temp),
-        OFlag::O_WRONLY
-            | OFlag::O_CREAT
-            | OFlag::O_EXCL
-            | OFlag::O_CLOEXEC,
-        Mode::from_bits_truncate(0o600),
-    )
-    .context(CreateTemporarySnafu { path })?;
-    let mut target = File::from(fd);
-    let done = _transfer(
-        &mut Transfer {
-            source: &mut source,
-            target: &mut target,
-            name: input.name,
-            total: fingerprint.size,
-        },
-        control,
-    )?;
-    let after =
-        source.metadata().context(InspectEntrySnafu { path })?;
-    ensure!(
-        done == fingerprint.size
-            && Fingerprint::_read(&after) == fingerprint,
-        ChangedDuringSnafu { path }
-    );
-    target.sync_all().context(FlushFileSnafu { path })?;
-    drop(target);
-    renameat2(
-        input.target,
-        Path::new(&temp),
-        input.target,
-        path,
-        _publish_flags(&input)?,
-    )
-    .context(PublishSnafu { path })?;
-    Ok(fingerprint)
-}
-
-fn _transfer(
-    transfer: &mut Transfer<'_>,
-    control: &mut Control<'_>,
-) -> Result<u64, Error> {
-    let path = Path::new(transfer.name);
-    let mut done = 0_u64;
-    let mut buffer = vec![0; BUFFER];
-    loop {
-        _cancel(control)?;
-        let size = transfer
-            .source
-            .read(&mut buffer)
-            .context(ReadFileSnafu { path })?;
-        if size == 0 {
-            return Ok(done);
-        }
-        let chunk =
-            buffer.get(..size).context(ChunkSnafu { count: size })?;
-        transfer
-            .target
-            .write_all(chunk)
-            .context(WriteFileSnafu { path })?;
-        done = done.saturating_add(
-            u64::try_from(size).context(LengthSnafu)?,
-        );
-        (control.report)(Progress {
-            name: transfer.name.to_string_lossy().into_owned(),
-            done,
-            total: transfer.total,
-        });
-    }
-}
-
-fn _publish_flags(
-    input: &FileCopy<'_>,
-) -> Result<RenameFlags, Error> {
-    let Some(expected) = input.replace else {
-        return Ok(RenameFlags::RENAME_NOREPLACE);
-    };
-    let path = Path::new(input.name);
-    let current =
-        fs::symlink_metadata(_fd_path(input.target).join(input.name))
-            .context(InspectDestinationSnafu { path })?;
-    ensure!(
-        current.is_file() && Fingerprint::_read(&current) == expected,
-        DestinationChangedSnafu { path }
-    );
-    Ok(RenameFlags::empty())
 }
 
 fn _mkdir(parent: &File, name: &Path) -> Result<File, Error> {

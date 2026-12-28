@@ -6,11 +6,12 @@ use super::{
     files::{self, Rename, RenameTo},
 };
 use ratatui::{
-    crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
+    crossterm::event::{KeyCode, KeyEvent},
     widgets::ListState,
 };
 use snafu::IntoError;
 use std::ffi::OsStr;
+use tui::TextBox;
 
 pub use batch::{
     DeleteGroup, DeleteReview, Destination, Review, TransferRow,
@@ -25,7 +26,7 @@ pub enum Popup {
 
 pub struct NameForm {
     pub mode: NameMode,
-    pub value: String,
+    pub name: TextBox,
 }
 
 pub enum NameMode {
@@ -67,7 +68,7 @@ pub fn name(state: &mut State) -> Result<(), Error> {
     state.error = false;
     state.popup = Some(Popup::Name(NameForm {
         mode: NameMode::Folder,
-        value: String::new(),
+        name: TextBox::default(),
     }));
     Ok(())
 }
@@ -78,12 +79,12 @@ pub fn rename(state: &mut State) -> Result<(), Error> {
     let picks = state.picks()?;
     let [name] = <[_; 1]>::try_from(picks)
         .map_err(|_| OneEntrySnafu.build())?;
-    let value = name.to_string_lossy().into_owned();
+    let typed = TextBox::new(name.to_string_lossy().into_owned());
     let source = files::plan_rename(&pane.dir, name)?;
     state.error = false;
     state.popup = Some(Popup::Name(NameForm {
         mode: NameMode::Rename(source),
-        value,
+        name: typed,
     }));
     Ok(())
 }
@@ -137,11 +138,11 @@ fn _apply_name(
 ) -> Result<(), Error> {
     let pane = state.pane()?;
     pane.check()?;
-    let new_name = OsStr::new(&form.value);
+    let new_name = OsStr::new(form.name.value());
     match &form.mode {
         NameMode::Folder => {
             files::create_folder(&pane.dir, new_name)?;
-            state.message = format!("Created {}", form.value);
+            state.message = format!("Created {}", form.name.value());
         }
         NameMode::Rename(source) => {
             let to = RenameTo {
@@ -150,7 +151,8 @@ fn _apply_name(
             };
             files::rename(&pane.dir, to)?;
             state.clear_renamed_marks(&source.name)?;
-            state.message = format!("Renamed to {}", form.value);
+            state.message =
+                format!("Renamed to {}", form.name.value());
         }
     }
     state.error = false;
@@ -199,26 +201,9 @@ fn _edit(popup: &mut Popup, key: KeyEvent) -> Result<(), Error> {
             Ok(())
         }
         Popup::Name(form) => {
-            _type(&mut form.value, key);
+            form.name.key(key);
             Ok(())
         }
-    }
-}
-
-fn _type(value: &mut String, key: KeyEvent) {
-    let control = key.modifiers.contains(KeyModifiers::CONTROL);
-    let plain = !key
-        .modifiers
-        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
-    match key.code {
-        KeyCode::Char('u') if control => value.clear(),
-        KeyCode::Char(ch) if plain && !ch.is_control() => {
-            value.push(ch);
-        }
-        KeyCode::Backspace => {
-            value.pop();
-        }
-        _ => (),
     }
 }
 

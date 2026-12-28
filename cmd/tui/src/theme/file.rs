@@ -6,6 +6,7 @@ use serde::Deserialize;
 use snafu::{OptionExt, ResultExt};
 use std::{
     env, fs,
+    io::ErrorKind,
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
@@ -59,8 +60,13 @@ impl ThemeFile {
     }
 
     fn _read(path: &Path) -> Result<Theme, Error> {
-        let source = fs::read_to_string(path)
-            .context(ReadThemeSnafu { path })?;
+        // root has no theme of its own, so sudo gets the plain colors
+        let source = match fs::read_to_string(path) {
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Ok(Theme::default());
+            }
+            source => source.context(ReadThemeSnafu { path })?,
+        };
         let document: Document = toml::from_str(&source)
             .context(ParseThemeSnafu { path })?;
         Ok(document.theme)

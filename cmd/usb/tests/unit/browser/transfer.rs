@@ -3,10 +3,10 @@ use super::{
 };
 use std::{
     error::Error,
-    fs::{self, File},
-    os::unix::fs::symlink,
+    fs::{self, File, Permissions},
+    os::unix::fs::{PermissionsExt, symlink},
     path::Path,
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 type Outcome = Result<(), Box<dyn Error>>;
@@ -75,6 +75,51 @@ fn file_appearing_after_review_is_not_overwritten() -> Outcome {
         b"appeared after review"
     );
     assert_eq!(fs::read(a.path().join("a.txt"))?, b"source");
+    assert_eq!(fs::read_dir(b.path())?.count(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_canceled_copy_leaves_nothing_and_can_run_again() -> Outcome {
+    let a = tempfile::tempdir()?;
+    let b = tempfile::tempdir()?;
+    let script = a.path().join("run.sh");
+    fs::write(&script, "#!/bin/sh")?;
+    fs::set_permissions(&script, Permissions::from_mode(0o755))?;
+    let source = File::open(a.path())?;
+    let target = File::open(b.path())?;
+    let request = Request {
+        picks: review(Review {
+            source: &source,
+            target: &target,
+            names: vec!["run.sh".into()],
+        })?,
+        source,
+        target,
+        moving: false,
+    };
+    let cancel = AtomicBool::new(false);
+    let mut stop = |_| cancel.store(true, Ordering::Relaxed);
+    let canceled = execute(
+        &request,
+        Control {
+            cancel: &cancel,
+            report: &mut stop,
+        },
+    );
+    assert!(canceled.is_err());
+    assert_eq!(fs::read_dir(b.path())?.count(), 0);
+    cancel.store(false, Ordering::Relaxed);
+    let mut report = |_| {};
+    execute(
+        &request,
+        Control {
+            cancel: &cancel,
+            report: &mut report,
+        },
+    )?;
+    let copied = fs::metadata(b.path().join("run.sh"))?;
+    assert_ne!(copied.permissions().mode() & 0o100, 0);
     Ok(())
 }
 

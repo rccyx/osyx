@@ -147,7 +147,7 @@ fn _event(state: &mut State, event: Event) -> bool {
         }
         Event::Paste(text) => {
             if let Some(Popup::Name(form)) = &mut state.popup {
-                tui::append_paste(&mut form.value, &text);
+                form.name.paste(&text);
             }
             false
         }

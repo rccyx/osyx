@@ -162,6 +162,14 @@ pub enum Error {
         source: zbus::Error,
     },
 
+    #[snafu(display("can't run pkcheck to ask for your password"))]
+    Ask { source: io::Error },
+
+    #[snafu(display(
+        "nothing changed, writing to a drive needs your password"
+    ))]
+    Refused,
+
     #[snafu(display("can't open {} exclusively", device.display()))]
     OpenDevice {
         device: PathBuf,

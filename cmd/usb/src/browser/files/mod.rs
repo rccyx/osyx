@@ -3,6 +3,7 @@ mod delete;
 mod edit;
 mod error;
 mod originals;
+mod single;
 
 use error::{
     CanceledSnafu, InspectDestinationSnafu, InspectDirectorySnafu,

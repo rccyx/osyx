@@ -4,10 +4,10 @@ mod state;
 mod view;
 mod work;
 
-use crate::browser;
+use crate::{browser, storage::permission};
 use error::PollSnafu;
 use snafu::ResultExt;
-use state::{Effect, State};
+use state::{Effect, Operation, State};
 use std::time::{Duration, Instant};
 use work::Work;
 
@@ -49,10 +49,25 @@ pub async fn run(icons: bool) -> Result<(), Error> {
             .map_or(Effect::None, |key| input::key(&mut state, key));
         match effect {
             Effect::Quit => return Ok(()),
-            Effect::Run(request) => state.begin(work.start(*request)),
+            Effect::Run(request) => {
+                match _allow(&mut terminal, &request.operation) {
+                    Ok(()) => state.begin(work.start(*request)),
+                    Err(error) => state.fail(&error),
+                }
+            }
             Effect::Cancel => work.cancel(&mut state),
             Effect::None => (),
         }
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
+}
+
+fn _allow(
+    terminal: &mut tui::Session,
+    operation: &Operation,
+) -> Result<(), Error> {
+    if !operation.needs_password() {
+        return Ok(());
+    }
+    terminal.suspend(|| permission::ask().map_err(Error::from))
 }

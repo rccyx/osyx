@@ -67,7 +67,7 @@ pub enum Error {
     NotFile { path: PathBuf },
 
     #[snafu(display(
-        "transfer canceled, partial destination may remain"
+        "canceled, a folder may be there with only some of its files"
     ))]
     Canceled,
 

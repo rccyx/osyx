@@ -22,12 +22,19 @@ Run `usb` for two tabs.
 | m | Mount a volume |
 | u | Unmount a volume |
 | e | Safely eject the selected drive |
+| f | Flash an image to the selected drive |
 | t | Toggle list / topology in Devices |
 | / | Search |
 | Esc | Close a popup or clear search |
 | q | Quit |
 
-Enter on a drive offers flash, backup, prepare and eject. Enter on a volume offers browse, mount or unmount, read-only mount, and format where applicable. Selecting an operation is not the same as confirming a destructive write. Flash, format and prepare require typing the exact device basename before Enter confirms.
+Enter on a drive offers flash, back up, erase and eject. Enter on a volume offers browse, mount or unmount, read-only mount, flash, and erase where applicable. Flashing always takes the whole drive.
+
+Flash starts in your home folder and lists the folders and images in it. Pick one with the arrows, or type a path. Tab completes it, and `~` is your home folder. A backup asks for its folder and name the same way.
+
+Selecting an operation is not the same as confirming a destructive write. Flashing and backing up ask for your password or fingerprint in the terminal, so `usb` never needs `sudo`. If the drive is mounted, it gets unmounted first.
+
+Flashing and erasing require typing the exact device basename before Enter confirms.
 
 ## File browser
 

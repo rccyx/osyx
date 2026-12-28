@@ -140,7 +140,10 @@ fn _name(frame: &mut Frame<'_>, scene: Scene<NameView<'_>>) {
             Line::styled(state.path, theme.muted_style()),
             Line::raw(""),
             Line::styled(
-                format!("› {} ▏", escape_control(&state.form.value)),
+                format!(
+                    "› {}",
+                    escape_control(&state.form.name.shown())
+                ),
                 theme.heading(),
             ),
         ])
