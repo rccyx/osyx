@@ -1,0 +1,20 @@
+name: opt-ins, weekly
+
+on:
+  schedule:
+    - cron: "0 6 * * 0" # Sunday
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: opt-ins-weekly
+  cancel-in-progress: false
+
+jobs:
+  # nothing in the repo changes when a download link dies, so only this finds it
+  opt-ins:
+    name: opt-ins
+    uses: ./.github/workflows/on-workflow-call-opt-ins.yml

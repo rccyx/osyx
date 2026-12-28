@@ -239,7 +239,6 @@ jobs:
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro.sh
         .github/scripts/builders-manifest.py
-        .github/scripts/opt-ins-test.sh
         .github/scripts/block-test.sh
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
@@ -260,6 +259,12 @@ jobs:
     needs: provisioner-changes
     if: needs.provisioner-changes.outputs.changed == 'true'
     uses: ./.github/workflows/on-workflow-call-provisioner.yml
+
+  opt-ins:
+    name: provisioning
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
+    uses: ./.github/workflows/on-workflow-call-opt-ins.yml
 
   mergeable:
     if: always()
@@ -285,6 +290,7 @@ jobs:
       - provisioner-changes
       - builders
       - provisioner
+      - opt-ins
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -305,6 +311,7 @@ jobs:
             ${{ (needs.changes.outputs.changed == 'false' || (github.ref != 'refs/heads/main' && needs.installer-changes.outputs.changed == 'false')) && 'iso,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'provisioner-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.provisioner-changes.outputs.changed == 'false') && 'builders, provisioner,' || '' }}
+            ${{ needs.changes.outputs.changed == 'false' && 'opt-ins,' || '' }}
             secrets, forbidden, duplicates, shell, lua, python
 
   # green on main, then it waits for a click

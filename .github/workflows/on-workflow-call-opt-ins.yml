@@ -1,0 +1,118 @@
+name: opt-ins
+
+on:
+  workflow_call:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  # built-ins get tested every time, an opt-in only when its own block changed
+  pick:
+    name: opt-ins / changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      blocks: ${{ steps.pick.outputs.blocks }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: pick the blocks
+        id: pick
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          base=
+          # the weekly run and a manual one test everything
+          if [[ "$EVENT_NAME" == push || "$EVENT_NAME" == pull_request ]]; then
+            # comparing with the last push would forget what an earlier push broke
+            base="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch="$BRANCH" -f status=success -F per_page=1 \
+              --jq '.workflow_runs[0].head_sha // empty')"
+            if [[ -z "$base" && "$EVENT_NAME" == pull_request ]]; then
+              base="$(git merge-base "$PR_BASE_SHA" HEAD || true)"
+            fi
+            # a force-push can leave the last green commit unreachable
+            if [[ -n "$base" ]] && ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              base=
+            fi
+          fi
+
+          blocks="$(.github/scripts/opt-ins-changed.sh "$base")"
+          echo "testing: ${blocks:-nothing}"
+          echo "blocks=$blocks" >>"$GITHUB_OUTPUT"
+
+  test:
+    name: opt-ins / (${{ matrix.arch }}, install / reinstall / uninstall)
+    needs: pick
+    if: needs.pick.outputs.blocks != ''
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: provisioning packages/blocks home .github/scripts/opt-ins-test.sh
+
+      - name: install / reinstall / uninstall
+        env:
+          BLOCKS: ${{ needs.pick.outputs.blocks }}
+        run: |
+          read -ra blocks <<<"$BLOCKS"
+          .github/scripts/base-distro.sh . bash .github/scripts/opt-ins-test.sh "${blocks[@]}"
+
+  dkr:
+    name: opt-ins / dkr / (cargo fmt / clippy / cargo test)
+    needs: pick
+    if: contains(needs.pick.outputs.blocks, 'containers/dkr')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DKR: home/.config/osyx/provisioning/blocks/containers/dkr
+      MISE: /home/smoke/.local/bin/mise
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: provisioning packages/blocks home/.config/osyx/provisioning .github/scripts/rust-setup.sh
+
+      - name: install essentials and Rust
+        run: .github/scripts/base-distro.sh . bash .github/scripts/rust-setup.sh
+
+      - name: cargo fmt
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo fmt -- --check
+
+      - name: clippy
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo clippy --all-targets --locked -- -D warnings
+
+      - name: cargo test
+        run: .github/scripts/base-distro.sh "$DKR" "$MISE" exec -- cargo test --locked

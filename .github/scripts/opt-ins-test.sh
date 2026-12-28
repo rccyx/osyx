@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# every opt-in block goes on, stays on, and comes off clean
+# an opt-in block goes on, stays on, and comes off clean
+# usage: opt-ins-test.sh <group/name>...
 set -euo pipefail
 
 test -f /.dockerenv
@@ -40,6 +41,7 @@ works() {
         */yt-dlp) ~/.local/bin/yt-dlp --version ;;
         */docker) sudo docker info >/dev/null ;;
         */dkr) dkr --help ;;
+        */tor) tor --version && command -v torsocks ;;
         */localsend) command -v localsend_app ;;
         */obsidian) command -v obsidian ;;
         */go) mise exec -- go version ;;
@@ -61,10 +63,18 @@ check() {
         diff <(printf '%s\n' "$before") <(leftovers)
 }
 
-for script in "$opt_ins"/*/*/install; do
-    folder=$(dirname "$script")
-    echo "::group::$folder"
-    check "$folder" || failed+=("$folder")
+for block in "$@"; do
+    case $block in
+        # these four have no ARM build
+        apps/discord | apps/signal | apps/spotify | apps/telegram)
+            if [[ "$(dpkg --print-architecture)" != amd64 ]]; then
+                echo "$block has no ARM build, skipped"
+                continue
+            fi
+            ;;
+    esac
+    echo "::group::$block"
+    check "$opt_ins/$block" || failed+=("$block")
     echo "::endgroup::"
 done
 
