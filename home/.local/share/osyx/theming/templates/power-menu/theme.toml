@@ -1,0 +1,2 @@
+[theme]
+confirm = "#{{ power_menu_confirm }}"

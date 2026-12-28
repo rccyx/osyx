@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # the names of later jobs show these. the built-ins job names 13 blocks,
+      # the names of later jobs show these. the built-ins job names 14 blocks,
       # gcc and Hyprland have their own jobs
       - name: read the version, count the built-ins
         id: names
@@ -60,7 +60,7 @@ jobs:
           version="OSyx $(<brand/CODENAME) $(brand/version)"
           blocks=(provisioning/*/*/)
           echo "version=$version" >>"$GITHUB_OUTPUT"
-          echo "more=$(( ${#blocks[@]} - 13 - 2 ))" >>"$GITHUB_OUTPUT"
+          echo "more=$(( ${#blocks[@]} - 14 - 2 ))" >>"$GITHUB_OUTPUT"
 
       - name: detect changes
         id: detect

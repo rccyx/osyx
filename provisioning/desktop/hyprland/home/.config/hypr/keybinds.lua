@@ -16,7 +16,7 @@ hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(shot_region), capture_options)
 
 hl.bind("ALT + C", hl.dsp.exec_cmd("clipb-hud")) -- clipboard
 hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control center
-hl.bind("ALT + P", hl.dsp.exec_cmd("powyx")) -- power menu
+hl.bind("ALT + P", hl.dsp.exec_cmd("power-menu")) -- power menu
 hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
 hl.bind("ALT + W", hl.dsp.exec_cmd("asryx")) -- speech to text
 hl.bind("ALT + A", hl.dsp.exec_cmd("launcher")) -- apps launcher
