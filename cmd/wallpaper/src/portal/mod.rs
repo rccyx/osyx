@@ -28,6 +28,11 @@ struct Backend {
     _asked: Arc<Notify>,
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    clippy::needless_pass_by_value,
+    reason = "the wallpaper portal fixes the arguments"
+)]
 #[zbus::interface(name = "org.freedesktop.impl.portal.Wallpaper")]
 impl Backend {
     #[zbus(name = "SetWallpaperURI")]
