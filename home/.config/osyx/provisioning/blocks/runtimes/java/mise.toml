@@ -1,0 +1,2 @@
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS" # 25 is the long term one, since 2025-09
