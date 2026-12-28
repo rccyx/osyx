@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+if ! dpkg-query -W -f '${db:Status-Abbrev}' tor 2>/dev/null | grep -q '^ii'; then
+    echo "tor not installed"
+    exit 0
+fi
+
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge --autoremove -y tor tor-geoipdb torsocks
+echo "tor uninstalled"

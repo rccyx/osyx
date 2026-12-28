@@ -1,0 +1,18 @@
+#!/bin/sh
+# tor runs in the background, torsocks sends one command through it
+set -eu
+
+if dpkg-query -W -f '${db:Status-Abbrev}' tor 2>/dev/null | grep -q '^ii'; then
+    echo "tor already installed"
+    exit 0
+fi
+
+apt() {
+    # 2026-12-20
+    sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -o APT::Snapshot=20261220T000000Z \
+        -o Acquire::Check-Valid-Until=false -o APT::Get::List-Cleanup=false "$@"
+}
+
+apt update
+apt install tor tor-geoipdb torsocks
+echo "tor installed"
