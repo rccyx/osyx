@@ -16,7 +16,7 @@ const KEYS_TITLE: &str =
     " Select GPG secret key · Enter reviews selection ";
 
 const HELP: &str = "↑↓ / j k      Select account\n\
-    Enter         Unlock selected account through GPG\n\
+    Enter         Unlock selected account through GPG, then copy\n\
     y             Copy current code through native Wayland\n\
     l             Lock and drop app-owned secret buffers\n\
     a / e         Add account / replace secret\n\

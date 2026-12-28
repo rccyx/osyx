@@ -47,6 +47,23 @@ fn selecting_another_account_locks_the_current_secret() -> Outcome {
 }
 
 #[test]
+fn enter_unlocks_then_copies() -> Outcome {
+    let mut state = _state()?;
+    assert!(matches!(
+        events::handle(&mut state, _key(KeyCode::Enter)),
+        Some(Effect::Unlock(name)) if name.as_str() == "personal"
+    ));
+    state.unlock(Secret::decode("JBSWY3DPEHPK3PXP")?)?;
+    assert!(matches!(
+        events::handle(&mut state, _key(KeyCode::Enter)),
+        Some(Effect::Copy)
+    ));
+    events::handle(&mut state, _key(KeyCode::Char('l')));
+    assert!(state.code.is_none());
+    Ok(())
+}
+
+#[test]
 fn key_selection_requires_a_second_explicit_confirmation() -> Outcome
 {
     let mut state = _state()?;

@@ -9,7 +9,7 @@ use ratatui::{
 };
 use tui::{Highlight, Panel, Region, Scene, Theme};
 
-const KEYS: &str = "↑↓ select  Enter unlock  y copy  l lock  / search\n\
+const KEYS: &str = "↑↓ select  Enter unlock, then copy  l lock  / search\n\
     a add  e change secret  d remove  i initialize  ? help  q quit";
 
 const NO_RECIPIENT: &str =
@@ -148,7 +148,9 @@ fn _code(state: &State, theme: Theme) -> Paragraph<'_> {
                 .add_modifier(Modifier::BOLD),
         ));
         lines.push(Line::raw(""));
-        lines.push(Line::raw("y: copy current code · l: lock"));
+        lines.push(Line::raw(
+            "Enter or y copies the code · l locks it",
+        ));
     } else if state.selected().is_some() {
         lines.push(Line::raw("Locked · Enter unlocks this account"));
     } else {

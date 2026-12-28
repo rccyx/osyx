@@ -56,10 +56,10 @@ pub(super) fn paste(state: &mut State, text: &Zeroizing<String>) {
 
 fn _action(state: &mut State, key: KeyCode) -> Option<Effect> {
     match key {
-        KeyCode::Enter => {
+        KeyCode::Enter if state.code.is_none() => {
             state.selected().cloned().map(Effect::Unlock)
         }
-        KeyCode::Char('y') => Some(Effect::Copy),
+        KeyCode::Enter | KeyCode::Char('y') => Some(Effect::Copy),
         KeyCode::Char('i') => Some(Effect::Keys),
         KeyCode::Char('l') => {
             state.lock();

@@ -24,13 +24,13 @@ tfa list
 
 If yx-secrets is already initialized, you won't need to re-init.
 
-Account names are visible while locked. Enter unlocks the selected account. Codes use SHA-1, six digits and a 30-second period. Adding or changing a secret accepts Base32 with spaces or hyphens.
+Account names are visible while locked. Enter unlocks the selected account, and Enter again copies its code. Codes use SHA-1, six digits and a 30-second period. Adding or changing a secret accepts Base32 with spaces or hyphens.
 
 
 | Key | Action |
 |---|---|
 | ↑↓ / j k | Select account |
-| Enter | Unlock selected account |
+| Enter | Unlock selected account, then copy its code |
 | y | Copy code |
 | l | Lock |
 | a / e | Add account / replace secret |
