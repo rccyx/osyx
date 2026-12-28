@@ -10,7 +10,7 @@
 namespace {
 auto _parse(const QByteArray& toml)
 {
-  return launcher::config::parse_theme({.path = "theme.toml", .bytes = toml});
+  return launcher::config::parse_theme(toml);
 }
 
 void reads_all_six_colors()

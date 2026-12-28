@@ -1,15 +1,16 @@
-#ifndef LAUNCHER_CATALOG_HPP
-#define LAUNCHER_CATALOG_HPP
+#ifndef LAUNCHER_CATALOG_CATALOG_HPP
+#define LAUNCHER_CATALOG_CATALOG_HPP
 
+#include "catalog/grid.hpp" // IWYU pragma: export
 #include "config/config.hpp"
 
 #include <QPoint>
-#include <QPointF>
 #include <QRectF>
+#include <QString>
+#include <QVector>
+#include <QtTypes>
 
 namespace launcher {
-
-inline constexpr int PAGE_SIZE = 9;
 
 class Catalog final
 {

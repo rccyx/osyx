@@ -1,14 +1,14 @@
 #ifndef LAUNCHER_CONFIG_CONFIG_HPP
 #define LAUNCHER_CONFIG_CONFIG_HPP
 
-#include "config/document.hpp" // IWYU pragma: export
+#include "config/table.hpp"
 
+#include <QByteArray>
 #include <QColor>
 #include <QString>
 #include <QStringList>
 #include <QVector>
 #include <ryx/ryx.hpp>
-#include <utility>
 
 namespace launcher {
 
@@ -39,25 +39,25 @@ struct Theme
 namespace launcher::config {
 
 [[nodiscard]] ryx::Result<QVector<App>, QString>
-parse_catalog(const Document& document);
-[[nodiscard]] ryx::Result<Theme, QString> parse_theme(const Document& document);
+parse_apps(const QByteArray& document);
+[[nodiscard]] ryx::Result<Theme, QString> parse_theme(const QByteArray& document);
 
-[[nodiscard]] inline auto load_catalog(QString path)
+[[nodiscard]] inline auto load_apps(const QString& path)
 {
-  return ryx::run<"CatalogReadFailed">(
-             [path = std::move(path)] { return read(path); })
-      .msg<"cannot read the app list">()
-      .next<"CatalogInvalid">(parse_catalog)
-      .msg<"cannot use the app list">();
+  return ryx::run<"AppsUnreadable">([path] { return read(path); })
+      .msg<"can't read the app list">()
+      .next<"AppsInvalid">(parse_apps)
+      .msg<"can't use the app list">()
+      .ctx(path);
 }
 
-[[nodiscard]] inline auto load_theme(QString path)
+[[nodiscard]] inline auto load_theme(const QString& path)
 {
-  return ryx::run<"ThemeReadFailed">(
-             [path = std::move(path)] { return read(path); })
-      .msg<"cannot read the theme">()
+  return ryx::run<"ThemeUnreadable">([path] { return read(path); })
+      .msg<"can't read the theme">()
       .next<"ThemeInvalid">(parse_theme)
-      .msg<"cannot use the theme">();
+      .msg<"can't use the theme">()
+      .ctx(path);
 }
 
 }

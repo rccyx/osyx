@@ -1,13 +1,16 @@
-#ifndef LAUNCHER_WORKSPACE_HPP
-#define LAUNCHER_WORKSPACE_HPP
+#ifndef LAUNCHER_WORKSPACE_WORKSPACE_HPP
+#define LAUNCHER_WORKSPACE_WORKSPACE_HPP
 
-#include "catalog.hpp"
+#include "catalog/catalog.hpp"
+#include "config/config.hpp"
+#include "workspace/live_theme.hpp"
 
-#include <QFileSystemWatcher>
 #include <QObject>
-#include <QTimer>
+#include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QVector>
 
 namespace launcher {
 
@@ -35,16 +38,11 @@ class Workspace final : public QObject
 private:
   Catalog _catalog;
   QStringList _icon_directories;
-  QString _theme_path;
-  Theme _theme;
-  QString _theme_error;
+  LiveTheme _theme;
   QString _error;
   int _selected{-1};
   int _page_direction{0};
   bool _closing{false};
-  QFileSystemWatcher _theme_watcher;
-  QTimer _theme_debounce;
-  QTimer _theme_timer;
 
 public:
   explicit Workspace(WorkspaceConfig config, QObject* parent = nullptr);
@@ -68,7 +66,6 @@ public:
   Q_INVOKABLE void select(int index);
   Q_INVOKABLE void activate(int index = -1);
   Q_INVOKABLE void cancel();
-  void reload_theme();
 
 Q_SIGNALS:
   void viewChanged();
@@ -78,7 +75,6 @@ Q_SIGNALS:
   void closeRequested();
 
 private:
-  void _watch_theme();
   void _set_page(int requested, int direction);
   void _reset_selection();
   void _set_error(QString error);

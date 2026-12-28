@@ -1,6 +1,6 @@
 #include "harness/check.hpp"
 #include "window/overlay.hpp"
-#include "workspace.hpp"
+#include "workspace/workspace.hpp"
 
 #include <QGuiApplication>
 #include <QSignalSpy>

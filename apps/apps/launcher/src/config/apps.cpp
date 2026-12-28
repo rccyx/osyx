@@ -1,13 +1,11 @@
 #include "config/config.hpp"
-#include "config/document.hpp"
 #include "config/table.hpp"
-#include "icons.hpp"
+#include "config/web.hpp"
+#include "icons/lookup.hpp"
 
-#include <QFileInfo>
-#include <QRegularExpression>
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
-#include <QUrl>
 #include <QVector>
 #include <QtCore/qcontainerfwd.h>
 #include <QtTypes>
@@ -20,11 +18,6 @@
 
 namespace launcher::config {
 namespace {
-
-bool _valid_string(const QString& value)
-{
-  return !value.trimmed().isEmpty() && !value.contains(QChar::Null);
-}
 
 struct Fields
 {
@@ -67,7 +60,7 @@ _arguments(const toml::node_view<const toml::node>& node)
     }
     args.push_back(QString::fromStdString(*value));
   }
-  if (!_valid_string(args.front())) {
+  if (!filled(args.front())) {
     return ryx::err(QStringLiteral("executable must not be empty"));
   }
   return ryx::ok(std::move(args));
@@ -87,56 +80,12 @@ ryx::Result<QStringList, QString> _aliases(const toml::table& table)
   QStringList names;
   for (const auto& alias : *aliases) {
     const auto value = alias.value<std::string>();
-    if (!value || !_valid_string(QString::fromStdString(*value))) {
+    if (!value || !filled(QString::fromStdString(*value))) {
       return ryx::err(error);
     }
     names.push_back(QString::fromStdString(*value));
   }
   return ryx::ok(std::move(names));
-}
-
-ryx::Result<QStringList, QString> _web_arguments(const toml::table& table)
-{
-  const auto browser = text(table["browser"]);
-  const auto profile = text(table["profile"]);
-  const auto url = text(table["url"]);
-  static const QStringList hosts{"google-chrome",
-                                 "google-chrome-stable",
-                                 "google-chrome-beta",
-                                 "google-chrome-unstable",
-                                 "chromium",
-                                 "chromium-browser",
-                                 "brave-browser",
-                                 "brave-browser-stable",
-                                 "brave"};
-  if (!_valid_string(browser) || browser.endsWith(QChar('/')) ||
-      (browser.contains(QChar('/')) && !browser.startsWith(QChar('/'))) ||
-      !hosts.contains(QFileInfo(browser).fileName()))
-  {
-    return ryx::err(QStringLiteral("unsupported web browser executable"));
-  }
-  static const QRegularExpression controls(QStringLiteral(R"([\x00-\x1f\x7f])"));
-  if (!_valid_string(profile) || profile != profile.trimmed() || profile == "." ||
-      profile == ".." || profile.contains(QChar('/')) ||
-      profile.contains(QChar('\\')) || controls.match(profile).hasMatch())
-  {
-    return ryx::err(QStringLiteral("profile must be a browser directory name"));
-  }
-  static const QRegularExpression http(
-      QStringLiteral(R"(\Ahttps?://[^/?#\s]+(?:[/?#]\S*)?\z)"),
-      QRegularExpression::CaseInsensitiveOption |
-          QRegularExpression::UseUnicodePropertiesOption);
-  if (!_valid_string(url) || controls.match(url).hasMatch() ||
-      !http.match(url).hasMatch())
-  {
-    return ryx::err(QStringLiteral("url must be an HTTP(S) URL"));
-  }
-  const QUrl address(url, QUrl::StrictMode);
-  if (!address.isValid() || address.host().isEmpty()) {
-    return ryx::err(QStringLiteral("url must contain a valid host and port"));
-  }
-  return ryx::ok(
-      QStringList{browser, "--profile-directory=" + profile, "--app=" + url});
 }
 
 ryx::Result<void, QString> _app_fields(const toml::table& table,
@@ -175,7 +124,7 @@ ryx::Result<App, QString> _application(const toml::table& table)
           .icon = text(table["icon"]),
           .command = {},
           .aliases = {}};
-  if (!_valid_string(app.name) || !valid_icon(app.icon)) {
+  if (!filled(app.name) || !valid_icon(app.icon)) {
     return ryx::err(QStringLiteral("invalid name or icon basename"));
   }
   const auto type =
@@ -184,8 +133,7 @@ ryx::Result<App, QString> _application(const toml::table& table)
       .and_then([&] { return _aliases(table); })
       .and_then([&](QStringList&& aliases) {
         app.aliases = std::move(aliases);
-        return type == "web" ? _web_arguments(table)
-                             : _arguments(table["command"]);
+        return type == "web" ? web_command(table) : _arguments(table["command"]);
       })
       .transform([&](QStringList&& command) {
         app.command = std::move(command);
@@ -193,19 +141,18 @@ ryx::Result<App, QString> _application(const toml::table& table)
       });
 }
 
-ryx::Result<QVector<App>, QString> _entries(const toml::table& doc,
-                                            const QString& path)
+ryx::Result<QVector<App>, QString> _entries(const toml::table& doc)
 {
   const auto* apps = doc["apps"].as_array();
   if (doc.size() != 1 || apps == nullptr) {
-    return ryx::err(path + ": expected only [[apps]] entries (or apps = [])");
+    return ryx::err(
+        QStringLiteral("expected only [[apps]] entries (or apps = [])"));
   }
   QVector<App> entries;
   entries.reserve(static_cast<qsizetype>(apps->size()));
   for (const auto& node : *apps) {
     const auto* table = node.as_table();
-    const auto where =
-        path + ": apps[" + QString::number(entries.size() + 1) + "]";
+    const auto where = "apps[" + QString::number(entries.size() + 1) + "]";
     if (table == nullptr) {
       return ryx::err(where + ": expected an application table");
     }
@@ -220,10 +167,9 @@ ryx::Result<QVector<App>, QString> _entries(const toml::table& doc,
 
 }
 
-ryx::Result<QVector<App>, QString> parse_catalog(const Document& document)
+ryx::Result<QVector<App>, QString> parse_apps(const QByteArray& document)
 {
-  return parse_table(document).and_then(
-      [&](const toml::table& doc) { return _entries(doc, document.path); });
+  return parse_table(document).and_then(_entries);
 }
 
 }

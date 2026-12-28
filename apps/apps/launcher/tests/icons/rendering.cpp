@@ -1,6 +1,6 @@
 #include "harness/check.hpp"
 #include "harness/file.hpp"
-#include "icons.hpp"
+#include "icons/icons.hpp"
 
 #include <QColor>
 #include <QGuiApplication>

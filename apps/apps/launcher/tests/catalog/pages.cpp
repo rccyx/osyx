@@ -1,4 +1,4 @@
-#include "catalog.hpp"
+#include "catalog/catalog.hpp"
 #include "config/config.hpp"
 #include "harness/check.hpp"
 

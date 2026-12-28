@@ -1,16 +1,11 @@
-#ifndef LAUNCHER_ICONS_HPP
-#define LAUNCHER_ICONS_HPP
+#ifndef LAUNCHER_ICONS_ICONS_HPP
+#define LAUNCHER_ICONS_ICONS_HPP
 
 #include <QQuickImageProvider>
 #include <QString>
 #include <QStringList>
-#include <QUrl>
 
 namespace launcher {
-
-[[nodiscard]] bool valid_icon(const QString& name);
-[[nodiscard]] QUrl resolve_icon(const QStringList& directories,
-                                const QString& basename);
 
 class Icons final : public QQuickImageProvider
 {

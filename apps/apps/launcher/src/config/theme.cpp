@@ -1,7 +1,7 @@
 #include "config/config.hpp"
-#include "config/document.hpp"
 #include "config/table.hpp"
 
+#include <QByteArray>
 #include <QRegularExpression>
 #include <QString>
 #include <array>
@@ -11,11 +11,11 @@
 namespace launcher::config {
 namespace {
 
-ryx::Result<Theme, QString> _theme(const toml::table& doc, const QString& path)
+ryx::Result<Theme, QString> _theme(const toml::table& doc)
 {
   const auto* table = doc["theme"].as_table();
   if (doc.size() != 1 || table == nullptr || table->size() != 6) {
-    return ryx::err(path + ": expected six [theme] colors");
+    return ryx::err(QStringLiteral("expected six [theme] colors"));
   }
   Theme theme;
   const std::array fields{
@@ -30,8 +30,7 @@ ryx::Result<Theme, QString> _theme(const toml::table& doc, const QString& path)
   for (const auto& [key, member] : fields) {
     const auto value = text((*table)[key]);
     if (!hex.match(value).hasMatch()) {
-      return ryx::err(path + ": theme." + QString::fromLatin1(key) +
-                      " must be #RRGGBB");
+      return ryx::err("theme." + QString::fromLatin1(key) + " must be #RRGGBB");
     }
     theme.*member = QColor(value);
   }
@@ -40,10 +39,9 @@ ryx::Result<Theme, QString> _theme(const toml::table& doc, const QString& path)
 
 }
 
-ryx::Result<Theme, QString> parse_theme(const Document& document)
+ryx::Result<Theme, QString> parse_theme(const QByteArray& document)
 {
-  return parse_table(document).and_then(
-      [&](const toml::table& doc) { return _theme(doc, document.path); });
+  return parse_table(document).and_then(_theme);
 }
 
 }

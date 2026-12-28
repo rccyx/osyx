@@ -1,5 +1,5 @@
-#ifndef LAUNCHER_APP_HPP
-#define LAUNCHER_APP_HPP
+#ifndef LAUNCHER_APP_APP_HPP
+#define LAUNCHER_APP_APP_HPP
 
 namespace launcher {
 

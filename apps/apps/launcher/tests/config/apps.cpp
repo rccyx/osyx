@@ -1,7 +1,6 @@
 #include "config/config.hpp"
-#include "config/document.hpp"
 #include "harness/check.hpp"
-#include "icons.hpp"
+#include "icons/lookup.hpp"
 
 #include <QByteArray>
 #include <QDir>
@@ -11,19 +10,18 @@
 #include <initializer_list>
 #include <ryx/failure.hpp>
 #include <ryx/ryx.hpp>
+#include <tuple>
 #include <variant>
 
 namespace {
 auto _parse(const QByteArray& toml)
 {
-  return launcher::config::parse_catalog({.path = "config.toml", .bytes = toml});
+  return launcher::config::parse_apps(toml);
 }
 
 void _check_rejected(const QByteArray& toml)
 {
-  const auto parsed = _parse(toml);
-  check(!parsed.has_value());
-  check(parsed.error().startsWith("config.toml:"));
+  check(!_parse(toml).has_value());
 }
 
 void native_command_keeps_its_literal_arguments()
@@ -178,19 +176,20 @@ void missing_file_names_its_path()
 {
   const QTemporaryDir directory;
   const auto path = directory.filePath("absent.toml");
-  const ryx::Result catalog = launcher::config::load_catalog(path);
+  const ryx::Result catalog = launcher::config::load_apps(path);
   check(!catalog.has_value());
   const auto* failure =
-      std::get_if<ryx::Failure<"CatalogReadFailed", launcher::config::ReadError,
-                               "cannot read the app list">>(&catalog.error());
-  check(failure != nullptr && failure->cause.message.contains(path));
+      std::get_if<ryx::Failure<"AppsUnreadable", QString,
+                               "can't read the app list", std::tuple<QString>>>(
+          &catalog.error());
+  check(failure != nullptr && std::get<0>(failure->ctx) == path);
 }
 
 void shipped_catalog_is_valid_and_every_app_has_an_icon()
 {
   const QDir source(QStringLiteral(LAUNCHER_SOURCE_DIR));
   const ryx::Result apps =
-      launcher::config::load_catalog(source.filePath("config/config.toml"));
+      launcher::config::load_apps(source.filePath("config/config.toml"));
   check(apps.has_value() && !apps->empty());
   const QString icons = source.filePath("../../../packages/icons");
   for (const auto& app : *apps) {

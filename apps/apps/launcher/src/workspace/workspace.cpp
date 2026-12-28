@@ -1,19 +1,18 @@
-#include "workspace.hpp"
+#include "workspace/workspace.hpp"
 
-#include "catalog.hpp"
+#include "catalog/catalog.hpp"
 #include "config/config.hpp"
-#include "icons.hpp"
-#include "process.hpp"
+#include "diagnostic.hpp"
+#include "icons/lookup.hpp"
+#include "workspace/launch.hpp"
+#include "workspace/live_theme.hpp"
 
-#include <QDebug>
-#include <QDir>
-#include <QFileInfo>
-#include <QFileSystemWatcher>
 #include <QObject>
-#include <QVariant>
-#include <QtCore/qcontainerfwd.h>
+#include <QPoint>
+#include <QString>
+#include <QVariantList>
+#include <QVariantMap>
 #include <QtCore/qtmetamacros.h>
-#include <QtLogging>
 #include <algorithm>
 #include <ryx/ryx.hpp>
 #include <utility>
@@ -24,21 +23,9 @@ Workspace::Workspace(WorkspaceConfig config, QObject* parent)
     : QObject(parent)
     , _catalog(std::move(config.apps))
     , _icon_directories(std::move(config.icons))
-    , _theme_path(std::move(config.theme_path))
-    , _theme(config.theme)
+    , _theme(std::move(config.theme_path), config.theme)
 {
-  _theme_debounce.setSingleShot(true);
-  _theme_debounce.setInterval(40);
-  connect(&_theme_debounce, &QTimer::timeout, this, &Workspace::reload_theme);
-  const auto changed = [this](const QString&) {
-    _theme_debounce.start();
-  };
-  connect(&_theme_watcher, &QFileSystemWatcher::fileChanged, this, changed);
-  connect(&_theme_watcher, &QFileSystemWatcher::directoryChanged, this, changed);
-  _watch_theme();
-  _theme_timer.setInterval(1500);
-  connect(&_theme_timer, &QTimer::timeout, this, &Workspace::reload_theme);
-  _theme_timer.start();
+  connect(&_theme, &LiveTheme::changed, this, &Workspace::themeChanged);
 }
 
 QVariantList Workspace::tiles() const
@@ -99,14 +86,7 @@ const QString& Workspace::error() const
 
 QVariantMap Workspace::theme() const
 {
-  return {
-      {"background", _theme.background},
-      {"surface",    _theme.surface   },
-      {"foreground", _theme.foreground},
-      {"muted",      _theme.muted     },
-      {"accent",     _theme.accent    },
-      {"border",     _theme.border    }
-  };
+  return _theme.colors();
 }
 
 void Workspace::_reset_selection()
@@ -201,12 +181,13 @@ void Workspace::activate(int index)
   if (app == nullptr) {
     return;
   }
-  const auto launched = launch(*app);
-  if (!launched) {
-    _set_error(launched.error().message);
-    return;
-  }
-  cancel();
+  ryx::run<"LaunchFailed">([app] { return launch(app->command); })
+      .msg<"can't open">()
+      .ctx(app->name)
+      .match([this] { cancel(); },
+             ryx::on<"LaunchFailed">([this](const auto& failure) {
+               _set_error(diagnostic::describe(failure));
+             }));
 }
 
 void Workspace::cancel()
@@ -215,47 +196,6 @@ void Workspace::cancel()
     _closing = true;
     Q_EMIT closeRequested();
   }
-}
-
-void Workspace::_watch_theme()
-{
-  const auto directory = QFileInfo(_theme_path).absolutePath();
-  if (QFileInfo(directory).isDir() &&
-      !_theme_watcher.directories().contains(directory))
-  {
-    static_cast<void>(_theme_watcher.addPath(directory));
-  }
-  if (QFileInfo(_theme_path).isFile() &&
-      !_theme_watcher.files().contains(_theme_path))
-  {
-    static_cast<void>(_theme_watcher.addPath(_theme_path));
-  }
-}
-
-void Workspace::reload_theme()
-{
-  _watch_theme();
-  if (!QFileInfo::exists(_theme_path)) {
-    return;
-  }
-  const auto warn = [this](const QString& message) {
-    if (_theme_error != message) {
-      _theme_error = message;
-      qWarning().noquote() << _theme_error;
-    }
-  };
-  config::load_theme(_theme_path)
-      .match(
-          [this](const Theme& theme) {
-            _theme_error.clear();
-            if (theme != _theme) {
-              _theme = theme;
-              Q_EMIT themeChanged();
-            }
-          },
-          ryx::on<"ThemeReadFailed">(
-              [&](const auto& error) { warn(error.cause.message); }),
-          ryx::on<"ThemeInvalid">([&](const auto& error) { warn(error.cause); }));
 }
 
 }

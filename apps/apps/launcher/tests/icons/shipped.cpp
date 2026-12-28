@@ -1,5 +1,5 @@
 #include "harness/check.hpp"
-#include "icons.hpp"
+#include "icons/icons.hpp"
 
 #include <QDebug>
 #include <QDir>

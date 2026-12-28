@@ -1,6 +1,7 @@
+#include "icons/lookup.hpp"
+
 #include "harness/check.hpp"
 #include "harness/file.hpp"
-#include "icons.hpp"
 
 #include <QDir>
 #include <QFile>

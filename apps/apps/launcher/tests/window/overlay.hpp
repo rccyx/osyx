@@ -4,8 +4,8 @@
 #include "config/config.hpp"
 #include "harness/check.hpp"
 #include "harness/file.hpp"
-#include "icons.hpp"
-#include "workspace.hpp"
+#include "icons/icons.hpp"
+#include "workspace/workspace.hpp"
 
 #include <QByteArray>
 #include <QColor>
@@ -81,6 +81,8 @@ public:
     check(_window != nullptr);
     _window->show();
     check(QTest::qWaitForWindowExposed(_window));
+    check(
+        QTest::qWaitFor([this] { return _window->property("opened").toBool(); }));
     settle("overlayEntrance");
   }
   ~Overlay()

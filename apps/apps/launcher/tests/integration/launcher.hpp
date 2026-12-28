@@ -43,6 +43,10 @@ public:
   {
     return _directory.filePath("runtime/launcher.lock");
   }
+  [[nodiscard]] QString error_log() const
+  {
+    return _directory.filePath("runtime/osyx/launcher.log");
+  }
   void start(QProcess& process, const QStringList& arguments = {}) const
   {
     auto environment = QProcessEnvironment::systemEnvironment();
