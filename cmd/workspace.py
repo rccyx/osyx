@@ -56,7 +56,8 @@ def _load() -> Workspace:
         stdout=subprocess.PIPE,
         text=True,
     ).stdout
-    metadata = _object(json.loads(output), "cargo metadata")
+    decoded: object = json.loads(output)
+    metadata = _object(decoded, "cargo metadata")
     packages = _list(metadata.get("packages"), "packages")
     parsed = [_object(package, "package") for package in packages]
     names = {_string(package.get("name"), "name") for package in parsed}
@@ -77,10 +78,7 @@ def _member(package: dict[str, object], names: set[str]) -> Member:
             linked.add(_string(dependency.get("name"), "dependency name"))
 
     targets = _list(package.get("targets"), "targets")
-    kinds = [
-        _list(_object(target, "target").get("kind"), "kind")
-        for target in targets
-    ]
+    kinds = [_list(_object(target, "target").get("kind"), "kind") for target in targets]
 
     return Member(
         name=_string(package.get("name"), "name"),
@@ -92,8 +90,8 @@ def _member(package: dict[str, object], names: set[str]) -> Member:
 
 def _matrix(workspace: Workspace) -> dict[str, list[dict[str, object]]]:
     entries: list[dict[str, object]] = [
-        {"package": member.name, "bin": member.bin}
-        for member in sorted(workspace.members.values(), key=lambda m: m.name)
+        {"package": name, "bin": workspace.members[name].bin}
+        for name in sorted(workspace.members)
     ]
     return {"include": entries}
 
