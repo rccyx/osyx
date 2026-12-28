@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       blocks: ${{ steps.pick.outputs.blocks }}
+      label: ${{ steps.pick.outputs.label }}
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
@@ -52,8 +53,18 @@ jobs:
           echo "testing: ${blocks:-nothing}"
           echo "blocks=$blocks" >>"$GITHUB_OUTPUT"
 
+          # the job's name says what it tests. a long list doesn't fit, so the
+          # open source ones people know go first
+          known='localsend|gimp|go|firefox|docker'
+          names="$(for block in $blocks; do basename "$block"; done)"
+          mapfile -t names < <(grep -xE "$known" <<<"$names" || true; grep -vxE "$known" <<<"$names")
+          printf -v label '%s, ' "${names[@]:0:5}"
+          label=${label%, }
+          if (( ${#names[@]} > 5 )); then label+=" and $(( ${#names[@]} - 5 )) more"; fi
+          echo "label=$label" >>"$GITHUB_OUTPUT"
+
   test:
-    name: opt-ins / (${{ matrix.arch }}, install / reinstall / uninstall)
+    name: opt-ins (${{ needs.pick.outputs.label }}) (${{ matrix.arch }}, install / reinstall / uninstall)
     needs: pick
     if: needs.pick.outputs.blocks != ''
     runs-on: ${{ matrix.runner }}

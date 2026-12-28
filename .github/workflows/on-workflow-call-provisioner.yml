@@ -2,13 +2,21 @@ name: provisioner
 
 on:
   workflow_call:
+    inputs:
+      more:
+        description: how many blocks the name below leaves out
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   built-in:
-    name: built-in / every block but gcc and Hyprland (${{ matrix.arch }}, install / reinstall / uninstall)
+    name: >-
+      built-ins (launcher, clock, plate, lookas, asryx, thyx, cmd, aliases)
+      + shipped (neovim, kitty, zsh, nautilus, chromium and ${{ inputs.more }} more)
+      (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 240
     strategy:

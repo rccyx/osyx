@@ -22,6 +22,12 @@ on:
       changed:
         description: true when a relevant file changed since CI last passed on this branch
         value: ${{ jobs.detect.outputs.changed }}
+      version:
+        description: the full name, like OSyx Melville 2026.12.26
+        value: ${{ jobs.detect.outputs.version }}
+      more:
+        description: how many built-in blocks the job's name leaves out
+        value: ${{ jobs.detect.outputs.more }}
 
 permissions:
   actions: read
@@ -35,6 +41,8 @@ jobs:
 
     outputs:
       changed: ${{ steps.detect.outputs.changed }}
+      version: ${{ steps.names.outputs.version }}
+      more: ${{ steps.names.outputs.more }}
 
     steps:
       - name: checkout
@@ -42,6 +50,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # the names of later jobs show these. the built-ins job names 13 blocks,
+      # gcc and Hyprland have their own jobs
+      - name: read the version, count the built-ins
+        id: names
+        run: |
+          set -euo pipefail
+          version="OSyx $(<brand/CODENAME) $(brand/version)"
+          blocks=(provisioning/*/*/)
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "more=$(( ${#blocks[@]} - 13 - 2 ))" >>"$GITHUB_OUTPUT"
 
       - name: detect changes
         id: detect
