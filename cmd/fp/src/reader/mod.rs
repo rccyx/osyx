@@ -15,6 +15,7 @@ pub use prompt::Prompt;
 
 mod bus;
 mod error;
+mod owners;
 mod prompt;
 mod scan;
 

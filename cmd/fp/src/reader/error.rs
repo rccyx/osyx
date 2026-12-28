@@ -59,10 +59,9 @@ pub enum Error {
     },
 
     #[snafu(display(
-        "{finger} matches a print already saved on the reader, \
-         under another finger or another account"
+        "the finger you scanned for {finger} is already saved. {saved}"
     ))]
-    Duplicate { finger: Finger },
+    Duplicate { finger: Finger, saved: String },
 
     #[snafu(display(
         "the reader has no space for another fingerprint"
@@ -99,8 +98,7 @@ pub enum Error {
     #[snafu(display("can't read an fprintd scan event"))]
     Event { source: zbus::Error },
 
-    // the primary failure stays the source, the cleanup failure rides
-    // along so a stuck claim on the reader is still explainable
+    // so a stuck claim on the reader is still explainable
     #[snafu(display(
         "cleanup also failed ({})",
         ::tui::error_chain(cleanup.as_ref())

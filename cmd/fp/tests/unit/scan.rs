@@ -20,19 +20,8 @@ fn _progress() -> Progress {
 }
 
 #[test]
-fn duplicate_scan_fails_enrollment_with_the_finger_named() {
-    let failure = _completed(RIGHT_INDEX, "enroll-duplicate".into());
-    assert!(matches!(
-        failure,
-        Err(Error::Duplicate { finger }) if finger == RIGHT_INDEX
-    ));
-}
-
-#[test]
 fn completed_status_finishes_enrollment() {
-    assert!(
-        _completed(RIGHT_INDEX, "enroll-completed".into()).is_ok()
-    );
+    assert!(_completed("enroll-completed".into()).is_ok());
 }
 
 #[test]

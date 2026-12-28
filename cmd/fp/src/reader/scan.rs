@@ -7,6 +7,7 @@ use super::{
         EnrollStopSnafu, Error, EventSnafu, FullSnafu, ScanSnafu,
         SubscribeSnafu, VerifyStartSnafu, VerifyStopSnafu,
     },
+    owners,
 };
 use crate::finger::Finger;
 use futures_util::{Stream, StreamExt, stream};
@@ -55,6 +56,7 @@ struct Signals<S> {
 }
 
 const STAGE_PASSED: &str = "enroll-stage-passed";
+const DUPLICATE: &str = "enroll-duplicate";
 
 pub(super) async fn enroll(
     session: &mut Session<'_, '_>,
@@ -88,7 +90,11 @@ pub(super) async fn enroll(
         let End::Done(status) = end else {
             return Ok(Outcome::Cancelled);
         };
-        _completed(finger, status)?;
+        if status == DUPLICATE {
+            let saved = owners::saved(session).await;
+            return DuplicateSnafu { finger, saved }.fail();
+        }
+        _completed(status)?;
     }
     Ok(Outcome::Enrolled(pending.len()))
 }
@@ -244,10 +250,9 @@ const fn _progress(
     }
 }
 
-fn _completed(finger: Finger, status: String) -> Result<(), Error> {
+fn _completed(status: String) -> Result<(), Error> {
     match status.as_str() {
         "enroll-completed" => Ok(()),
-        "enroll-duplicate" => DuplicateSnafu { finger }.fail(),
         _ => Err(_failure(status)),
     }
 }
