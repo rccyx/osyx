@@ -1,10 +1,7 @@
 import os
-import shutil
 from pathlib import Path
 
 BINARY = Path.home() / ".local/bin/launcher"
-ICONS = Path.home() / ".local/share/osyx/icons"
-
 
 
 def _remove_log() -> None:
@@ -13,10 +10,8 @@ def _remove_log() -> None:
 
 
 def main() -> None:
-    installed = BINARY.exists() or BINARY.is_symlink() or ICONS.exists()
+    installed = BINARY.exists() or BINARY.is_symlink()
     BINARY.unlink(missing_ok=True)
-    if ICONS.exists():
-        shutil.rmtree(ICONS)
     _remove_log()
     print("launcher uninstalled" if installed else "launcher not installed")
 

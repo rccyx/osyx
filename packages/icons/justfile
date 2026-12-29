@@ -1,7 +1,17 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+alias p := preview
+alias i := install
+alias u := uninstall
+
 # every icon in alphabetical order, in the browser
 preview:
     @mkdir -p build
     @{ echo 'const ids = ['; basename -s .svg -- *.svg | LC_ALL=C sort | sed 's/.*/  "&",/'; echo '];'; } >build/icons.js
     @xdg-open preview.html
+
+install:
+    @python3 package/install.py
+
+uninstall:
+    @python3 package/uninstall.py

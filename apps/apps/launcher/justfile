@@ -45,12 +45,14 @@ install:
     @python3 -m orch packages
     @python3 -m orch build
     @python3 package/install.py
+    @python3 ../../../packages/icons/package/install.py
 
 install-dev: install
     @python3 -m orch dev
 
 uninstall:
     @python3 package/uninstall.py
+    @python3 ../../../packages/icons/package/uninstall.py
 
 clean:
     rm -rf build
