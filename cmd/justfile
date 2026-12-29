@@ -33,6 +33,12 @@ tu package="":
 b package="":
     cargo build {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-features --release --locked
 
+# run one without installing it, like `just r audio` or `just r record --mic`.
+# inside a crate's folder `just r` is enough
+[no-cd, positional-arguments]
+r package=file_name(invocation_directory()) *args:
+    @shift || true; cargo run --package {{ quote(package) }} --locked -- "$@"
+
 # tests-integration
 # starts the pinned OSS MinIO server inside Docker and runs the same integration tests as GitHub Actions.
 # Integration tests create and delete their own buckets and do everything in an isolated container.
