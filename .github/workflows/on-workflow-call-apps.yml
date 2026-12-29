@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [clock, launcher, plate, power-menu]
+        app: [clock, launcher, plate, power-menu, voice-recorder]
     defaults:
       run:
         shell: bash
@@ -64,7 +64,7 @@ jobs:
           paths: apps brand/svg packages/icons internals/line_limits.py provisioning/debian-date
           clang-21: true
 
-      # the image is a bare machine, so it only gets what `just install` can't
+      # the image is a bare machine,  so it only gets what `just install` can't
       # install for itself. Everything else comes from the packages.deb files.
       - name: prepare machine
         run: |
