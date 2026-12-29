@@ -14,6 +14,7 @@ time_fg = "c26a4f"
 success = "cc8c79"
 error = "e95c50"
 
+
 [tmux]
 pane_border = "351812"
 pane_active_border = "cc8c79"
@@ -35,6 +36,8 @@ bg = "120a08"
 text = "e2c5bc"
 border = "cc8c79"
 progress = "c26a4f"
+quiet_bg = "6a271e"
+urgent = "e95c50"
 
 [gtk]
 accent = "cc8c79"
@@ -111,3 +114,23 @@ accent = "ffbba7"
 muted = "dac7bf"
 body = "cc8c79"
 shade = "6a271e"
+
+[launcher]
+background = "100908"
+surface = "6a271e"
+foreground = "fff0e9"
+muted = "dac7bf"
+accent = "ffbba7"
+border = "cc8c79"
+
+[voice_recorder]
+background = "100908"
+surface = "6a271e"
+foreground = "fff0e9"
+muted = "dac7bf"
+accent = "ffbba7"
+border = "cc8c79"
+
+[yazi]
+foreground = "e2c5bc"
+accent = "cc8c79"
