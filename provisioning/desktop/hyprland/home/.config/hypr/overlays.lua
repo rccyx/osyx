@@ -1,4 +1,5 @@
--- fullscreen overlays, QML does their animations. only one is open at a time, and
+-- fullscreen overlays, QML does their animations. 
+-- only one is open at a time, and
 -- it stays fullscreen until it closes
 local titles = { "launcher", "power-menu", "ctrlyx", "clipb" }
 local FULLSCREEN = 2
@@ -16,6 +17,7 @@ for _, title in ipairs(titles) do
 end
 
 local current
+local opened
 
 local function address(window)
     return "address:" .. window.address
@@ -34,6 +36,7 @@ hl.on("window.open_early", function(window)
         return
     end
     current = window.address
+    opened = nil
     for _, other in ipairs(hl.get_windows()) do
         if overlays[other.initial_title] and other.address ~= current then
             hl.dispatch(hl.dsp.window.close({ window = address(other) }))
@@ -41,9 +44,28 @@ hl.on("window.open_early", function(window)
     end
 end)
 
+-- an app can open while the launcher still fades out, and Hyprland won't focus it then
+hl.on("window.open", function(window)
+    if current and not overlays[window.initial_title] then
+        opened = window.address
+    end
+end)
+
 hl.on("window.close", function(window)
-    if window.address == current then
-        current = nil
+    if window.address == opened then
+        opened = nil
+    end
+    if window.address ~= current then
+        return
+    end
+    current = nil
+    local target = opened
+    opened = nil
+    if target then
+        -- after Hyprland picks its own window to focus
+        hl.timer(function()
+            hl.dispatch(hl.dsp.focus({ window = "address:" .. target }))
+        end, { timeout = 1, type = "oneshot" })
     end
 end)
 
