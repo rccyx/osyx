@@ -1,8 +1,0 @@
-[theme]
-name = "{{ flavor }}"
-texture = "{{ texture }}"
-foreground = "#{{ plate_foreground }}"
-accent = "#{{ plate_accent }}"
-muted = "#{{ plate_muted }}"
-body = "#{{ plate_body }}"
-shade = "#{{ plate_shade }}"

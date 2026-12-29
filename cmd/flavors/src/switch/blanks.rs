@@ -14,7 +14,7 @@ pub fn read(places: &Places, flavor: &Flavor) -> Blanks {
         );
     }
     let texture = flavor.file(TEXTURE).unwrap_or_else(|| {
-        places.shipped.flavors.join("cinnabar").join(TEXTURE)
+        places.shipped.join("cinnabar").join(TEXTURE)
     });
     blanks
         .insert("texture".to_owned(), texture.display().to_string());

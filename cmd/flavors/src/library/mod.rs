@@ -33,10 +33,8 @@ impl<'a> Library<'a> {
     }
 
     pub fn flavors(&self) -> Result<BTreeMap<String, Flavor>, Error> {
-        let mut shipped =
-            flavor::layers(&self._places.shipped.flavors)?;
-        let mut personal =
-            flavor::layers(&self._places.personal.flavors)?;
+        let mut shipped = flavor::layers(&self._places.shipped)?;
+        let mut personal = flavor::layers(&self._places.personal)?;
         let names: BTreeSet<String> =
             shipped.keys().chain(personal.keys()).cloned().collect();
         let flavors: BTreeMap<_, _> = names
@@ -82,9 +80,9 @@ impl<'a> Library<'a> {
 
     pub fn add(&self, text: &str) -> Result<Flavor, Error> {
         let Source { address, name } = Source::parse(text)?;
-        let target = self._places.personal.flavors.join(&name);
+        let target = self._places.personal.join(&name);
         let taken = target.exists()
-            || self._places.shipped.flavors.join(&name).exists();
+            || self._places.shipped.join(&name).exists();
         ensure!(!taken, TakenSnafu { name });
         download::fetch(&address, &target)?;
         self.find(&name)
@@ -94,12 +92,10 @@ impl<'a> Library<'a> {
         &self,
         name: &str,
     ) -> Result<Option<Flavor>, Error> {
-        let personal = places::folders(
-            &self._places.personal.flavors,
-        )
-        .context(ReadSnafu {
-            path: &self._places.personal.flavors,
-        })?;
+        let personal = places::folders(&self._places.personal)
+            .context(ReadSnafu {
+                path: &self._places.personal,
+            })?;
         let folder =
             personal.get(name).context(UnownedSnafu { name })?;
         let active = self.active()?.as_deref() == Some(name);

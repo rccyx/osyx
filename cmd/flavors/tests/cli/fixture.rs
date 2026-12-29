@@ -82,16 +82,11 @@ impl Fixture {
         self.path().join("bin").join(name)
     }
 
-    pub fn shipped_template(&self, path: &str) -> PathBuf {
-        self.path()
-            .join(".local/share/osyx/theming/templates")
-            .join(path)
-    }
-
-    pub fn personal_template(&self, path: &str) -> PathBuf {
-        self.path()
-            .join(".config/osyx/theming/templates")
-            .join(path)
+    pub fn templates(&self, text: &str) -> Outcome {
+        write(
+            &self.path().join(".config/osyx/theming/templates.j2"),
+            text,
+        )
     }
 
     pub fn publish(&self, source: &Repo<'_>) -> Checked<PathBuf> {
@@ -222,12 +217,4 @@ pub fn names(folder: &Path) -> Checked<Vec<String>> {
         .collect::<Checked<Vec<_>>>()?;
     names.sort_unstable();
     Ok(names)
-}
-
-pub fn btop(folder: &Path, text: &str) -> Outcome {
-    write(&folder.join("colors"), text)?;
-    write(
-        &folder.join("template.toml"),
-        "[files]\ncolors = \"~/.config/btop/colors\"\n",
-    )
 }

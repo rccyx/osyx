@@ -1,5 +1,0 @@
-:root {
-  --accent-bg-color: #{{ gtk_accent }};
-  --accent-fg-color: #{{ gtk_accent_fg }};
-  --accent-color: #{{ gtk_accent }};
-}

@@ -14,7 +14,6 @@ use std::{
     path::Path,
 };
 use tempfile::NamedTempFile;
-use template::Filled;
 
 pub fn lock(places: &Places) -> Result<File, Error> {
     let folder = &places.state;
@@ -28,14 +27,14 @@ pub fn lock(places: &Places) -> Result<File, Error> {
 }
 
 pub fn apply(places: &Places, flavor: &Flavor) -> Result<(), Error> {
-    let templates = template::find(places)?;
+    let sections = template::read(&places.templates)?;
     let blanks = blanks::read(places, flavor);
-    for template in &templates {
-        let saved = template
-            .fill(&blanks)
-            .and_then(|files| _save(places, &files));
+    for section in &sections {
+        let saved = section.fill(&blanks).and_then(|file| {
+            _write(&places.home.join(file.path), &file.text)
+        });
         if let Err(error) = saved {
-            template::skip(&template.name, &error);
+            template::skip(section, &error);
         }
     }
     _write(&places.active, &format!("{}\n", flavor.name))?;
@@ -44,14 +43,7 @@ pub fn apply(places: &Places, flavor: &Flavor) -> Result<(), Error> {
         reload::wallpaper(&file);
     }
     reload::login(flavor);
-    reload::apps(&templates, flavor);
     reload::hooks(places, flavor)
-}
-
-fn _save(places: &Places, files: &[Filled]) -> Result<(), Error> {
-    files.iter().try_for_each(|file| {
-        _write(&places.home.join(&file.path), &file.text)
-    })
 }
 
 fn _write(path: &Path, text: &str) -> Result<(), Error> {

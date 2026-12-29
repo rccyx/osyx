@@ -1,6 +1,6 @@
 use crate::fixture::{
-    Fixture, Outcome, btop, failure, flavor, script, success,
-    warning, write,
+    Fixture, Outcome, failure, flavor, script, success, warning,
+    write,
 };
 
 #[test]
@@ -10,9 +10,9 @@ fn colors_fill_the_blanks() -> Outcome {
         &fixture.shipped().join("amber/desktop.toml"),
         "[btop]\ntext = \"#0a10ff\"\n",
     )?;
-    btop(
-        &fixture.shipped_template("btop"),
-        "{{ flavor }} #{{ btop_text }} {{ btop_text_rgb }} \
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n\
+         {{ flavor }} #{{ btop_text }} {{ btop_text_rgb }} \
          {{ btop_text_ansi }}\n",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
@@ -24,19 +24,35 @@ fn colors_fill_the_blanks() -> Outcome {
 }
 
 #[test]
+fn every_section_goes_to_its_own_file() -> Outcome {
+    let fixture = Fixture::new()?;
+    flavor(&fixture.shipped().join("amber"))?;
+    fixture.templates(
+        "{# all my apps #}\n\n\
+         {# write ~/.config/btop/colors #}\nfirst\n\nsecond\n\n\
+         {# write ~/.mako #}\n{{ mako_bg }}\n",
+    )?;
+    success(&fixture.flavors(&["switch", "amber"])?)?;
+    assert_eq!(
+        fixture.read(".config/btop/colors")?,
+        "first\n\nsecond\n"
+    );
+    assert_eq!(fixture.read(".mako")?, "080b05\n");
+    Ok(())
+}
+
+#[test]
 fn missing_color_names_it_and_leaves_only_that_app() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    btop(&fixture.personal_template("btop"), "{{ btop_text }}")?;
-    let mako = fixture.shipped_template("mako");
-    write(&mako.join("colors"), "{{ mako_bg }}")?;
-    write(
-        &mako.join("template.toml"),
-        "[files]\ncolors = \"~/.mako\"\n",
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n{{ btop_text }}\n\
+         {# write ~/.mako #}\n{{ mako_bg }}\n",
     )?;
+    write(&fixture.path().join(".config/btop/colors"), "before")?;
     warning(fixture.flavors(&["switch", "amber"])?, "btop_text")?;
-    assert!(!fixture.path().join(".config/btop/colors").exists());
-    assert_eq!(fixture.read(".mako")?, "080b05");
+    assert_eq!(fixture.read(".config/btop/colors")?, "before");
+    assert_eq!(fixture.read(".mako")?, "080b05\n");
     Ok(())
 }
 
@@ -44,23 +60,12 @@ fn missing_color_names_it_and_leaves_only_that_app() -> Outcome {
 fn backup_color_is_used_when_the_first_is_missing() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    btop(
-        &fixture.personal_template("btop"),
-        "{{ btop_text | default(mako_bg) }}",
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n\
+         {{ btop_text | default(mako_bg) }}\n",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
-    assert_eq!(fixture.read(".config/btop/colors")?, "080b05");
-    Ok(())
-}
-
-#[test]
-fn personal_template_replaces_ours() -> Outcome {
-    let fixture = Fixture::new()?;
-    flavor(&fixture.shipped().join("amber"))?;
-    btop(&fixture.shipped_template("btop"), "ours")?;
-    btop(&fixture.personal_template("btop"), "theirs")?;
-    success(&fixture.flavors(&["switch", "amber"])?)?;
-    assert_eq!(fixture.read(".config/btop/colors")?, "theirs");
+    assert_eq!(fixture.read(".config/btop/colors")?, "080b05\n");
     Ok(())
 }
 
@@ -75,12 +80,15 @@ fn personal_flavor_changes_one_color_and_keeps_the_rest() -> Outcome {
         &fixture.personal().join("amber/desktop.toml"),
         "[btop]\ntext = \"333333\"\n",
     )?;
-    btop(
-        &fixture.shipped_template("btop"),
-        "{{ btop_text }} {{ btop_border }}",
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n\
+         {{ btop_text }} {{ btop_border }}\n",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
-    assert_eq!(fixture.read(".config/btop/colors")?, "333333 222222");
+    assert_eq!(
+        fixture.read(".config/btop/colors")?,
+        "333333 222222\n"
+    );
     Ok(())
 }
 
@@ -92,24 +100,28 @@ fn personal_wallpaper_is_enough_to_change_ours() -> Outcome {
     flavor(&ours)?;
     write(&ours.join("background.jpg"), "ours")?;
     write(&mine, "mine")?;
-    btop(&fixture.shipped_template("btop"), "{{ wallpaper }}")?;
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n{{ wallpaper }}\n",
+    )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
     assert_eq!(
         fixture.read(".config/btop/colors")?,
-        mine.display().to_string()
+        format!("{}\n", mine.display())
     );
     Ok(())
 }
 
 #[test]
-fn two_templates_for_one_file_stop_before_writing() -> Outcome {
+fn two_sections_for_one_file_stop_before_writing() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    btop(&fixture.shipped_template("btop"), "ours")?;
-    btop(&fixture.personal_template("mine"), "theirs")?;
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\nfirst\n\
+         {# write ~/.config/btop/colors #}\nsecond\n",
+    )?;
     failure(
         fixture.flavors(&["switch", "amber"])?,
-        "the btop and mine templates both write .config/btop/colors",
+        "templates.j2 writes ~/.config/btop/colors twice",
     )?;
     assert!(!fixture.path().join(".config/btop/colors").exists());
     assert!(fixture.switches().is_empty());
@@ -130,16 +142,20 @@ fn dash_in_a_name_is_explained() -> Outcome {
 }
 
 #[test]
-fn app_reloads_after_its_file_is_written() -> Outcome {
+fn hooks_run_after_every_file_is_written() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    btop(&fixture.shipped_template("btop"), "{{ flavor }}")?;
+    fixture.templates(
+        "{# write ~/.config/btop/colors #}\n{{ flavor }}\n\
+         {# write ~/.zsh-colors #}\n{{ mako_bg }}\n",
+    )?;
     script(
-        &fixture.shipped_template("btop/reload"),
-        "cp \"$HOME/.config/btop/colors\" \"$HOME/seen\"",
+        &fixture.hook("btop"),
+        "cat \"$HOME/.config/btop/colors\" \"$HOME/.zsh-colors\" \
+         > \"$HOME/seen\"",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
-    assert_eq!(fixture.read("seen")?, "amber");
+    assert_eq!(fixture.read("seen")?, "amber\n080b05\n");
     Ok(())
 }
 
@@ -147,44 +163,27 @@ fn app_reloads_after_its_file_is_written() -> Outcome {
 fn text_around_the_blanks_stays_the_same() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    let text = "a = \"#[fg=#1] #{?x,#[bold],} %b <b> & 'q'\"\n\n";
-    btop(&fixture.shipped_template("btop"), text)?;
+    let text = "a = \"#[fg=#1] #{?x,#[bold],} %b <b> & 'q'\"\n";
+    fixture.templates(&format!(
+        "{{# write ~/.config/btop/colors #}}\n{text}"
+    ))?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
     assert_eq!(fixture.read(".config/btop/colors")?, text);
     Ok(())
 }
 
 #[test]
-fn folder_goes_over_whole() -> Outcome {
+fn section_outside_home_leaves_the_others_alone() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    let gtk = fixture.shipped_template("gtk");
-    write(&gtk.join("icons/places/folder.svg"), "#{{ mako_bg }}")?;
-    write(
-        &gtk.join("template.toml"),
-        "[files]\nicons = \"~/.icons/OSyx\"\n",
-    )?;
-    success(&fixture.flavors(&["switch", "amber"])?)?;
-    assert_eq!(
-        fixture.read(".icons/OSyx/places/folder.svg")?,
-        "#080b05"
-    );
-    Ok(())
-}
-
-#[test]
-fn broken_template_leaves_the_others_alone() -> Outcome {
-    let fixture = Fixture::new()?;
-    flavor(&fixture.shipped().join("amber"))?;
-    btop(&fixture.shipped_template("btop"), "{{ flavor }}")?;
-    write(
-        &fixture.personal_template("zellij/template.toml"),
-        "[files]\ntheme = \".config/zellij/theme\"\n",
+    fixture.templates(
+        "{# write .config/zellij/theme #}\ntheme\n\
+         {# write ~/.config/btop/colors #}\n{{ flavor }}\n",
     )?;
     warning(
         fixture.flavors(&["switch", "amber"])?,
-        "needs a path that starts with ~/",
+        ".config/zellij/theme needs to start with ~/",
     )?;
-    assert_eq!(fixture.read(".config/btop/colors")?, "amber");
+    assert_eq!(fixture.read(".config/btop/colors")?, "amber\n");
     Ok(())
 }

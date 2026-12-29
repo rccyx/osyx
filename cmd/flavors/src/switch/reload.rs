@@ -1,7 +1,4 @@
-use super::{
-    error::{Error, ReadSnafu},
-    template::Template,
-};
+use super::error::{Error, ReadSnafu};
 use crate::{
     library::Flavor,
     notice,
@@ -39,26 +36,13 @@ pub fn login(flavor: &Flavor) {
     }
 }
 
-pub fn apps(templates: &[Template], flavor: &Flavor) {
-    for template in templates {
-        let script = template.folder.join("reload");
-        if _is_executable(&script) {
-            _script(&script, flavor);
-        }
-    }
-}
-
 pub fn hooks(places: &Places, flavor: &Flavor) -> Result<(), Error> {
     let path = &places.hooks;
     let hooks = places::paths(path).context(ReadSnafu { path })?;
     for hook in hooks.iter().filter(|hook| _is_executable(hook)) {
-        _script(hook, flavor);
+        _run(_limited(hook).arg(&flavor.name).arg(&flavor.folder));
     }
     Ok(())
-}
-
-fn _script(script: &Path, flavor: &Flavor) {
-    _run(_limited(script).arg(&flavor.name).arg(&flavor.folder));
 }
 
 fn _limited(program: &Path) -> Command {

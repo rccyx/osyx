@@ -4,42 +4,28 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub struct Theming {
-    pub flavors: PathBuf,
-    pub templates: PathBuf,
-}
-
 pub struct Places {
     pub home: PathBuf,
-    pub shipped: Theming,
-    pub personal: Theming,
+    pub shipped: PathBuf,
+    pub personal: PathBuf,
+    pub templates: PathBuf,
     pub hooks: PathBuf,
     pub state: PathBuf,
     pub active: PathBuf,
 }
 
-impl Theming {
-    fn _new(root: &Path) -> Self {
-        Self {
-            flavors: root.join("flavors"),
-            templates: root.join("templates"),
-        }
-    }
-}
-
 impl Places {
     pub fn new(home: PathBuf) -> Self {
-        let personal = env::var_os("XDG_CONFIG_HOME")
+        let theming = env::var_os("XDG_CONFIG_HOME")
             .filter(|path| !path.is_empty())
             .map_or_else(|| home.join(".config"), PathBuf::from)
             .join("osyx/theming");
         let state = home.join(".local/state/osyx/theming");
         Self {
-            shipped: Theming::_new(
-                &home.join(".local/share/osyx/theming"),
-            ),
-            personal: Theming::_new(&personal),
-            hooks: personal.join("hooks"),
+            shipped: home.join(".local/share/osyx/theming/flavors"),
+            personal: theming.join("flavors"),
+            templates: theming.join("templates.j2"),
+            hooks: theming.join("hooks"),
             active: state.join("active"),
             state,
             home,

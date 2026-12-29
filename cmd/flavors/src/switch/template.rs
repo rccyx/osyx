@@ -1,158 +1,80 @@
 use super::error::{
-    ClashSnafu, Error, NoFilesSnafu, ParseSnafu, ReadSnafu,
-    RenderSnafu, TargetSnafu,
+    ClashSnafu, Error, ReadSnafu, RenderSnafu, TargetSnafu,
 };
-use crate::{
-    notice,
-    places::{self, Places},
-};
+use crate::notice;
 use minijinja::{
     AutoEscape, Environment, UndefinedBehavior, Value,
     syntax::SyntaxConfig,
 };
 use snafu::{OptionExt, ResultExt, ensure};
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::{Path, PathBuf},
-};
-use toml::Table;
+use std::{fs, io, path::Path};
 
-const LIST: &str = "template.toml";
+const OPEN: &str = "{# write ";
+const CLOSE: &str = "#}";
 
-pub struct Template {
-    pub name: String,
-    pub folder: PathBuf,
-    _files: Vec<_File>,
+pub struct Section {
+    pub path: String,
+    _text: String,
 }
 
-struct _File {
-    source: PathBuf,
-    path: PathBuf,
-}
-
-pub struct Filled {
-    pub path: PathBuf,
+pub struct Filled<'a> {
+    pub path: &'a str,
     pub text: String,
 }
 
-pub fn find(places: &Places) -> Result<Vec<Template>, Error> {
-    let mut folders = _folders(&places.shipped.templates)?;
-    folders.extend(_folders(&places.personal.templates)?);
-
-    let mut owners = BTreeMap::new();
-    let mut templates = Vec::new();
-    for (name, folder) in folders {
-        let files = match _listed(&folder) {
-            Ok(files) => files,
-            Err(error) => {
-                skip(&name, &error);
-                continue;
-            }
-        };
-        for path in files.iter().map(|file| &file.path) {
-            let first = owners.insert(path.clone(), name.clone());
-            ensure!(
-                first.is_none(),
-                ClashSnafu {
-                    path,
-                    first: first.unwrap_or_default(),
-                    second: name,
-                }
-            );
+// every app is in one file, each under a line that says where it goes
+pub fn read(path: &Path) -> Result<Vec<Section>, Error> {
+    let text = match fs::read_to_string(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            String::new()
         }
-        templates.push(Template {
-            name,
-            folder,
-            _files: files,
-        });
+        text => text.context(ReadSnafu { path })?,
+    };
+    let mut sections = Vec::<Section>::new();
+    for line in text.split_inclusive('\n') {
+        if let Some(path) = _target(line) {
+            let taken =
+                sections.iter().any(|section| section.path == path);
+            ensure!(!taken, ClashSnafu { path });
+            sections.push(Section {
+                path: path.to_owned(),
+                _text: String::new(),
+            });
+        } else if let Some(section) = sections.last_mut() {
+            section._text.push_str(line);
+        }
     }
-    Ok(templates)
+    Ok(sections)
 }
 
 // one broken app never holds back the others
-pub fn skip(name: &str, error: &Error) {
+pub fn skip(section: &Section, error: &Error) {
     notice::warn(&format!(
-        "{name} is left as it is, {}",
+        "{} is left as it is, {}",
+        section.path,
         tui::error_chain(error)
     ));
 }
 
-impl Template {
-    pub fn fill(&self, blanks: &Value) -> Result<Vec<Filled>, Error> {
-        self._files
-            .iter()
-            .map(|_File { source, path }| {
-                let text = fs::read_to_string(source)
-                    .context(ReadSnafu { path: source })?;
-                let text = _render(&text, blanks)
-                    .context(RenderSnafu { path: source })?;
-                Ok(Filled {
-                    path: path.clone(),
-                    text,
-                })
-            })
-            .collect()
+impl Section {
+    pub fn fill(&self, blanks: &Value) -> Result<Filled<'_>, Error> {
+        let path = self
+            .path
+            .strip_prefix("~/")
+            .context(TargetSnafu { path: &self.path })?;
+        // blank lines between two sections belong to neither
+        let text = format!("{}\n", self._text.trim_matches('\n'));
+        let text = _render(&text, blanks)
+            .context(RenderSnafu { path: &self.path })?;
+        Ok(Filled { path, text })
     }
 }
 
-fn _folders(
-    directory: &Path,
-) -> Result<BTreeMap<String, PathBuf>, Error> {
-    places::folders(directory).context(ReadSnafu { path: directory })
-}
-
-fn _listed(folder: &Path) -> Result<Vec<_File>, Error> {
-    let path = &folder.join(LIST);
-    let text =
-        fs::read_to_string(path).context(ReadSnafu { path })?;
-    let list: Table =
-        toml::from_str(&text).context(ParseSnafu { path })?;
-    let files = list
-        .get("files")
-        .and_then(toml::Value::as_table)
-        .context(NoFilesSnafu { path })?;
-
-    let mut listed = Vec::new();
-    for (name, target) in files {
-        let target = target
-            .as_str()
-            .and_then(|target| target.strip_prefix("~/"))
-            .context(TargetSnafu { name, path })?;
-        let source = folder.join(name);
-        if source.is_dir() {
-            listed.extend(_inside(&source)?.into_iter().map(
-                |file| _File {
-                    source: source.join(&file),
-                    path: Path::new(target).join(file),
-                },
-            ));
-        } else {
-            listed.push(_File {
-                source,
-                path: target.into(),
-            });
-        }
-    }
-    Ok(listed)
-}
-
-fn _inside(root: &Path) -> Result<Vec<PathBuf>, Error> {
-    let mut files = Vec::new();
-    let mut folders = vec![root.to_owned()];
-    while let Some(folder) = folders.pop() {
-        let (inner, found): (Vec<_>, Vec<_>) = places::paths(&folder)
-            .context(ReadSnafu { path: &folder })?
-            .into_iter()
-            .partition(|path| path.is_dir());
-        folders.extend(inner);
-        files.extend(found);
-    }
-    Ok(files
-        .iter()
-        .filter_map(|path| path.strip_prefix(root).ok())
-        .map(Path::to_owned)
-        .collect())
+fn _target(line: &str) -> Option<&str> {
+    line.trim()
+        .strip_prefix(OPEN)?
+        .strip_suffix(CLOSE)
+        .map(str::trim)
 }
 
 fn _render(

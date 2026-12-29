@@ -1,6 +1,5 @@
 use crate::fixture::{
-    COLORS, Fixture, Outcome, Repo, btop, failure, flavor, names,
-    success,
+    COLORS, Fixture, Outcome, Repo, failure, flavor, names, success,
 };
 use std::{fs, os::unix::fs::symlink};
 
@@ -170,12 +169,11 @@ fn flavor_that_cannot_be_applied_is_taken_out_again() -> Outcome {
         name: "egypt",
         files: &[("desktop.toml", COLORS)],
     })?;
-    for name in ["first", "second"] {
-        btop(&fixture.shipped_template(name), "same file")?;
-    }
+    fixture
+        .templates("{# write ~/.mako #}\n{# write ~/.mako #}\n")?;
     failure(
         fixture.flavors(&["add", "someone/egypt"])?,
-        "the first and second templates both write .config/btop/colors",
+        "templates.j2 writes ~/.mako twice",
     )?;
     assert!(names(&fixture.personal())?.is_empty());
     Ok(())
