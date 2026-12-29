@@ -29,8 +29,7 @@ void remembers_the_wave_of_an_unchanged_recording()
   check(cache.open(folder.filePath("recordings.db")).has_value());
   cache.save(_recording());
   const auto waveform = cache.waveform(_recording());
-  check(waveform.has_value());
-  check(waveform->bars == _recording().waveform.bars);
+  check(waveform && waveform->bars == _recording().waveform.bars);
 }
 
 void forgets_the_wave_when_the_file_changed()

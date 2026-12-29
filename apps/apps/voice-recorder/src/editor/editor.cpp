@@ -209,11 +209,14 @@ void Editor::enter()
 {
   switch (_confirming) {
     case Confirming::nothing:
-      return toggle();
+      toggle();
+      return;
     case Confirming::keep:
-      return keep();
+      keep();
+      return;
     case Confirming::cut:
-      return cut();
+      cut();
+      return;
   }
 }
 

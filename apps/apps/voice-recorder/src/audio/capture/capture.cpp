@@ -5,7 +5,7 @@
 #include "audio/pulse/mic.hpp"
 #include "audio/pulse/server.hpp"
 
-#include <QMetaObject>
+#include <QTimer>
 #include <cstddef>
 #include <cstdint>
 #include <pulse/def.h>
@@ -52,17 +52,18 @@ void Capture::_connect(const pulse::Mic& mic)
     _stream = pa_stream_new(_server.context(), "Recording", &spec, &mic.map);
   }
   if (_stream == nullptr) {
-    QMetaObject::invokeMethod(this, &Capture::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, this, &Capture::lost);
     return;
   }
   pa_stream_set_state_callback(_stream, _on_state, this);
   pa_stream_set_read_callback(_stream, _on_read, this);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   constexpr auto FLAGS = static_cast<pa_stream_flags_t>(PA_STREAM_ADJUST_LATENCY |
                                                         PA_STREAM_DONT_MOVE);
   if (pa_stream_connect_record(_stream, mic.source.constData(), &buffer, FLAGS) <
       0)
   {
-    QMetaObject::invokeMethod(this, &Capture::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, this, &Capture::lost);
   }
 }
 
@@ -70,26 +71,27 @@ void Capture::_on_state(pa_stream* stream, void* self)
 {
   if (!PA_STREAM_IS_GOOD(pa_stream_get_state(stream))) {
     auto* capture = static_cast<Capture*>(self);
-    QMetaObject::invokeMethod(capture, &Capture::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, capture, &Capture::lost);
   }
 }
 
-void Capture::_on_read(pa_stream* stream, std::size_t, void* self)
+void Capture::_on_read(pa_stream* stream, [[maybe_unused]] std::size_t bytes,
+                       void* self)
 {
   auto* capture = static_cast<Capture*>(self);
   while (pa_stream_readable_size(stream) > 0) {
-    const void* bytes = nullptr;
+    const void* heard = nullptr;
     std::size_t size = 0;
-    if (pa_stream_peek(stream, &bytes, &size) < 0 || size == 0) {
+    if (pa_stream_peek(stream, &heard, &size) < 0 || size == 0) {
       return;
     }
     Samples frames(size / sizeof(float));
-    if (bytes != nullptr) {
-      const std::span heard(static_cast<const float*>(bytes), frames.size());
-      frames.assign(heard.begin(), heard.end());
+    if (heard != nullptr) {
+      const std::span given(static_cast<const float*>(heard), frames.size());
+      frames.assign(given.begin(), given.end());
     }
     pa_stream_drop(stream);
-    QMetaObject::invokeMethod(capture, [capture, frames = std::move(frames)] {
+    QTimer::singleShot(0, capture, [capture, frames = std::move(frames)] {
       Q_EMIT capture->heard(capture->_channels.mono(frames));
     });
   }

@@ -18,6 +18,11 @@ private:
 
 public:
   Cursor(Player& player, const Selection& selection);
+  ~Cursor() = default;
+  Cursor(const Cursor&) = delete;
+  Cursor& operator=(const Cursor&) = delete;
+  Cursor(Cursor&&) = delete;
+  Cursor& operator=(Cursor&&) = delete;
 
   [[nodiscard]] double position() const;
   [[nodiscard]] bool over_the_cut() const;

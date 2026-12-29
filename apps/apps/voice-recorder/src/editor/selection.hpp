@@ -3,9 +3,11 @@
 
 #include "audio/parts.hpp"
 
+#include <cstdint>
+
 namespace voice {
 
-enum class Edge
+enum class Edge : std::uint8_t
 {
   start,
   end,

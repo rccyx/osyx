@@ -23,7 +23,7 @@ double Cursor::position() const
 
 bool Cursor::over_the_cut() const
 {
-  return dragging() &&
+  return _dragged_to &&
          audio::nearest(_selection.parts(), *_dragged_to) != *_dragged_to;
 }
 

@@ -26,17 +26,18 @@ std::vector<Bar> Strip::bars() const
 {
   const auto count = std::floor(width() / STEP);
   const auto levels_each = _shown() * audio::BARS / count;
-  const auto first = std::max(0.0, std::floor(_from * audio::BARS / levels_each));
+  const auto first = static_cast<int>(
+      std::max(0.0, std::floor(_from * audio::BARS / levels_each)));
   std::vector<Bar> drawn;
-  for (auto at = first; at <= first + count + 1; ++at) {
+  for (int at = first; at <= first + count + 1; ++at) {
     const auto level = at * levels_each;
     const auto x = _x(level / audio::BARS) + (THICK / 2);
-    if (level >= static_cast<double>(_levels.size()) || x > width()) {
+    if (level >= static_cast<double>(levels().size()) || x > width()) {
       break;
     }
     _add(drawn,
          {.x = x,
-          .loudness = loudest(_levels, {.from = level, .count = levels_each})});
+          .loudness = loudest(levels(), {.from = level, .count = levels_each})});
   }
   return drawn;
 }
@@ -57,9 +58,9 @@ void Strip::_add(std::vector<Bar>& drawn, const Spot& spot) const
           .height =
               std::max(THICK, (0.02 + spot.loudness) * height() * TALL * shrunk),
           .width = THICK,
-          .color = faded(_muted, 0.3 * (1 - lit) * visible)};
+          .color = faded(muted(), 0.3 * (1 - lit) * visible)};
   drawn.push_back(bar);
-  bar.color = faded(_accent, lit * visible);
+  bar.color = faded(accent(), lit * visible);
   drawn.push_back(bar);
 }
 

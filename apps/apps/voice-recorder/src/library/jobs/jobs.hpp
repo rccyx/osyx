@@ -36,7 +36,7 @@ private:
   QThreadPool _cutting;
 
 public:
-  explicit Jobs(const Folder& folder);
+  explicit Jobs(Folder folder);
   ~Jobs() override;
   Jobs(const Jobs&) = delete;
   Jobs& operator=(const Jobs&) = delete;

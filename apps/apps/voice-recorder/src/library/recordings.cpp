@@ -51,10 +51,10 @@ QVariant Recordings::data(const QModelIndex& index, int role) const
 QHash<int, QByteArray> Recordings::roleNames() const
 {
   return {
-      {name_role,    "name"   },
-      {date_role,    "date"   },
-      {seconds_role, "seconds"},
-      {wave_role,    "wave"   }
+      {std::to_underlying(Role::name),    "name"   },
+      {std::to_underlying(Role::date),    "date"   },
+      {std::to_underlying(Role::seconds), "seconds"},
+      {std::to_underlying(Role::wave),    "wave"   }
   };
 }
 

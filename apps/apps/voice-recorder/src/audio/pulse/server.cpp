@@ -5,7 +5,6 @@
 #include "audio/pulse/mic.hpp"
 #include "audio/pulse/release.hpp"
 
-#include <QMetaObject>
 #include <QObject>
 #include <QTimer>
 #include <cstdint>
@@ -102,21 +101,23 @@ void Server::_on_state(pa_context* context, void* self)
   auto* server = static_cast<Server*>(self);
   const auto state = pa_context_get_state(context);
   if (state == PA_CONTEXT_READY) {
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     constexpr auto EVENTS = static_cast<pa_subscription_mask_t>(
         PA_SUBSCRIPTION_MASK_SOURCE | PA_SUBSCRIPTION_MASK_SERVER);
     release(pa_context_subscribe(context, EVENTS, nullptr, nullptr));
     _ask(context, self);
   }
   if (!PA_CONTEXT_IS_GOOD(state)) {
-    QMetaObject::invokeMethod(server, [server] {
+    QTimer::singleShot(0, server, [server] {
       server->_use(std::nullopt);
       server->_retry.start();
     });
   }
 }
 
-void Server::_on_event(pa_context* context, pa_subscription_event_type_t,
-                       std::uint32_t, void* self)
+void Server::_on_event(pa_context* context,
+                       [[maybe_unused]] pa_subscription_event_type_t event,
+                       [[maybe_unused]] std::uint32_t index, void* self)
 {
   _ask(context, self);
 }
@@ -130,8 +131,8 @@ void Server::_on_server(pa_context* context, const pa_server_info* info,
   }
 }
 
-void Server::_on_source(pa_context*, const pa_source_info* info, int end,
-                        void* self)
+void Server::_on_source([[maybe_unused]] pa_context* context,
+                        const pa_source_info* info, int end, void* self)
 {
   auto* server = static_cast<Server*>(self);
   if (end > 0) {
@@ -139,7 +140,7 @@ void Server::_on_source(pa_context*, const pa_source_info* info, int end,
   }
   const bool real = info != nullptr && info->monitor_of_sink == PA_INVALID_INDEX;
   const auto mic = real ? std::optional(describe(*info)) : std::nullopt;
-  QMetaObject::invokeMethod(server, [server, mic] { server->_use(mic); });
+  QTimer::singleShot(0, server, [server, mic] { server->_use(mic); });
 }
 
 }

@@ -46,8 +46,8 @@ private:
   void _connect(int rate);
   void _feed();
   static void _on_state(pa_stream* stream, void* self);
-  static void _on_write(pa_stream*, std::size_t, void* self);
-  static void _on_drained(pa_stream*, int, void* self);
+  static void _on_write(pa_stream* stream, std::size_t bytes, void* self);
+  static void _on_drained(pa_stream* stream, int success, void* self);
 };
 
 }

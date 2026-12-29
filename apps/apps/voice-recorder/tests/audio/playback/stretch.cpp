@@ -49,7 +49,7 @@ void plays_twice_as_fast_at_the_same_pitch()
 {
   const auto normal = _play(1);
   const auto fast = _play(2);
-  check(normal.samples == static_cast<std::size_t>(2 * RATE));
+  check(normal.samples == 2 * static_cast<std::size_t>(RATE));
   check(std::abs(static_cast<double>(fast.samples) - RATE) < RATE * 0.03);
   check(std::abs(fast.crossings - (normal.crossings / 2)) < 10);
 }

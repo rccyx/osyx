@@ -21,18 +21,18 @@ Database::~Database()
 
 ryx::Result<void, QString> Database::open(const QString& path)
 {
-  auto connection = QSqlDatabase::addDatabase("QSQLITE", CONNECTION);
-  connection.setDatabaseName(path);
-  connection.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
-  if (!connection.open()) {
-    return ryx::err(connection.lastError().text());
+  _connection = QSqlDatabase::addDatabase("QSQLITE", CONNECTION);
+  _connection.setDatabaseName(path);
+  _connection.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
+  if (!_connection.open()) {
+    return ryx::err(_connection.lastError().text());
   }
   return ryx::ok();
 }
 
 ryx::Result<QSqlQuery, QString> Database::run(const Statement& statement) const
 {
-  QSqlQuery query(QSqlDatabase::database(CONNECTION));
+  QSqlQuery query(_connection);
   if (!query.prepare(statement.sql)) {
     return ryx::err(query.lastError().text());
   }
@@ -47,6 +47,7 @@ ryx::Result<QSqlQuery, QString> Database::run(const Statement& statement) const
 
 void Database::close()
 {
+  _connection = QSqlDatabase();
   QSqlDatabase::removeDatabase(CONNECTION);
 }
 

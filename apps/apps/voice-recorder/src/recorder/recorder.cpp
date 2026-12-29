@@ -53,12 +53,12 @@ bool Recorder::paused() const
   return _state == State::paused || _state == State::mic_gone;
 }
 
-QString Recorder::name() const
+const QString& Recorder::name() const
 {
   return _name;
 }
 
-QList<float> Recorder::wave() const
+const QList<float>& Recorder::wave() const
 {
   return _wave;
 }
@@ -135,7 +135,7 @@ void Recorder::_listen()
 
 void Recorder::_hear(const audio::Samples& samples)
 {
-  if (_state != State::recording) {
+  if (_state != State::recording || !_take) {
     return;
   }
   if (const auto added = _take->add(samples); !added) {

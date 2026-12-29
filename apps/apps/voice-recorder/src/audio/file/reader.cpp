@@ -46,7 +46,8 @@ double Reader::seconds() const
 void Reader::seek(double seconds)
 {
   const auto frame = static_cast<sf_count_t>(seconds * _shape.rate);
-  sf_seek(_file.get(), std::clamp<sf_count_t>(frame, 0, _shape.frames), SEEK_SET);
+  sf_seek(_file.get(), std::clamp<sf_count_t>(frame, 0, _shape.frames),
+          SF_SEEK_SET);
 }
 
 std::size_t Reader::read(std::span<float> samples)

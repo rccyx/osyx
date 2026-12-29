@@ -34,7 +34,7 @@ public:
 
   [[nodiscard]] bool playing() const;
   [[nodiscard]] double speed() const;
-  [[nodiscard]] QList<double> speeds() const;
+  [[nodiscard]] static QList<double> speeds();
   [[nodiscard]] double length() const;
   void set_speed(double speed);
 

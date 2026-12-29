@@ -1,6 +1,7 @@
 #ifndef VOICE_LIBRARY_CACHE_DATABASE_HPP
 #define VOICE_LIBRARY_CACHE_DATABASE_HPP
 
+#include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QString>
 #include <QVariantList>
@@ -10,6 +11,9 @@ namespace voice {
 
 class Database final
 {
+private:
+  QSqlDatabase _connection;
+
 public:
   Database() = default;
   ~Database();

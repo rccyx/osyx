@@ -11,6 +11,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <cstdint>
 #include <memory>
 #include <optional>
 
@@ -26,7 +27,7 @@ class Recorder final : public QObject
   Q_PROPERTY(QString name READ name NOTIFY changed)
   Q_PROPERTY(QList<float> wave READ wave NOTIFY heard)
 private:
-  enum class State
+  enum class State : std::uint8_t
   {
     idle,
     recording,
@@ -50,8 +51,8 @@ public:
   [[nodiscard]] bool hears() const;
   [[nodiscard]] bool active() const;
   [[nodiscard]] bool paused() const;
-  [[nodiscard]] QString name() const;
-  [[nodiscard]] QList<float> wave() const;
+  [[nodiscard]] const QString& name() const;
+  [[nodiscard]] const QList<float>& wave() const;
 
   Q_INVOKABLE [[nodiscard]] double seconds() const;
   Q_INVOKABLE void start();

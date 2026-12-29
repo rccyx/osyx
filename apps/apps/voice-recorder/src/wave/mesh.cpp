@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <numbers>
 #include <span>
 
@@ -114,14 +115,15 @@ void _resize(QSGGeometry& geometry, std::size_t bars)
 
 QSGGeometryNode* new_mesh()
 {
-  auto* node = new QSGGeometryNode;
-  auto* geometry = new QSGGeometry(QSGGeometry::defaultAttributes_ColoredPoint2D(),
-                                   0, 0, QSGGeometry::UnsignedShortType);
+  auto node = std::make_unique<QSGGeometryNode>();
+  auto geometry = std::make_unique<QSGGeometry>(
+      QSGGeometry::defaultAttributes_ColoredPoint2D(), 0, 0,
+      QSGGeometry::UnsignedShortType);
   geometry->setDrawingMode(QSGGeometry::DrawTriangles);
-  node->setGeometry(geometry);
-  node->setMaterial(new QSGVertexColorMaterial);
+  node->setGeometry(geometry.release());
+  node->setMaterial(std::make_unique<QSGVertexColorMaterial>().release());
   node->setFlags(QSGNode::OwnsGeometry | QSGNode::OwnsMaterial);
-  return node;
+  return node.release();
 }
 
 void draw(QSGGeometryNode& mesh, const Drawing& drawing)

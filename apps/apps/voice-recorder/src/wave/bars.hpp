@@ -6,6 +6,7 @@
 #include <QColor>
 #include <QList>
 #include <QQuickItem>
+#include <QSGGeometryNode>
 #include <vector>
 
 namespace voice {
@@ -17,13 +18,12 @@ class Bars : public QQuickItem
   Q_PROPERTY(QColor accent MEMBER _accent NOTIFY changed)
   Q_PROPERTY(QColor muted MEMBER _muted NOTIFY changed)
   Q_PROPERTY(double pixel MEMBER _pixel NOTIFY changed)
-protected:
+private:
   QList<float> _levels;
   QColor _accent;
   QColor _muted;
-
-private:
   double _pixel{1};
+  QSGGeometryNode* _mesh{};
 
 public:
   Bars();
@@ -33,6 +33,9 @@ Q_SIGNALS:
   void changed();
 
 protected:
+  [[nodiscard]] const QList<float>& levels() const;
+  [[nodiscard]] const QColor& accent() const;
+  [[nodiscard]] const QColor& muted() const;
   [[nodiscard]] virtual std::vector<Bar> bars() const = 0;
   QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
 };

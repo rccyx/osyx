@@ -33,7 +33,7 @@ double Player::speed() const
   return _speed;
 }
 
-QList<double> Player::speeds() const
+QList<double> Player::speeds()
 {
   return {1, 1.5, 2};
 }

@@ -8,6 +8,7 @@
 #include "player/player.hpp"
 
 #include <QObject>
+#include <cstdint>
 
 namespace voice {
 
@@ -25,14 +26,14 @@ class Editor final : public QObject
   Q_PROPERTY(bool cutting READ cutting NOTIFY changed)
   Q_PROPERTY(bool cursor_over_the_cut READ cursor_over_the_cut NOTIFY cursor_moved)
 private:
-  enum class Picked
+  enum class Picked : std::uint8_t
   {
     cursor,
     start,
     end,
   };
 
-  enum class Confirming
+  enum class Confirming : std::uint8_t
   {
     nothing,
     keep,

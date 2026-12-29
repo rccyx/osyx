@@ -2,9 +2,9 @@
 
 #include "wave/mesh.hpp"
 
+#include <QColor>
 #include <QList>
 #include <QQuickItem>
-#include <QSGGeometryNode>
 #include <QSGNode>
 #include <QtTypes>
 #include <algorithm>
@@ -48,11 +48,29 @@ void Bars::set_levels(const QList<float>& levels)
   Q_EMIT changed();
 }
 
-QSGNode* Bars::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
+const QList<float>& Bars::levels() const
 {
-  auto* mesh = old != nullptr ? static_cast<QSGGeometryNode*>(old) : new_mesh();
-  draw(*mesh, {.bars = bars(), .pixel = _pixel});
-  return mesh;
+  return _levels;
+}
+
+const QColor& Bars::accent() const
+{
+  return _accent;
+}
+
+const QColor& Bars::muted() const
+{
+  return _muted;
+}
+
+QSGNode* Bars::updatePaintNode(QSGNode* old,
+                               [[maybe_unused]] UpdatePaintNodeData* data)
+{
+  if (old == nullptr) {
+    _mesh = new_mesh();
+  }
+  draw(*_mesh, {.bars = bars(), .pixel = _pixel});
+  return _mesh;
 }
 
 }

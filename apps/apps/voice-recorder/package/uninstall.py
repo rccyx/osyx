@@ -2,6 +2,7 @@ import os
 import shutil
 import tomllib
 from pathlib import Path
+from typing import cast
 
 HOME = Path.home()
 BINARY = HOME / ".local/bin/voice-recorder"
@@ -17,7 +18,8 @@ def _remove_log() -> None:
 def _recordings() -> Path | None:
     if not CONFIG.is_file():
         return None
-    folder = Path(tomllib.loads(CONFIG.read_text())["folder"]).expanduser()
+    config = cast(dict[str, object], tomllib.loads(CONFIG.read_text()))
+    folder = Path(str(config["folder"])).expanduser()
     return folder if any(folder.glob("*.opus")) else None
 
 

@@ -100,8 +100,9 @@ std::vector<float> Channels::_targets() const
   constexpr double QUIETER = 16;
   const bool left = _energy[0] * QUIETER >= _energy[1];
   const bool right = _energy[1] * QUIETER >= _energy[0];
-  gains[0] = left ? (right ? 0.5F : 1.0F) : 0.0F;
-  gains[1] = right ? (left ? 0.5F : 1.0F) : 0.0F;
+  const auto each = left && right ? 0.5F : 1.0F;
+  gains[0] = left ? each : 0.0F;
+  gains[1] = right ? each : 0.0F;
   return gains;
 }
 

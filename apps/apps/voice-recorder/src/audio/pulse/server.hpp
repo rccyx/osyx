@@ -5,6 +5,7 @@
 
 #include <QObject>
 #include <QTimer>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <pulse/context.h>
@@ -46,11 +47,11 @@ private:
   void _use(const std::optional<Mic>& mic);
   static void _ask(pa_context* context, void* self);
   static void _on_state(pa_context* context, void* self);
-  static void _on_event(pa_context* context, pa_subscription_event_type_t,
-                        std::uint32_t, void* self);
+  static void _on_event(pa_context* context, pa_subscription_event_type_t event,
+                        std::uint32_t index, void* self);
   static void _on_server(pa_context* context, const pa_server_info* info,
                          void* self);
-  static void _on_source(pa_context*, const pa_source_info* info, int end,
+  static void _on_source(pa_context* context, const pa_source_info* info, int end,
                          void* self);
 };
 

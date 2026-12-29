@@ -1,6 +1,5 @@
 #include "library/jobs/jobs.hpp"
 
-#include "audio/meter.hpp"
 #include "diagnostic.hpp"
 #include "library/folder.hpp"
 #include "library/jobs/cut.hpp"
@@ -10,11 +9,12 @@
 #include <QObject>
 #include <QString>
 #include <ryx/ryx.hpp>
+#include <utility>
 
 namespace voice {
 
-Jobs::Jobs(const Folder& folder)
-    : _folder(folder)
+Jobs::Jobs(Folder folder)
+    : _folder(std::move(folder))
 {
   _cutting.setMaxThreadCount(1);
 }

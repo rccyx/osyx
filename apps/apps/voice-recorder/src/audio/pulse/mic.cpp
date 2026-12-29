@@ -4,6 +4,7 @@
 
 #include <QRegularExpression>
 #include <QString>
+#include <cstddef>
 #include <pulse/introspect.h>
 #include <pulse/proplist.h>
 

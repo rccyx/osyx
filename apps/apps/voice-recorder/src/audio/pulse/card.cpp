@@ -1,6 +1,7 @@
 #include "audio/pulse/card.hpp"
 
 #include <QByteArray>
+#include <QList>
 #include <QString>
 #include <alsa/asoundlib.h>
 #include <cstddef>
@@ -96,11 +97,13 @@ std::optional<std::size_t> mic_channel(const Card& card)
   if (!control) {
     return std::nullopt;
   }
+  QList<QByteArray> wires;
+  for (std::size_t channel = 0; channel < card.channels; ++channel) {
+    wires.append(_wired_to(*control, channel));
+  }
   for (const auto* wire : {"DSP 1", "Analogue 1"}) {
-    for (std::size_t channel = 0; channel < card.channels; ++channel) {
-      if (_wired_to(*control, channel) == wire) {
-        return channel;
-      }
+    if (const auto channel = wires.indexOf(QByteArray(wire)); channel >= 0) {
+      return static_cast<std::size_t>(channel);
     }
   }
   return std::nullopt;

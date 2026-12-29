@@ -11,6 +11,7 @@
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
+#include <cstdint>
 
 namespace voice {
 
@@ -20,12 +21,12 @@ class Recordings final : public QAbstractListModel
   Q_PROPERTY(int count READ count NOTIFY count_changed)
   Q_PROPERTY(QString summary READ summary NOTIFY count_changed)
 private:
-  enum Role
+  enum class Role : std::uint16_t
   {
-    name_role = Qt::UserRole + 1,
-    date_role,
-    seconds_role,
-    wave_role,
+    name = Qt::UserRole + 1,
+    date,
+    seconds,
+    wave,
   };
 
   QList<Recording> _recordings;

@@ -5,9 +5,10 @@
 #include "audio/pulse/release.hpp"
 #include "audio/pulse/server.hpp"
 
-#include <QMetaObject>
+#include <QTimer>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <pulse/def.h>
 #include <pulse/operation.h>
 #include <pulse/sample.h>
@@ -70,6 +71,7 @@ void Stream::_connect(int rate)
       .prebuf = UINT32_MAX,
       .minreq = UINT32_MAX,
       .fragsize = UINT32_MAX};
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
   constexpr auto FLAGS = static_cast<pa_stream_flags_t>(
       PA_STREAM_ADJUST_LATENCY | PA_STREAM_AUTO_TIMING_UPDATE |
       PA_STREAM_INTERPOLATE_TIMING);
@@ -78,7 +80,7 @@ void Stream::_connect(int rate)
     _stream = pa_stream_new(_server.context(), "Playback", &spec, nullptr);
   }
   if (_stream == nullptr) {
-    QMetaObject::invokeMethod(this, &Stream::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, this, &Stream::lost);
     return;
   }
   pa_stream_set_state_callback(_stream, _on_state, this);
@@ -86,7 +88,7 @@ void Stream::_connect(int rate)
   if (pa_stream_connect_playback(_stream, nullptr, &buffer, FLAGS, nullptr,
                                  nullptr) < 0)
   {
-    QMetaObject::invokeMethod(this, &Stream::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, this, &Stream::lost);
   }
 }
 
@@ -97,7 +99,7 @@ void Stream::_feed()
     return;
   }
   const auto room = pa_stream_writable_size(_stream);
-  if (room == static_cast<std::size_t>(-1) || room < sizeof(float)) {
+  if (room == std::numeric_limits<std::size_t>::max() || room < sizeof(float)) {
     return;
   }
   Samples samples(room / sizeof(float));
@@ -115,20 +117,22 @@ void Stream::_on_state(pa_stream* stream, void* self)
 {
   if (!PA_STREAM_IS_GOOD(pa_stream_get_state(stream))) {
     auto* owner = static_cast<Stream*>(self);
-    QMetaObject::invokeMethod(owner, &Stream::lost, Qt::QueuedConnection);
+    QTimer::singleShot(0, owner, &Stream::lost);
   }
 }
 
-void Stream::_on_write(pa_stream*, std::size_t, void* self)
+void Stream::_on_write([[maybe_unused]] pa_stream* stream,
+                       [[maybe_unused]] std::size_t bytes, void* self)
 {
   auto* owner = static_cast<Stream*>(self);
-  QMetaObject::invokeMethod(owner, [owner] { owner->_feed(); });
+  QTimer::singleShot(0, owner, [owner] { owner->_feed(); });
 }
 
-void Stream::_on_drained(pa_stream*, int, void* self)
+void Stream::_on_drained([[maybe_unused]] pa_stream* stream,
+                         [[maybe_unused]] int success, void* self)
 {
   auto* owner = static_cast<Stream*>(self);
-  QMetaObject::invokeMethod(owner, &Stream::finished, Qt::QueuedConnection);
+  QTimer::singleShot(0, owner, &Stream::finished);
 }
 
 }

@@ -17,9 +17,9 @@ namespace {
 
 struct Copy
 {
-  audio::Reader& reader;
-  audio::Writer& writer;
-  audio::Meter& meter;
+  audio::Reader* reader;
+  audio::Writer* writer;
+  audio::Meter* meter;
 };
 
 void _soften(std::span<float> samples, std::size_t done, std::size_t total)
@@ -35,20 +35,20 @@ ryx::Result<void, QString> _copy(const Copy& copy, const audio::Part& part)
 {
   constexpr std::size_t CHUNK = 4800;
   const auto total =
-      audio::samples_in({.seconds = part.seconds(), .rate = copy.reader.rate()});
+      audio::samples_in({.seconds = part.seconds(), .rate = copy.reader->rate()});
   audio::Samples samples(CHUNK);
-  copy.reader.seek(part.start);
+  copy.reader->seek(part.start);
   std::size_t done = 0;
   while (done < total) {
     const auto wanted = std::min(CHUNK, total - done);
-    const auto count = copy.reader.read(std::span(samples).first(wanted));
+    const auto count = copy.reader->read(std::span(samples).first(wanted));
     if (count == 0) {
       break;
     }
     const auto heard = std::span(samples).first(count);
     _soften(heard, done, total);
-    copy.meter.add(heard);
-    if (const auto written = copy.writer.write(heard); !written) {
+    copy.meter->add(heard);
+    if (const auto written = copy.writer->write(heard); !written) {
       return written;
     }
     done += count;
@@ -71,7 +71,7 @@ ryx::Result<audio::Waveform, QString> cut(const Cut& cut)
   audio::Meter meter(reader->rate());
   for (const auto& part : cut.parts) {
     const auto copied =
-        _copy({.reader = *reader, .writer = *writer, .meter = meter}, part);
+        _copy({.reader = &*reader, .writer = &*writer, .meter = &meter}, part);
     if (!copied) {
       return ryx::err(copied.error());
     }
