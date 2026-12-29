@@ -1,4 +1,4 @@
-# just app shows the real screens with made-up disks and steps, it installs nothing ofc
+# just run shows the real screens with made-up disks and steps, it does nothing ofc
 set(preview "${CMAKE_CURRENT_BINARY_DIR}/preview")
 set(modules "${CMAKE_CURRENT_BINARY_DIR}/src")
 file(GLOB configs CONFIGURE_DEPENDS config/modules/*.conf)

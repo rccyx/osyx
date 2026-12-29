@@ -16,7 +16,7 @@ configure_file(branding/stylesheet.qss "${branding}/stylesheet.qss" COPYONLY)
 configure_file("${repo}/brand/png/white/icon-256.png" "${branding}/logo.png"
                COPYONLY)
 
-# every run links `theme` to one of these at random, see just app and the
+# every run links `theme` to one of these at random, see just run and the
 # live system's installer service. the palettes live in themes.js
 set(themes cinnabar labradorite cellini amber)
 file(READ ui/design/tokens/themes.js palettes)
