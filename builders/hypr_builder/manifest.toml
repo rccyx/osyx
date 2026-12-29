@@ -29,7 +29,7 @@ apt = [
     "pkg-config", "libexpat1-dev", # xml parsing for protocol generation
 ]
 
-# standard protocol xml for code generators, including extensions hyprland 0.56 requires.
+# standard protocol xml for code generators, including extensions hyprland 0.57 requires.
 [[dependencies]]
 name = "wayland-protocols"
 url = "https://gitlab.freedesktop.org/wayland/wayland-protocols.git"
@@ -61,7 +61,8 @@ apt = [
     "libudev-dev", # device discovery
 ]
 
-# lua 5.5 for hyprland's embedded configuration engine. the builder stages a pic static library,
+# lua 5.5 for hyprland's embedded configuration engine.
+# the builder stages a pic static library
 # headers, pkg-config metadata and versioned lua/luac executables.
 [[dependencies]]
 name = "lua55"
@@ -79,11 +80,13 @@ apt = [
 ]
 
 # components build in this order because libraries and protocol generators must precede their consumers.
-# shared c++ primitives used throughout the stack: memory, math, signals and geometry.
+# the libraries and the portal are at the commits in hyprland's own flake.lock, the set 0.57.2 was built with.
+# some have newer releases that came out after 0.57.2. the programs are at their latest release.
+# sharedCc++ primitives used throughout the stack: memory, math, signals and geometry.
 [[components]]
 name = "hyprutils"
 url = "https://github.com/hyprwm/hyprutils.git"
-ref = "83da5ee98d806cef2d05a1072b8d8b832bf52891"
+ref = "7e1f69209cd910615d0573a93fa970408f643539" # 0.14.3, from the lock file
 driver = "cmake"
 probe = "pc:hyprutils"
 flags = []
@@ -92,11 +95,11 @@ apt = [
     "pkg-config", "libpixman-1-dev", # regions and pixel operations
 ]
 
-# generates c++ wayland bindings from xml for hyprland, aquamarine and wayland clients.
+# generates C++ wayland bindings from xml for hyprland, aquamarine and wayland clients.
 [[components]]
 name = "hyprwayland-scanner"
 url = "https://github.com/hyprwm/hyprwayland-scanner.git"
-ref = "b8632713a6beaf28b56f2a7b0ab2fb7088dbb404"
+ref = "62e62c1ca23da17612c6890d4ad2064f575643db" # 0.4.6, from the lock file
 driver = "cmake"
 probe = "path:/usr/local/bin/hyprwayland-scanner"
 flags = []
@@ -105,11 +108,11 @@ apt = [
     "pkg-config", "libpugixml-dev", # parse wayland protocol xml
 ]
 
-# compositor-specific xml for screen capture, global shortcuts and other extensions.
+# compositor specific xml for screen capture, global shortcuts and other extensions.
 [[components]]
 name = "hyprland-protocols"
 url = "https://github.com/hyprwm/hyprland-protocols.git"
-ref = "1cb6db5fd6bb8aee419f4457402fa18293ace917"
+ref = "cd1aba6bd78775825eb230b3a4274c48b6705eb7" # 0.8.0, from the lock file
 driver = "cmake"
 probe = "pc:hyprland-protocols"
 flags = []
@@ -122,7 +125,7 @@ apt = [
 [[components]]
 name = "hyprlang"
 url = "https://github.com/hyprwm/hyprlang.git"
-ref = "090117506ddc3d7f26e650ff344d378c2ec329cc"
+ref = "9508458be316a0d70d37ebed1ab725ccd10411ff" # 0.6.8, from the lock file
 driver = "cmake"
 probe = "pc:hyprlang"
 flags = []
@@ -136,7 +139,7 @@ apt = [
 [[components]]
 name = "hyprgraphics"
 url = "https://github.com/hyprwm/hyprgraphics.git"
-ref = "c6e7b9f673f4360bc813d3dc75028f75ee88d3f8"
+ref = "ade4ef0a887d2740efb9c9af2ddb175633365e1b" # 0.6.0, from the lock file
 driver = "cmake"
 probe = "pc:hyprgraphics"
 flags = []
@@ -151,11 +154,11 @@ apt = [
     "libheif-dev", # heif image decoding
 ]
 
-# ipc protocol library and scanner, used by hyprpaper. links hyprutils and libffi.
+# ipc protocol library and scanner, hyprctl can't build without it / links hyprutils and libffi.
 [[components]]
 name = "hyprwire"
 url = "https://github.com/hyprwm/hyprwire.git"
-ref = "7d935bb54674aa0fbd327d2a6888bd0630079ed0"
+ref = "a546e42d45e161682f729ebf52375bd4800d7041" # 0.3.1, from the lock file
 driver = "cmake"
 probe = "pc:hyprwire"
 flags = []
@@ -169,7 +172,7 @@ apt = [
 [[components]]
 name = "aquamarine"
 url = "https://github.com/hyprwm/aquamarine.git"
-ref = "fc39af0ccec9171aec8185eaea8afb71a46eff90"
+ref = "9887f39574f2afeae3aeb6687db6cd0c030ccf94" # 0.16.0, from the lock file
 driver = "cmake"
 probe = "pc:aquamarine"
 flags = []
@@ -186,7 +189,7 @@ apt = [
 [[components]]
 name = "hyprcursor"
 url = "https://github.com/hyprwm/hyprcursor.git"
-ref = "39435900785d0c560c6ae8777d29f28617d031ef"
+ref = "2dda8586322cfc7c03532687de248ee851a49738" # 0.1.13, from the lock file
 driver = "cmake"
 probe = "pc:hyprcursor"
 flags = []
@@ -196,12 +199,13 @@ apt = [
     "librsvg2-dev", "libtomlplusplus-dev", "xcur2png", # svg, theme metadata and xcursor conversion
 ]
 
-# native GUI toolkit for hyprpaper and hyprshutdown. links aquamarine, hyprgraphics,
+# native GUI toolkit for hyprshutdown, hyprland-guiutils and the portal's picker. 
+# links aquamarine, hyprgraphics,
 # hyprutils and hyprlang. the abseil headers are supplied by libre2-dev below.
 [[components]]
 name = "hyprtoolkit"
 url = "https://github.com/hyprwm/hyprtoolkit.git"
-ref = "08aed5d8ebdbbaff892552a25e5f8688730da111"
+ref = "92646e15fb295285b10de626f2d9597216465f7b" # 0.6.0, from the lock file
 driver = "cmake"
 probe = "pc:hyprtoolkit"
 flags = []
@@ -214,19 +218,20 @@ apt = [
     "libiniparser-dev", # ini config parsing
 ]
 
-# compositor and window management. links aquamarine, hyprutils, hyprlang, hyprgraphics
+# compositor and window management / links aquamarine, hyprutils, hyprlang, hyprgraphics
 # and hyprcursor, generates protocol bindings and embeds lua 5.5.
 [[components]]
 name = "Hyprland"
 url = "https://github.com/hyprwm/Hyprland.git"
-ref = "ab95888cd1d6961471f9e8df05f5e4a40dbb759d"
+ref = "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947" # v0.57.2, bump version below with it
+version = "0.57.2" # what CI puts in the job name
 driver = "cmake"
 probe = "path:/usr/local/bin/Hyprland"
 flags = ["-DNO_UWSM=ON", "-DUSE_TRACY=OFF", "-DWITH_TESTS=OFF"] # direct session startup, no profiling or tests
 apt = [
     "build-essential", "cmake", "ninja-build",
     "pkg-config", "git", "file",
-    "scdoc", "python3", "python3-jinja2", # man pages and generated sources
+    "scdoc", "python3", "python3-jinja2", # generated sources
     "libegl1-mesa-dev", "libgl1-mesa-dev", "libgles2-mesa-dev", # egl/opengl headers
     "libvulkan-dev", "spirv-tools", "glslang-tools", # shader toolchain
     "glslang-dev", "libxkbcommon-dev", "libxkbcommon-x11-dev",
@@ -234,15 +239,16 @@ apt = [
     "wayland-protocols", "libcairo2-dev", "libpango1.0-dev",
     "libpixman-1-dev", "libxcursor-dev", "libdrm-dev",
     "libinput-dev", "libei-dev", "libeis-dev", # input devices and input emulation
-    "libgbm-dev", "libglib2.0-dev", "libre2-dev", # gpu buffers, gio and regex matching
+    "libgbm-dev", "libglib2.0-dev", "libre2-dev", # gpu buffers, gio, regex matching...
     "libmuparser-dev", "liblcms2-dev", "libliftoff-dev", # expressions, color management and drm planes
     "libsdbus-c++-dev", "libxcb1-dev", "libxcb-composite0-dev", # dbus and xwayland integration
-    "libxcb-cursor-dev", "libxcb-errors-dev", "libxcb-ewmh-dev", # x11 cursors, errors and window hints
-    "libxcb-icccm4-dev", "libxcb-keysyms1-dev", "libxcb-randr0-dev", # x11 window conventions, keys and outputs
-    "libxcb-render0-dev", "libxcb-render-util0-dev", "libxcb-res0-dev", # x11 rendering and client resources
-    "libxcb-shape0-dev", "libxcb-util-dev", "libxcb-xfixes0-dev", # x11 window regions and extension utilities
-    "libxcb-xinerama0-dev", "libxcb-xinput-dev", "libxcb-xkb-dev", # x11 outputs, input and keyboard extension
+    "libxcb-cursor-dev", "libxcb-errors-dev", "libxcb-ewmh-dev", # x11 cursors, errors & window hints
+    "libxcb-icccm4-dev", "libxcb-keysyms1-dev", "libxcb-randr0-dev", # x11 window conventions, keys & outputs
+    "libxcb-render0-dev", "libxcb-render-util0-dev", "libxcb-res0-dev", # x11 rendering & client resources
+    "libxcb-shape0-dev", "libxcb-util-dev", "libxcb-xfixes0-dev", # x11 window regions & extension utilities
+    "libxcb-xinerama0-dev", "libxcb-xinput-dev", "libxcb-xkb-dev", # x11 outputs, input & keyboard extension
     "xwayland", "wl-clipboard", # x11 compatibility and clipboard commands
+    "libcanberra-dev", # system sounds, required since 0.57
 ]
 
 # idle detection and sleep/session event handling via wayland and dbus.
@@ -250,7 +256,7 @@ apt = [
 [[components]]
 name = "hypridle"
 url = "https://github.com/hyprwm/hypridle.git"
-ref = "e5c01af0842bd66617f7004568df9406111d6e80"
+ref = "e5c01af0842bd66617f7004568df9406111d6e80" # v0.1.8
 driver = "cmake"
 probe = "path:/usr/local/bin/hypridle"
 flags = []
@@ -260,12 +266,12 @@ apt = [
     "libsdbus-c++-dev", # logind and sleep notification integration
 ]
 
-# gpu-rendered lock screen with pam authentication. uses hyprlang, hyprutils, hyprgraphics
-# and hyprwayland-scanner.
+# gpu-rendered lock screen with pam authentication / uses hyprlang, hyprutils, hyprgraphics
+# and hyprwayland-scanner
 [[components]]
 name = "hyprlock"
 url = "https://github.com/hyprwm/hyprlock.git"
-ref = "b222d9b1f87e980cac379371df57913a53b99d7f"
+ref = "67fcb792c0ba89ded31d3b0685e4a5723cb7046f" # v0.9.8
 driver = "cmake"
 probe = "path:/usr/local/bin/hyprlock"
 flags = []
@@ -279,12 +285,12 @@ apt = [
 ]
 
 # handles screen sharing, screenshots and global shortcuts for sandboxed/desktop apps.
-# uses hyprlang, hyprutils and protocol bindings. qt widgets builds the separate
+# uses hyprlang, hyprutils and protocol bindings. hyprtoolkit draws the separate
 # hyprland-share-picker executable, where users select a monitor or window to share (Google Meet, etc).
 [[components]]
 name = "xdg-desktop-portal-hyprland"
 url = "https://github.com/hyprwm/xdg-desktop-portal-hyprland.git"
-ref = "cc8e5ef8fb2acef3db488b9a33b0c48c2a4ee204"
+ref = "85450448ea40a54ec4f10bd607e68019d8f5cc41" # 1.5.0, from the lock file
 driver = "cmake"
 probe = "path:/usr/local/libexec/xdg-desktop-portal-hyprland"
 flags = ["-DCMAKE_INSTALL_LIBEXECDIR=libexec"]
@@ -293,23 +299,23 @@ apt = [
     "pkg-config", "libwayland-dev", "wayland-protocols",
     "libpipewire-0.3-dev", "libspa-0.2-dev", "libdrm-dev", # screen capture streams and buffers
     "uuid-dev", "libgbm-dev", "libsdbus-c++-dev", # session ids, gpu buffers and portal requests
-    "qt6-base-dev", "qt6-wayland", "dbus-user-session", # picker ui, wayland plugin and session bus
+    "dbus-user-session", # session bus
     "xdg-desktop-portal", "xdg-desktop-portal-gtk", "slurp", # frontend, file chooser and region selection
 ]
 
-# wallpaper daemon. Uses hyprtoolkit for rendering and hyprwire for ipc,
-# plus hyprlang, hyprutils and hyprwayland-scanner.
+# hyprland's own popups, like closing an app that stopped responding. Without it hyprland
+# warns at every login. uses hyprtoolkit, hyprlang and hyprutils.
 [[components]]
-name = "hyprpaper"
-url = "https://github.com/hyprwm/hyprpaper.git"
-ref = "c011bd20886ea3301474e77d7fa4d22ab013ece0"
+name = "hyprland-guiutils"
+url = "https://github.com/hyprwm/hyprland-guiutils.git"
+ref = "d038577531e3ab6646b13a82d17e610be34c30cc" # 0.2.2, from the lock file
 driver = "cmake"
-probe = "path:/usr/local/bin/hyprpaper"
+probe = "path:/usr/local/bin/hyprland-dialog"
 flags = []
 apt = [
     "build-essential", "cmake", "ninja-build",
-    "pkg-config", "libwayland-dev", "wayland-protocols",
-    "libpixman-1-dev", "libdrm-dev", # regions and display buffers
+    "pkg-config", "libpixman-1-dev", "libdrm-dev", # regions and display buffers
+    "libxkbcommon-dev", # keyboard input
 ]
 
 # adjusts monitor color temperature through compositor protocols. uses hyprlang, hyprutils,
@@ -317,7 +323,7 @@ apt = [
 [[components]]
 name = "hyprsunset"
 url = "https://github.com/hyprwm/hyprsunset.git"
-ref = "25f704346ec22e7623b0873ef8c4573b57ca1512"
+ref = "25f704346ec22e7623b0873ef8c4573b57ca1512" # v0.4.0
 driver = "cmake"
 probe = "path:/usr/local/bin/hyprsunset"
 flags = []
@@ -331,7 +337,7 @@ apt = [
 [[components]]
 name = "hyprshutdown"
 url = "https://github.com/hyprwm/hyprshutdown.git"
-ref = "db1f38b03b173984ae9ed3abeb9750583c9bbd91"
+ref = "932dcf06320da94e5f7fa73cf449e8b8c394bf9d" # v0.1.2
 driver = "cmake"
 probe = "path:/usr/local/bin/hyprshutdown"
 flags = []

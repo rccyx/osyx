@@ -29,6 +29,9 @@ hl.config({
     animations = { enabled = true },
 
     dwindle = { preserve_split = true },
+
+    -- no popup asking for donations, and none after an update
+    ecosystem = { no_donation_nag = true, no_update_news = true },
 })
 
 hl.curve("ease", {

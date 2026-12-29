@@ -106,8 +106,8 @@ jobs:
 
   hypr:
     name: >-
-      compositor / hyprland ${{ needs.versions.outputs.hyprland }}, hyprlock, hypridle, hyprpaper,
-      hyprsunset, hyprshutdown, xdg-desktop-portal-hyprland
+      compositor / hyprland ${{ needs.versions.outputs.hyprland }}, hyprlock, hypridle, hyprsunset,
+      hyprshutdown, hyprland-guiutils, xdg-desktop-portal-hyprland
       / (compile from source with gcc ${{ needs.versions.outputs.gcc }}, C++26 / install / uninstall)
     needs: [versions, gcc]
     runs-on: ubuntu-24.04

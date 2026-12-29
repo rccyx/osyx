@@ -2,17 +2,14 @@
 """Reads the builder manifests for CI.
 
 `builders-manifest.py versions` prints `key=value` lines for $GITHUB_OUTPUT, so job
-names carry the pinned versions without repeating them in YAML. Hyprland is pinned
-by commit, so its version is the VERSION file Hyprland ships at that commit.
+names carry the pinned versions without repeating them in YAML.
 `builders-manifest.py summary` prints a Markdown table of everything the builders
 compile, for $GITHUB_STEP_SUMMARY.
 """
 
 import sys
 import tomllib
-import urllib.request
 from dataclasses import dataclass
-from http.client import HTTPResponse
 from pathlib import Path
 from typing import cast
 
@@ -40,10 +37,6 @@ GCC = ROOT / "gcc_builder" / "manifest.toml"
 HYPR = ROOT / "hypr_builder" / "manifest.toml"
 
 HYPRLAND = "Hyprland"
-
-GITHUB = "https://github.com/"
-
-RAW = "https://raw.githubusercontent.com/"
 
 USAGE = "usage: builders-manifest versions | builders-manifest summary"
 
@@ -85,15 +78,10 @@ def _summary() -> list[str]:
 
 
 def _hyprland_version() -> str:
-    sources = _sources(_load(HYPR), "components")
-    hyprland = next(source for source in sources if source.name == HYPRLAND)
-    if not hyprland.url.startswith(GITHUB):
-        raise ValueError(f"{HYPRLAND} isn't hosted on GitHub: {hyprland.url}")
-    repository = hyprland.url.removeprefix(GITHUB).removesuffix(".git")
-    url = f"{RAW}{repository}/{hyprland.ref}/VERSION"
-    response = cast(HTTPResponse, urllib.request.urlopen(url, timeout=30))
-    with response:
-        return response.read().decode().strip()
+    components = _list(_load(HYPR).get("components"), "components")
+    entries = (_table(value, "components") for value in components)
+    hyprland = next(entry for entry in entries if entry.get("name") == HYPRLAND)
+    return _string(hyprland.get("version"), "version")
 
 
 def _gcc() -> Gcc:
