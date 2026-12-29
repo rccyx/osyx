@@ -17,7 +17,7 @@ default:
 build app="*": (_each "build" app)
 
 run app:
-    @./apps/{{app}}/build/release/{{app}}
+    @just --justfile apps/{{app}}/justfile run
 
 test app="*": (_each "test" app)
 
