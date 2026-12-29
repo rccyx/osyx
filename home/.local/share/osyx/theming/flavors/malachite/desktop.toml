@@ -35,6 +35,8 @@ bg = "001811"
 text = "bdf5ef"
 border = "00aaa4"
 progress = "018a83"
+quiet_bg = "01736c"
+urgent = "ff4d6d"
 
 [gtk]
 accent = "018a83"
@@ -111,3 +113,23 @@ accent = "8cf4dc"
 muted = "bde0d8"
 body = "018a83"
 shade = "002a24"
+
+[launcher]
+background = "00140e"
+surface = "002a24"
+foreground = "e6fff8"
+muted = "bde0d8"
+accent = "8cf4dc"
+border = "018a83"
+
+[voice_recorder]
+background = "00140e"
+surface = "002a24"
+foreground = "e6fff8"
+muted = "bde0d8"
+accent = "8cf4dc"
+border = "018a83"
+
+[yazi]
+foreground = "bdf5ef"
+accent = "00aaa4"

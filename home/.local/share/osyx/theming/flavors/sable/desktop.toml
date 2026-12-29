@@ -33,8 +33,10 @@ inactive_border = "49301e"
 [mako]
 bg = "0b0d08"
 text = "e8ddcf"
-border = "b38d68"
+border = "c9aa84"
 progress = "a27a58"
+quiet_bg = "61482f"
+urgent = "b85c4a"
 
 [gtk]
 accent = "c9aa84"
@@ -111,3 +113,23 @@ accent = "edcda6"
 muted = "d8cdbe"
 body = "c9aa84"
 shade = "61482f"
+
+[launcher]
+background = "0b0d08"
+surface = "61482f"
+foreground = "fff5e9"
+muted = "d8cdbe"
+accent = "edcda6"
+border = "c9aa84"
+
+[voice_recorder]
+background = "0b0d08"
+surface = "61482f"
+foreground = "fff5e9"
+muted = "d8cdbe"
+accent = "edcda6"
+border = "c9aa84"
+
+[yazi]
+foreground = "e8ddcf"
+accent = "b38d68"
