@@ -28,7 +28,6 @@ sha256sum --quiet -c <<< "$checksum  $download"
 mkdir -p $themes
 tar -xJf "$download" -C $themes adw-gtk3-dark
 cp -r --update=none home/. ~
-./folder-templates
 if command -v flavors >/dev/null; then flavors switch; fi
 # only defaults, whatever someone picks in nwg-look still wins
 sudo install -Dm644 osyx.gschema.override $defaults

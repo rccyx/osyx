@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Adwaita's blue folders in the flavor's colors, every other icon still comes from Adwaita
+set -euo pipefail
+
+adwaita=/usr/share/icons/Adwaita/scalable
+colors=~/.local/state/osyx/gtk/folders.sed
+mkdir -p ~/.local/share/icons
+cd ~/.local/share/icons
+[[ -d OSyx && -f $colors ]] || exit 0
+
+mkdir -p OSyx/{places,status}
+for file in $(grep -l '#438de6' $adwaita/places/*.svg $adwaita/status/folder-open.svg); do
+    sed -E -f "$colors" "$file" >"OSyx/${file#"$adwaita/"}"
+done
+
+[[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || exit 0
+settings=(org.gnome.desktop.interface icon-theme)
+current=$(gsettings get "${settings[@]}" | tr -d "'")
+# someone who picked other icons keeps them
+[[ $current == OSyx* ]] || exit 0
+
+for old in OSyx-*; do
+    if [[ $old != "$current" ]]; then rm -rf "$old"; fi
+done
+# open apps only load icons again when the theme gets a new name
+new=OSyx-$(date +%s%N)
+cp -r OSyx "$new"
+gsettings set "${settings[@]}" "$new"
