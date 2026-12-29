@@ -1,0 +1,13 @@
+qt6-declarative-dev  # Qt Quick, the whole window
+qt6-wayland  # runs on Hyprland
+qt6-svg-plugins  # draws the icons
+qml6-module-qtquick  # what the QML files import
+qml6-module-qtquick-window  # the window
+qml6-module-qtquick-shapes  # draws the light around Confirm
+qml6-module-qt5compat-graphicaleffects  # colors the icons
+qml6-module-qtqml  # timers and signal connections
+qml6-module-qtqml-workerscript  # QtQml loads it, Debian ships it apart
+libpulse-dev  # hears the mic and plays recordings back
+libasound2-dev  # asks the sound card which channel is the mic
+libsndfile1-dev  # writes and reads the audio files
+libqt6sql6-sqlite  # keeps the waves, so the list opens right away
