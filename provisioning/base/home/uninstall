@@ -8,5 +8,5 @@ if [[ ! -d $theming/flavors ]]; then
     exit 0
 fi
 
-rm -rf $theming/{flavors,templates}
+rm -rf $theming/flavors
 echo "home uninstalled"

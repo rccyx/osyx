@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# the flavors, their templates and ~/.config/osyx, straight from the repo's home folder
+# the flavors and ~/.config/osyx, straight from the repo's home folder
 set -euo pipefail
 cd "$(dirname "$0")"
 
