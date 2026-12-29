@@ -4,7 +4,10 @@ Item {
     id: root
 
     required property var editor
-    property var taken: () => false
+
+    function taken(x: real): bool {
+        return false;
+    }
 
     HoverHandler {
         cursorShape: Qt.PointingHandCursor

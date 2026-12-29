@@ -54,11 +54,14 @@ Item {
 
     Ticker {
         id: clock
-        read: () => root.editor.position()
         moving: root.shown && root.player.playing
         rate: root.player.speed
         onValueChanged: if (moving)
             root.editor.follow(value)
+
+        function read(): real {
+            return root.editor.position();
+        }
     }
     Connections {
         target: root.editor
@@ -105,7 +108,10 @@ Item {
     CursorGrip {
         anchors.fill: parent
         editor: root.editor
-        taken: root.onHandle
+
+        function taken(x: real): bool {
+            return root.onHandle(x);
+        }
     }
 
     CutHandle {

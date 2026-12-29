@@ -1,0 +1,154 @@
+import QtQuick.tooling 1.2
+
+Module {
+    Component {
+        name: "voice::Bars"
+        accessSemantics: "reference"
+        prototype: "QQuickItem"
+        isCreatable: false
+        Property {
+            name: "levels"
+            type: "float"
+            isList: true
+            notify: "changed"
+        }
+        Property {
+            name: "accent"
+            type: "QColor"
+            notify: "changed"
+        }
+        Property {
+            name: "muted"
+            type: "QColor"
+            notify: "changed"
+        }
+        Property {
+            name: "pixel"
+            type: "double"
+            notify: "changed"
+        }
+        Signal {
+            name: "changed"
+        }
+    }
+    Component {
+        name: "voice::Tape"
+        accessSemantics: "reference"
+        prototype: "voice::Bars"
+        exports: ["voice/Tape 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property {
+            name: "seconds"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "zoom"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "strength"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "live"
+            type: "bool"
+            notify: "changed"
+        }
+        Method {
+            name: "seconds_in"
+            type: "double"
+            Parameter {
+                name: "pixels"
+                type: "double"
+            }
+        }
+        Method {
+            name: "within_reach"
+            type: "double"
+            Parameter {
+                name: "zoom"
+                type: "double"
+            }
+        }
+    }
+    Component {
+        name: "voice::Strip"
+        accessSemantics: "reference"
+        prototype: "voice::Bars"
+        exports: ["voice/Strip 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property {
+            name: "from"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "to"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "start"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "end"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
+            name: "flip"
+            type: "double"
+            notify: "changed"
+        }
+    }
+    Component {
+        name: "voice::Thumb"
+        accessSemantics: "reference"
+        prototype: "voice::Bars"
+        exports: ["voice/Thumb 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property {
+            name: "lit"
+            type: "double"
+            notify: "changed"
+        }
+    }
+    Component {
+        name: "voice::Time"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["voice/Time 1.0"]
+        exportMetaObjectRevisions: [256]
+        isCreatable: false
+        isSingleton: true
+        Method {
+            name: "digits"
+            type: "QString"
+            Parameter {
+                name: "seconds"
+                type: "double"
+            }
+        }
+        Method {
+            name: "tenths"
+            type: "QString"
+            Parameter {
+                name: "seconds"
+                type: "double"
+            }
+        }
+        Method {
+            name: "length"
+            type: "QString"
+            Parameter {
+                name: "seconds"
+                type: "double"
+            }
+        }
+    }
+}

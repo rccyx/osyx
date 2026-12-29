@@ -70,9 +70,12 @@ Page {
 
     Ticker {
         id: clock
-        read: () => root.player.position()
         moving: root.shown && root.player.playing
         rate: root.player.speed
+
+        function read(): real {
+            return root.player.position();
+        }
     }
 
     Connections {

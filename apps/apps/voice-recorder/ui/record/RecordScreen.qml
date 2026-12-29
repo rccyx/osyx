@@ -55,8 +55,11 @@ Page {
 
     Ticker {
         id: clock
-        read: () => root.recorder.seconds()
         moving: root.recorder.active && !root.recorder.paused
+
+        function read(): real {
+            return root.recorder.seconds();
+        }
     }
 
     Connections {

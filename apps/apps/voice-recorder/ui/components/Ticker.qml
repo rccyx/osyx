@@ -3,7 +3,6 @@ import QtQuick
 FrameAnimation {
     id: root
 
-    required property var read
     property bool moving: false
     property real rate: 1
     property real value: 0
@@ -11,12 +10,16 @@ FrameAnimation {
     running: moving
     onMovingChanged: sync()
 
+    function read(): real {
+        return 0;
+    }
+
     function sync(): void {
-        value = read();
+        value = root.read();
     }
 
     onTriggered: {
-        const real = read();
+        const real = root.read();
         const guess = value + Math.min(0.05, frameTime) * rate;
         value = Math.abs(real - guess) > 0.35 ? real : guess + (real - guess) * 0.08;
     }
