@@ -3,5 +3,6 @@ qt6-wayland  # runs on Hyprland
 qt6-svg-plugins  # draws the icons
 qml6-module-qtquick  # what the QML files import
 qml6-module-qtquick-window  # the fullscreen window
+qml6-module-qt5compat-graphicaleffects  # the shared Icon colors its svg with it
 qml6-module-qtqml  # timers and signal connections
 qml6-module-qtqml-workerscript  # QtQml loads it, Debian ships it apart
