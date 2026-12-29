@@ -20,7 +20,10 @@ Window {
 
     onOpenedChanged: {
         entrance.start();
-        modePanel.focusCurrent();
+        if (root.backend.deferred.hasPlan)
+            modePanel.focusCurrent();
+        else
+            actionPanel.focusAction(0);
     }
 
     Connections {
