@@ -3,8 +3,10 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QList>
 #include <QObject>
 #include <QPoint>
+#include <QQuickItem>
 #include <QTest>
 #include <QWheelEvent>
 #include <Qt>
@@ -12,6 +14,15 @@
 #include <algorithm>
 
 namespace {
+QList<QObject*> _entrances(const QQuickItem* item)
+{
+  auto found = item->findChildren<QObject*>("rise", Qt::FindDirectChildrenOnly);
+  for (const auto* child : item->childItems()) {
+    found.append(_entrances(child));
+  }
+  return found;
+}
+
 void tab_goes_through_the_pages_and_wraps_to_the_first()
 {
   Overlay overlay(numbered_apps(22));
@@ -68,8 +79,7 @@ void changing_page_fades_without_sliding()
 void tiles_only_rise_when_the_launcher_opens()
 {
   const auto settled = [](const Overlay& overlay) {
-    const auto entrances = overlay.window()->findChildren<QObject*>(
-        "rise", Qt::FindChildrenRecursively);
+    const auto entrances = _entrances(overlay.window()->contentItem());
     check(!entrances.isEmpty());
     return std::ranges::none_of(entrances, [](const QObject* rise) {
       return rise->property("running").toBool();

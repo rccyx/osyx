@@ -65,7 +65,7 @@ void enter_launches_the_selected_result()
   overlay.type("apple");
   QTest::keyClick(overlay.window(), Qt::Key_Tab);
   QTest::keyClick(overlay.window(), Qt::Key_Return);
-  check(overlay.workspace().error().startsWith("Apple Photos:"));
+  check(overlay.workspace().error().startsWith("can't open: Apple Photos:"));
 }
 
 void failed_launch_keeps_the_window_open()
