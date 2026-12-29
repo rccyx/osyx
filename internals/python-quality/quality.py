@@ -66,6 +66,31 @@ def _scopes() -> list[Scope]:
     ]
 
 
+def _program(file: Path) -> Path:
+    folders = file.relative_to(ROOT).parents
+    return next(
+        (
+            folder
+            for folder in folders
+            if folder.name and not folder.name.isidentifier()
+        ),
+        Path(),
+    )
+
+
+def _mypy_commands(scope: Scope) -> list[list[str]]:
+    mypy = ["mypy", "--config-file", str(CONFIG)]
+    programs: dict[Path, list[str]] = {}
+    implementations: list[list[str]] = []
+    for file in scope.files:
+        # mypy cannot accept both a stub and its implementation in one run.
+        if file.suffix == ".py" and file.with_suffix(".pyi") in scope.files:
+            implementations.append([*mypy, str(file)])
+        else:
+            programs.setdefault(_program(file), []).append(str(file))
+    return [*([*mypy, *files] for files in programs.values()), *implementations]
+
+
 def _test_commands(scope: Scope) -> list[list[str]]:
     directories = {
         parent
@@ -95,22 +120,9 @@ def _commands(mode: str, scope: Scope) -> list[list[str]]:
             return [[*ruff_format, "--check", *files]]
         case "lint":
             source_roots = ",".join(str(path) for path in scope.import_roots)
-            # mypy cannot accept both a stub and its implementation in one run.
-            mypy_files = [
-                str(file)
-                for file in scope.files
-                if file.suffix != ".py" or file.with_suffix(".pyi") not in scope.files
-            ]
-            mypy = ["mypy", "--config-file", str(CONFIG)]
-            implementations = [
-                [*mypy, str(file)]
-                for file in scope.files
-                if file.suffix == ".py" and file.with_suffix(".pyi") in scope.files
-            ]
             return [
                 [*ruff_check, *files],
-                [*mypy, *mypy_files],
-                *implementations,
+                *_mypy_commands(scope),
                 [
                     "pylint",
                     "--rcfile",
