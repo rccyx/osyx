@@ -9,7 +9,6 @@ url = "https://calendar.google.com"
 aliases = ["cal"]
 
 
-
 [[apps]]
 name = "Slack"
 icon = "slack"
@@ -200,6 +199,12 @@ name = "Plate"
 icon = "plate"
 command = ["kitty", "plate"]
 aliases = ["system"]
+
+[[apps]]
+name = "Voice Recorder"
+icon = "voice-recorder"
+command = ["voice-recorder"]
+aliases = ["voice", "mic"]
 
 [[apps]]
 name = "Audio Visualizer"
