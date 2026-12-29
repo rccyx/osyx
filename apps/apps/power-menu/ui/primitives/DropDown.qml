@@ -11,7 +11,7 @@ Item {
 
     implicitHeight: expanded ? contentHeight + Style.spacing.panelGap : 0
     height: implicitHeight
-    visible: height > 0
+    visible: expanded || height > 0
     enabled: expanded
     clip: true
 
