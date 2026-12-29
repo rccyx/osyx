@@ -241,6 +241,12 @@ icon = "proc"
 command = ["kitty", "proc"]
 aliases = ["processes", "task manager"]
 
+[[apps]]
+name = "Services"
+icon = "services"
+command = ["kitty", "svc"]
+aliases = ["svc", "systemd", "units"]
+
 
 
 
