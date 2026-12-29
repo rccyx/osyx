@@ -8,5 +8,6 @@ Action 1.0 components/Action.qml
 Entrance 1.0 components/Entrance.qml
 Field 1.0 components/Field.qml
 Glass 1.0 components/Glass.qml
+Icon 1.0 components/Icon.qml
 Label 1.0 components/Label.qml
 Tile 1.0 components/Tile.qml
