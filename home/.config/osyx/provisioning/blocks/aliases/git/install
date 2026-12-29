@@ -13,7 +13,4 @@ cp bin/* ~/.local/bin
 install -Dm644 aliases.zsh ~/.config/osyx/zsh/aliases-git.zsh
 # our git config reads this one when it's there
 install -Dm644 aliases.conf ~/.config/osyx/git/aliases.conf
-mkdir -p ~/.config/osyx/theming/templates
-cp -r templates/. ~/.config/osyx/theming/templates
-if command -v flavors >/dev/null; then flavors switch; fi
 echo "git installed"
