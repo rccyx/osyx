@@ -17,17 +17,17 @@ Column {
         {
             label: "Now",
             mode: "now",
-            icon: "qrc:/icons/shutdown.svg"
+            icon: "shutdown"
         },
         {
             label: "Schedule",
             mode: "schedule",
-            icon: "qrc:/icons/schedule.svg"
+            icon: "schedule"
         },
         {
             label: "After task",
             mode: "task",
-            icon: "qrc:/icons/tasks.svg"
+            icon: "tasks"
         }
     ]
 
@@ -89,7 +89,7 @@ Column {
                     SurfaceButton {
                         id: chip
                         label: entry.modelData.label
-                        iconSource: entry.modelData.icon
+                        icon: entry.modelData.icon
                         selected: panel.deferred.mode === entry.modelData.mode
                         locked: panel.deferred.hasPlan
                         onActivated: panel.deferred.setMode(entry.modelData.mode)

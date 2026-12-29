@@ -100,32 +100,16 @@ Entrance {
             opacity: actionBtn.emphasized ? 1 : 0.5
         }
 
-        Item {
-            id: iconContainer
+        Icon {
             anchors.centerIn: parent
             width: parent.width * 0.42
             height: parent.height * 0.42
+            name: actionBtn.action
+            color: actionBtn.confirming ? actionBtn.confirmColor : actionBtn.emphasized ? Style.colors.accent : Style.colors.iconMuted
 
-            Image {
-                id: icon
-                anchors.fill: parent
-                source: "qrc:/icons/" + actionBtn.action + ".svg"
-                sourceSize.width: Math.ceil(width * 2)
-                sourceSize.height: Math.ceil(height * 2)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                antialiasing: true
-                visible: false
-            }
-
-            ColorOverlay {
-                anchors.fill: icon
-                source: icon
-                color: actionBtn.confirming ? actionBtn.confirmColor : actionBtn.emphasized ? Style.colors.accent : Style.colors.iconMuted
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Motion.pointer
-                    }
+            Behavior on color {
+                ColorAnimation {
+                    duration: Motion.pointer
                 }
             }
         }

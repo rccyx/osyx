@@ -6,7 +6,7 @@ Rectangle {
     id: root
 
     required property string label
-    property url iconSource: ""
+    property string icon: ""
     property bool selected: false
     property bool compact: false
     property bool locked: false
@@ -45,11 +45,19 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Style.spacing.xs
 
-        TintedIcon {
-            visible: root.iconSource.toString() !== ""
+        Icon {
+            visible: root.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
-            source: root.iconSource
-            tint: root.selected || pointer.containsMouse || root.activeFocus ? Style.colors.accent : Style.colors.textSoft
+            width: Style.spacing.miniIcon
+            height: width
+            name: root.icon
+            color: root.selected || pointer.containsMouse || root.activeFocus ? Style.colors.accent : Style.colors.textSoft
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Motion.pointer
+                }
+            }
         }
 
         TextLabel {
