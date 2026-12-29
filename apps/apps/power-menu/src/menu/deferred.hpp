@@ -47,17 +47,17 @@ private:
 public:
   explicit Deferred(jobs::Store store, QObject* parent = nullptr);
 
-  [[nodiscard]] QString mode() const;
+  [[nodiscard]] const QString& mode() const;
   [[nodiscard]] int duration() const;
   [[nodiscard]] int hours() const;
   [[nodiscard]] int minutes() const;
   [[nodiscard]] int seconds() const;
   [[nodiscard]] qint64 now_seconds() const;
   [[nodiscard]] QString armed_action() const;
-  [[nodiscard]] QString task() const;
+  [[nodiscard]] const QString& task() const;
   [[nodiscard]] int task_index() const;
   [[nodiscard]] QString outcome() const;
-  [[nodiscard]] QString message() const;
+  [[nodiscard]] const QString& message() const;
   [[nodiscard]] bool has_plan() const;
   [[nodiscard]] QVariantList tasks() const;
 

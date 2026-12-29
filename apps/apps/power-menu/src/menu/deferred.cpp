@@ -45,7 +45,7 @@ Deferred::Deferred(jobs::Store store, QObject* parent)
   _refresh_timer.start();
 }
 
-QString Deferred::mode() const
+const QString& Deferred::mode() const
 {
   return _mode;
 }
@@ -73,7 +73,7 @@ QString Deferred::armed_action() const
 {
   return _plan ? key(_plan->action) : QString{};
 }
-QString Deferred::task() const
+const QString& Deferred::task() const
 {
   return _task;
 }
@@ -85,7 +85,7 @@ QString Deferred::outcome() const
 {
   return _outcome == jobs::Outcome::failure ? "failure" : "success";
 }
-QString Deferred::message() const
+const QString& Deferred::message() const
 {
   return _message;
 }

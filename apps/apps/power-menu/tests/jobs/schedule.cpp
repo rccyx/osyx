@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QTemporaryDir>
+#include <optional>
 
 namespace {
 using power::Action;

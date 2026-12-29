@@ -1,6 +1,7 @@
 #include "harness/check.hpp"
 #include "harness/file.hpp"
 #include "jobs/plan.hpp"
+#include "jobs/store.hpp"
 #include "menu/menu.hpp"
 #include "window/overlay.hpp"
 
