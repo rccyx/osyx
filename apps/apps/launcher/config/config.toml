@@ -207,6 +207,12 @@ command = ["voice-recorder"]
 aliases = ["voice", "mic"]
 
 [[apps]]
+name = "Audio"
+icon = "jack"
+command = ["kitty", "audio"]
+aliases = ["sound", "volume", "speakers"]
+
+[[apps]]
 name = "Audio Visualizer"
 icon = "lookas"
 command = ["kitty", "lookas"]
