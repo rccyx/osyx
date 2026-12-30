@@ -1,0 +1,16 @@
+[Unit]
+Description=Keeps the secrets of the apps
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.secrets
+ExecStart=%h/.local/libexec/osyx/open-keyring
+Restart=on-failure
+NoNewPrivileges=true
+# it never needs the internet
+RestrictAddressFamilies=AF_UNIX
+# a crash can't write secrets to the disk
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

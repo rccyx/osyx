@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# apps like Chrome keep their secrets in oo7, and it opens by itself at login.
+# builders/oo7_builder/build picks the version
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+# oo7 would find these and stay locked
+if compgen -G "$HOME/.local/share/keyrings/*.keyring" >/dev/null; then
+    echo "keyring: there's an old GNOME keyring in ~/.local/share/keyrings, move it away first" >&2
+    exit 1
+fi
+
+changed=
+place() {
+    if ! cmp -s "$1" "$2"; then
+        install -Dm"$3" "$1" "$2"
+        changed=1
+    fi
+}
+
+programs=$HOME/.local/libexec/osyx
+build=../../../builders/oo7_builder/build
+installed=$HOME/.local/state/osyx/blocks/keyring
+if [[ ! -x $programs/oo7-daemon || ! -x $HOME/.local/bin/oo7-cli ]] || ! cmp -s "$build" "$installed"; then
+    ../../runtimes/rust/install
+    built=$(mktemp -d)
+    trap 'rm -rf "$built"' EXIT
+    "$build" "$built"
+    place "$built/oo7-daemon" "$programs/oo7-daemon" 755
+    place "$built/oo7-cli" "$HOME/.local/bin/oo7-cli" 755
+    place "$build" "$installed" 644
+fi
+
+place open-keyring "$programs/open-keyring" 755
+place keyring.service "$HOME/.config/systemd/user/keyring.service" 644
+place org.freedesktop.secrets.service "$HOME/.local/share/dbus-1/services/org.freedesktop.secrets.service" 644
+
+systemctl --user enable --quiet keyring.service
+# the OS installer has no login session, there it starts at the first login
+if [[ -d /run/systemd/system ]]; then
+    if [[ -n $changed ]]; then
+        systemctl --user daemon-reload
+        busctl --user --quiet call org.freedesktop.DBus / org.freedesktop.DBus ReloadConfig
+        systemctl --user restart keyring.service
+    else
+        systemctl --user start keyring.service
+    fi
+fi
+if [[ -n $changed ]]; then echo "keyring installed"; else echo "keyring already installed"; fi

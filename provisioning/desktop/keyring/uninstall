@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# what's in the keyring stays, so it needs a password you know before the key goes
+set -euo pipefail
+
+programs=$HOME/.local/libexec/osyx
+key=$HOME/.local/share/osyx/keyring.key
+keyring=$HOME/.local/share/keyrings/v1/login.keyring
+
+if [[ ! -e $programs/oo7-daemon ]]; then
+    echo "keyring not installed"
+    exit 0
+fi
+
+if [[ -e $key && -e $keyring ]]; then
+    # a key that doesn't fit gives an empty list
+    secrets=$(systemd-creds decrypt --quiet --user --name=oo7.keyring-encryption-password "$key" - |
+        "$HOME/.local/bin/oo7-cli" list --keyring "$keyring" --secret - --json)
+    if [[ $secrets != "[]" ]]; then
+        echo "keyring: run oo7-cli change-secret first, or nothing can open your keyring after this" >&2
+        exit 1
+    fi
+fi
+
+systemctl --user disable --quiet --now keyring.service
+rm -f "$programs"/{oo7-daemon,open-keyring} ~/.local/bin/oo7-cli "$key" \
+    ~/.config/systemd/user/keyring.service \
+    ~/.local/share/dbus-1/services/org.freedesktop.secrets.service \
+    ~/.local/state/osyx/blocks/keyring
+rmdir --ignore-fail-on-non-empty "$programs"
+systemctl --user daemon-reload
+echo "keyring uninstalled"

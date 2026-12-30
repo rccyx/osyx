@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# the key only opens on this machine, for this user. a lost key isn't replaced,
+# a new one couldn't open the old keyring
+set -euo pipefail
+umask 077
+
+name=oo7.keyring-encryption-password
+key=$HOME/.local/share/osyx/keyring.key
+
+if [[ ! -e $key && ! -e $HOME/.local/share/keyrings/v1/login.keyring ]]; then
+    mkdir -p "${key%/*}"
+    head -c 32 /dev/urandom | base64 -w0 |
+        systemd-creds encrypt --quiet --user --with-key=host --name="$name" - "$key.new"
+    mv "$key.new" "$key"
+fi
+
+# with no key oo7 still runs, the keyring just stays locked
+{ systemd-creds decrypt --quiet --user --name="$name" "$key" - || true; } |
+    "$HOME/.local/libexec/osyx/oo7-daemon" --login
