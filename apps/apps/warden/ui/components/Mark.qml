@@ -10,7 +10,7 @@ Item {
     readonly property bool aside: backend.typing && backend.icon === "fingerprint"
     readonly property bool unlocking: backend.checking && backend.icon === "key"
     readonly property bool glowing: backend.waiting || backend.checking && !unlocking
-    property real pulse: 0
+    property real pulse
 
     width: Sizes.markSize
     height: Sizes.markSize

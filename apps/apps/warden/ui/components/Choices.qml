@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../tokens"
 
@@ -27,7 +29,7 @@ Row {
 
             objectName: "choice" + index
             text: modelData
-            onClicked: root.backend.choose(index)
+            onClicked: root.backend.choose(choice.index)
 
             Keys.onPressed: event => {
                 event.accepted = true;
