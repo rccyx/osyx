@@ -14,7 +14,6 @@
 #include <polkitqt1-agent-session.h>
 #include <polkitqt1-details.h>
 #include <polkitqt1-identity.h>
-#include <pwd.h>
 #include <unistd.h>
 #include <vector>
 
@@ -34,8 +33,9 @@ std::vector<uid_t> _users(const PolkitQt1::Identity::List& identities)
 
 QString _account(uid_t user)
 {
-  const auto* entry = user == getuid() ? nullptr : getpwuid(user);
-  return entry == nullptr ? QString{} : QString::fromLocal8Bit(entry->pw_name);
+  return user == getuid()
+             ? QString{}
+             : PolkitQt1::UnixUserIdentity(user).toString().section(':', 1);
 }
 
 struct About
