@@ -1,7 +1,7 @@
 #ifndef LAUNCHER_CONFIG_WEB_HPP
 #define LAUNCHER_CONFIG_WEB_HPP
 
-#include "config/table.hpp"
+#include "settings/table.hpp"
 
 #include <QString>
 #include <QStringList>

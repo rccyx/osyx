@@ -1,8 +1,9 @@
 #include "app/window.hpp"
 
 #include "config/config.hpp"
-#include "diagnostic.hpp"
 #include "icons/icons.hpp"
+#include "settings/failure.hpp"
+#include "settings/theme.hpp"
 #include "workspace/workspace.hpp"
 
 #include <QDir>
@@ -23,7 +24,7 @@
 namespace launcher {
 namespace {
 
-using diagnostic::exits_with;
+using osyx::settings::exits_with;
 
 auto _load_window(QQmlApplicationEngine& engine)
 {
@@ -86,9 +87,9 @@ int _display(WorkspaceConfig config, bool offscreen)
 
 int _open_themed(WorkspaceConfig& workspace, bool offscreen)
 {
-  return config::load_theme(workspace.theme_path)
+  return osyx::settings::load_theme(workspace.theme_path)
       .match(
-          [&workspace, offscreen](const Theme& theme) {
+          [&workspace, offscreen](const osyx::settings::Theme& theme) {
             workspace.theme = theme;
             return _display(std::move(workspace), offscreen);
           },

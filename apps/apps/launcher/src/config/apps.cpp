@@ -1,7 +1,7 @@
 #include "config/config.hpp"
-#include "config/table.hpp"
 #include "config/web.hpp"
 #include "icons/lookup.hpp"
+#include "settings/table.hpp"
 
 #include <QByteArray>
 #include <QString>
@@ -18,6 +18,8 @@
 
 namespace launcher::config {
 namespace {
+
+using osyx::settings::text;
 
 struct Fields
 {
@@ -169,7 +171,7 @@ ryx::Result<QVector<App>, QString> _entries(const toml::table& doc)
 
 ryx::Result<QVector<App>, QString> parse_apps(const QByteArray& document)
 {
-  return parse_table(document).and_then(_entries);
+  return osyx::settings::parse_table(document).and_then(_entries);
 }
 
 }

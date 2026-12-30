@@ -1,7 +1,7 @@
 #include "app/app.hpp"
 
 #include "app/window.hpp"
-#include "diagnostic.hpp"
+#include "settings/failure.hpp"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -18,7 +18,7 @@
 namespace launcher {
 namespace {
 
-using diagnostic::exits_with;
+using osyx::settings::exits_with;
 
 auto _check_platform(bool offscreen)
 {
@@ -108,12 +108,12 @@ auto _select_platform()
 
 int run(int argc, char** argv)
 {
+  QCoreApplication::setApplicationName("launcher");
   return _check_arguments(argc)
       .next(_select_platform)
       .match(
           [&] {
             const QGuiApplication app(argc, argv);
-            QCoreApplication::setApplicationName("launcher");
             return _open();
           },
           ryx::on<"InvalidArguments">(exits_with(EX_USAGE)),

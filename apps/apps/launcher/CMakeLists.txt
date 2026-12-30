@@ -3,7 +3,7 @@ set(CMAKE_AUTOMOC ON)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Test)
 
 add_app(launcher)
-target_link_libraries(launcher_core PUBLIC Qt6::Quick osyx::errors_qt)
+target_link_libraries(launcher_core PUBLIC Qt6::Quick osyx::errors_qt osyx::settings)
 embed_ui(launcher)
 
 if(BUILD_TESTS)

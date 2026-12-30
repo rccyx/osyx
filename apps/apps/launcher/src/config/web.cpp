@@ -1,6 +1,6 @@
 #include "config/web.hpp"
 
-#include "config/table.hpp"
+#include "settings/table.hpp"
 
 #include <QChar>
 #include <QFileInfo>
@@ -12,6 +12,8 @@
 
 namespace launcher::config {
 namespace {
+
+using osyx::settings::text;
 
 bool _has_controls(const QString& value)
 {

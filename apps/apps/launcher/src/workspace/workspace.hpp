@@ -3,7 +3,8 @@
 
 #include "catalog/catalog.hpp"
 #include "config/config.hpp"
-#include "workspace/live_theme.hpp"
+#include "settings/live_theme.hpp"
+#include "settings/theme.hpp"
 
 #include <QObject>
 #include <QString>
@@ -19,7 +20,7 @@ struct WorkspaceConfig
   QVector<App> apps;
   QStringList icons;
   QString theme_path;
-  Theme theme;
+  osyx::settings::Theme theme;
 };
 
 class Workspace final : public QObject
@@ -38,7 +39,7 @@ class Workspace final : public QObject
 private:
   Catalog _catalog;
   QStringList _icon_directories;
-  LiveTheme _theme;
+  osyx::settings::LiveTheme _theme;
   QString _error;
   int _selected{-1};
   int _page_direction{0};

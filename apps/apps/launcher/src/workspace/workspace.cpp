@@ -2,10 +2,10 @@
 
 #include "catalog/catalog.hpp"
 #include "config/config.hpp"
-#include "diagnostic.hpp"
 #include "icons/lookup.hpp"
+#include "settings/failure.hpp"
+#include "settings/live_theme.hpp"
 #include "workspace/launch.hpp"
-#include "workspace/live_theme.hpp"
 
 #include <QObject>
 #include <QPoint>
@@ -25,7 +25,8 @@ Workspace::Workspace(WorkspaceConfig config, QObject* parent)
     , _icon_directories(std::move(config.icons))
     , _theme(std::move(config.theme_path), config.theme)
 {
-  connect(&_theme, &LiveTheme::changed, this, &Workspace::themeChanged);
+  connect(&_theme, &osyx::settings::LiveTheme::changed, this,
+          &Workspace::themeChanged);
 }
 
 QVariantList Workspace::tiles() const
@@ -186,7 +187,7 @@ void Workspace::activate(int index)
       .ctx(app->name)
       .match([this] { cancel(); },
              ryx::on<"LaunchFailed">([this](const auto& failure) {
-               _set_error(diagnostic::describe(failure));
+               _set_error(osyx::settings::describe(failure));
              }));
 }
 
