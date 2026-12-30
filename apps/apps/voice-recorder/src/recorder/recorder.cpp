@@ -150,17 +150,18 @@ void Recorder::_hear(const audio::Samples& samples)
   if (_state != State::recording || !_take) {
     return;
   }
-  _take->add(samples).match([this] { _show_wave(); },
-                            ryx::on<"TakeUnwritten">([this](const auto& failure) {
-                              diagnostic::report(failure);
-                              _stop_listening(State::paused,
-                                              osyx::settings::describe(failure));
-                            }));
+  auto& take = *_take;
+  take.add(samples).match([this, &take] { _show_wave(take); },
+                          ryx::on<"TakeUnwritten">([this](const auto& failure) {
+                            diagnostic::report(failure);
+                            _stop_listening(State::paused,
+                                            osyx::settings::describe(failure));
+                          }));
 }
 
-void Recorder::_show_wave()
+void Recorder::_show_wave(const Take& take)
 {
-  const auto& bars = _take->bars();
+  const auto& bars = take.bars();
   _skipped = std::max<qsizetype>(0, bars.size() - MOST_BARS);
   _wave = bars.sliced(_skipped);
   Q_EMIT heard();

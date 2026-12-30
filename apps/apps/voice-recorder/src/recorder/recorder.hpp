@@ -72,7 +72,7 @@ private:
   void _begin(Take take);
   void _listen();
   void _hear(const audio::Samples& samples);
-  void _show_wave();
+  void _show_wave(const Take& take);
   void _follow_mic();
   void _lose_mic(const QString& cause);
   void _stop_listening(State next, const QString& reason);

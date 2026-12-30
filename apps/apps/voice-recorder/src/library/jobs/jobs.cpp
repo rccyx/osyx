@@ -19,20 +19,25 @@
 namespace voice {
 namespace {
 
-auto _measure(const QString& path, const std::atomic_bool& stop)
+ryx::Result<audio::Waveform, QString> _waveform(audio::Reader& file,
+                                                const std::atomic_bool& stop)
+{
+  constexpr std::size_t CHUNK = 4800;
+  audio::Meter meter(file.rate());
+  audio::Samples samples(CHUNK);
+  auto count = file.read(samples);
+  while (count && *count > 0 && !stop) {
+    meter.add(std::span(samples).first(*count));
+    count = file.read(samples);
+  }
+  return count.transform([&](std::size_t) { return meter.waveform(); });
+}
+
+auto _open_and_measure(const QString& path, const std::atomic_bool& stop)
 {
   return ryx::run<"MeasureFailed">([path, &stop] {
-           return audio::Reader::open(path).and_then([&stop](audio::Reader file) {
-             constexpr std::size_t CHUNK = 4800;
-             audio::Meter meter(file.rate());
-             audio::Samples samples(CHUNK);
-             auto count = file.read(samples);
-             while (count && *count > 0 && !stop) {
-               meter.add(std::span(samples).first(*count));
-               count = file.read(samples);
-             }
-             return count.transform([&](std::size_t) { return meter.waveform(); });
-           });
+           return audio::Reader::open(path).and_then(
+               [&stop](audio::Reader file) { return _waveform(file, stop); });
          })
       .msg<"can't measure the recording">()
       .ctx(path);
@@ -55,21 +60,24 @@ Jobs::~Jobs()
 
 void Jobs::measure(const QString& name)
 {
-  _measuring.start([this, name] {
-    _measure(_folder.path(name), _stop)
-        .match(
-            [this, &name](const audio::Waveform& waveform) {
-              if (!_stop) {
-                Q_EMIT measured(name, waveform);
-              }
-            },
-            ryx::on<"MeasureFailed">(diagnostic::warns()));
-  });
+  _measuring.start([this, name] { _measure(name); });
 }
 
 void Jobs::cut(const Edit& edit)
 {
   _cutting.start([this, edit] { _cut(edit); });
+}
+
+void Jobs::_measure(const QString& name)
+{
+  _open_and_measure(_folder.path(name), _stop)
+      .match(
+          [this, &name](const audio::Waveform& waveform) {
+            if (!_stop) {
+              Q_EMIT measured(name, waveform);
+            }
+          },
+          ryx::on<"MeasureFailed">(diagnostic::warns()));
 }
 
 void Jobs::_cut(const Edit& edit)

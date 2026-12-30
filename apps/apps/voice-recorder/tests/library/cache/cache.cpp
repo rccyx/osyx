@@ -9,6 +9,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QTemporaryDir>
+#include <optional>
 #include <ryx/ryx.hpp>
 
 namespace {
@@ -32,7 +33,9 @@ void remembers_the_wave_of_an_unchanged_recording()
   const ryx::Result saved = cache.save(_recording());
   check(saved.has_value());
   const ryx::Result found = cache.waveform(_recording());
-  check(found && *found && (*found)->bars == _recording().waveform.bars);
+  check(found.has_value());
+  const auto wave = found.value_or(std::nullopt);
+  check(wave && wave->bars == _recording().waveform.bars);
 }
 
 void forgets_the_wave_when_the_file_changed()

@@ -25,7 +25,8 @@ struct Copy
   audio::Writer writer;
 };
 
-[[nodiscard]] ryx::Result<void, QString> add(Copy& copy, const audio::Part& part);
+[[nodiscard]] ryx::Result<audio::Waveform, QString>
+copy_parts(Copy& copy, const audio::Parts& parts);
 
 [[nodiscard]] inline auto cut(const Cut& cut)
 {
@@ -41,14 +42,8 @@ struct Copy
             });
       })
       .msg<"can't create the edit">()
-      .next<"DraftUnwritten">([parts = cut.parts](Copy& copy) {
-        ryx::Result<void, QString> written = ryx::ok();
-        for (const auto& part : parts) {
-          written = written.and_then([&] { return add(copy, part); });
-        }
-        return written.and_then([&copy] { return copy.writer.close(); })
-            .transform([&copy] { return copy.meter.waveform(); });
-      })
+      .next<"DraftUnwritten">(
+          [parts = cut.parts](Copy& copy) { return copy_parts(copy, parts); })
       .msg<"can't write the edit">()
       .ctx(cut.from);
 }

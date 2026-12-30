@@ -2,6 +2,7 @@
 
 #include "audio/file.hpp"
 #include "audio/format.hpp"
+#include "audio/meter.hpp"
 #include "audio/parts.hpp"
 
 #include <QString>
@@ -46,9 +47,7 @@ ryx::Result<Progress, QString> _advance(Copy& copy, const Progress& at)
       });
 }
 
-}
-
-ryx::Result<void, QString> add(Copy& copy, const audio::Part& part)
+ryx::Result<void, QString> _add(Copy& copy, const audio::Part& part)
 {
   auto progress = copy.reader.seek(part.start).transform([&] {
     return Progress{.done = 0, .total = copy.reader.samples_in(part.seconds())};
@@ -57,6 +56,19 @@ ryx::Result<void, QString> add(Copy& copy, const audio::Part& part)
     progress = _advance(copy, *progress);
   }
   return progress.transform([](const Progress&) {});
+}
+
+}
+
+ryx::Result<audio::Waveform, QString> copy_parts(Copy& copy,
+                                                 const audio::Parts& parts)
+{
+  ryx::Result<void, QString> written = ryx::ok();
+  for (const auto& part : parts) {
+    written = written.and_then([&] { return _add(copy, part); });
+  }
+  return written.and_then([&copy] { return copy.writer.close(); })
+      .transform([&copy] { return copy.meter.waveform(); });
 }
 
 }

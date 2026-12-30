@@ -85,6 +85,7 @@ Q_SIGNALS:
 
 private:
   void _load_waveforms();
+  void _load_waveform(int row);
   void _add(const QString& name, const audio::Waveform& waveform);
   void _renamed(int row, const QString& name);
   void _measured(const QString& name, const audio::Waveform& waveform);

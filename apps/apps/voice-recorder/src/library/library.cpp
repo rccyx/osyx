@@ -125,21 +125,26 @@ void Library::undo()
 void Library::_load_waveforms()
 {
   for (int row = 0; row < _recordings.count(); ++row) {
-    const auto& recording = _recordings.at(row);
-    _cache.waveform(recording).match(
-        [&](const std::optional<audio::Waveform>& found) {
-          if (found) {
-            _recordings.set_waveform(row, *found);
-          }
-          else {
-            _jobs.measure(recording.name);
-          }
-        },
-        ryx::on<"WaveUnread">([&](const auto& failure) {
-          diagnostic::warn(failure);
-          _jobs.measure(recording.name);
-        }));
+    _load_waveform(row);
   }
+}
+
+void Library::_load_waveform(int row)
+{
+  const auto& recording = _recordings.at(row);
+  _cache.waveform(recording).match(
+      [&](const std::optional<audio::Waveform>& found) {
+        if (found) {
+          _recordings.set_waveform(row, *found);
+        }
+        else {
+          _jobs.measure(recording.name);
+        }
+      },
+      ryx::on<"WaveUnread">([&](const auto& failure) {
+        diagnostic::warn(failure);
+        _jobs.measure(recording.name);
+      }));
 }
 
 void Library::_add(const QString& name, const audio::Waveform& waveform)

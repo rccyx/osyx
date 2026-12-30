@@ -51,6 +51,7 @@ Q_SIGNALS:
   void said(const QString& message);
 
 private:
+  void _measure(const QString& name);
   void _cut(const Edit& edit);
 };
 
