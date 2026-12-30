@@ -37,7 +37,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: provisioning packages/blocks packages/icons apps cmd home brand internals .github/scripts
+          paths: provisioning builders/oo7_builder packages/blocks packages/icons apps cmd home brand internals .github/scripts
 
       # smoke never logs in here, lingering gives it the user manager a login would
       - name: prepare machine
