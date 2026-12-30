@@ -21,7 +21,6 @@ private:
   QString _problem;
   QFileSystemWatcher _watcher;
   QTimer _debounce;
-  QTimer _retry;
 
 public:
   LiveTheme(QString path, const Theme& theme);

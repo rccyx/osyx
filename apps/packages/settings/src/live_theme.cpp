@@ -31,9 +31,6 @@ LiveTheme::LiveTheme(QString path, const Theme& theme)
   connect(&_watcher, &QFileSystemWatcher::fileChanged, this, touched);
   connect(&_watcher, &QFileSystemWatcher::directoryChanged, this, touched);
   _watch();
-  _retry.setInterval(1500);
-  connect(&_retry, &QTimer::timeout, this, &LiveTheme::_reload);
-  _retry.start();
 }
 
 QVariantMap LiveTheme::colors() const
