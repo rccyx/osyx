@@ -68,7 +68,9 @@ def test_huge_command_keeps_its_start_and_its_end() -> None:
     assert len(line) == 2005
 
 
-@pytest.mark.parametrize("option", ["-S", "-A", "-n", "-kS", "--stdin", "--askpass", "A=1 -n"])
+@pytest.mark.parametrize(
+    "option", ["-S", "-A", "-n", "-kS", "--stdin", "--askpass", "A=1 -n"]
+)
 def test_password_from_elsewhere_skips_the_box(option: str) -> None:
     assert wants_terminal(["sudo", *option.split(), "ls"])
 

@@ -15,7 +15,6 @@
 #include <polkitqt1-details.h>
 #include <polkitqt1-identity.h>
 #include <pwd.h>
-#include <sys/types.h>
 #include <unistd.h>
 #include <vector>
 

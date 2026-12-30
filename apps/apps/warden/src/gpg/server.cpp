@@ -11,6 +11,7 @@
 #include <array>
 #include <assuan.h>
 #include <chrono>
+#include <cstddef>
 #include <gpg-error.h>
 #include <ryx/ryx.hpp>
 #include <string_view>

@@ -1,6 +1,7 @@
 #include "screen/hyprland.hpp"
 
 #include "harness/check.hpp"
+#include "screen/view.hpp"
 
 #include <QByteArray>
 #include <QCoreApplication>

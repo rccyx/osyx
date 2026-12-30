@@ -8,6 +8,7 @@
 #include <QList>
 #include <QString>
 #include <array>
+#include <cstddef>
 #include <fcntl.h>
 #include <ryx/ryx.hpp>
 #include <unistd.h>

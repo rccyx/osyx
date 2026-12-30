@@ -19,6 +19,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <fcntl.h>
 #include <ryx/ryx.hpp>
 #include <thread>
