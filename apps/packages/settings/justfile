@@ -1,0 +1,30 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+export PYTHONPATH := "../.."
+
+alias b := build
+alias l := lint
+alias f := format
+alias fc := format-check
+alias id := install-dev
+
+default:
+    @just --list
+
+build:
+    @python3 -m orch build
+
+lint:
+    @python3 -m orch lint
+
+format:
+    @find include src -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
+
+format-check:
+    @find include src -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
+
+install-dev:
+    @python3 -m orch dev
+
+clean:
+    rm -rf build

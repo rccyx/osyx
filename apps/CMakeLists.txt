@@ -112,6 +112,7 @@ set(APP "" CACHE STRING "App or package to build")
 if(EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/CMakeLists.txt")
   # only the apps that link it compile it
   add_subdirectory(packages/errors EXCLUDE_FROM_ALL)
+  add_subdirectory(packages/settings EXCLUDE_FROM_ALL)
   add_subdirectory("apps/${APP}")
 elseif(EXISTS "${PROJECT_SOURCE_DIR}/packages/${APP}/CMakeLists.txt")
   add_subdirectory("packages/${APP}")
