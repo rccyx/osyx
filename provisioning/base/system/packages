@@ -1,5 +1,5 @@
 gnupg  # checks signatures, signs commits
-pinentry-gnome3  # the box that asks for the GPG password, until OSyx has its own when I have some time
+pinentry-curses  # asks for the GPG password in the terminal, warden asks on the desktop
 locales  # UTF-8
 tzdata  # time zones
 dbus-user-session  # D-Bus for the desktop
