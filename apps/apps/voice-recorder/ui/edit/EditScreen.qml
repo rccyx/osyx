@@ -9,6 +9,7 @@ Page {
     required property var player
     required property var editor
     required property real pixel
+    signal back
     signal closed
 
     readonly property real zoomStep: 0.7
@@ -66,7 +67,7 @@ Page {
     WaveGestures {
         anchors.fill: parent
         onZoomed: (factor, x) => root.editor.zoom(factor, (x - cutter.x) / cutter.width)
-        onMoved: pixels => root.editor.pan(pixels / cutter.width * (root.editor.to - root.editor.from))
+        onMoved: pixels => root.editor.pan(pixels / cutter.width * (root.editor.view.to - root.editor.view.from))
     }
 
     Item {
@@ -79,7 +80,7 @@ Page {
             width: parent.width
             name: root.library.open.name
             date: root.library.open.date
-            onBack: root.editor.left()
+            onBack: root.back()
             onRenamed: name => root.library.rename(root.library.open_row(), name)
             onClosed: root.closed()
         }

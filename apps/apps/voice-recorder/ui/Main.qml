@@ -177,6 +177,7 @@ Window {
             player: root.player
             editor: root.editor
             pixel: root.pixel
+            onBack: root.back()
             onClosed: stage.forceActiveFocus()
         }
 

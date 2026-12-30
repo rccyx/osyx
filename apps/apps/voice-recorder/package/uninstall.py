@@ -2,7 +2,7 @@ import os
 import shutil
 import tomllib
 from pathlib import Path
-from typing import cast, Optional
+from typing import Optional, cast
 
 HOME = Path.home()
 BINARY = HOME / ".local/bin/voice-recorder"

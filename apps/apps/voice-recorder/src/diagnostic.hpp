@@ -1,52 +1,45 @@
 #ifndef VOICE_DIAGNOSTIC_HPP
 #define VOICE_DIAGNOSTIC_HPP
 
+#include "settings/failure.hpp"
+
+#include <QCoreApplication>
 #include <QDebug>
 #include <QString>
 #include <QtLogging>
-#include <QtTypes>
-#include <ryx/ryx.hpp>
-#include <string_view>
-#include <tuple>
 
 namespace voice::diagnostic {
 
-[[nodiscard]] inline QString text(std::string_view message)
+void report(const auto& failure)
 {
-  return QString::fromUtf8(message.data(), static_cast<qsizetype>(message.size()));
+  qCritical().noquote() << QCoreApplication::applicationName() + ":"
+                        << osyx::settings::describe(failure);
 }
 
-[[nodiscard]] inline QString text(const QString& cause)
+void warn(const auto& failure)
 {
-  return cause;
+  qWarning().noquote() << QCoreApplication::applicationName() + ":"
+                       << osyx::settings::describe(failure);
 }
 
-[[nodiscard]] inline QString text(int cause)
+inline void lost(const QString& stream, const QString& cause)
 {
-  return QString::number(cause);
+  qWarning().noquote() << QCoreApplication::applicationName() + ": lost the"
+                       << stream + ":" << cause;
 }
 
-[[nodiscard]] QString describe(const auto& failure)
+[[nodiscard]] inline auto warns()
 {
-  auto line = text(failure.msg()) + ": ";
-  std::apply([&line](const auto&... details) { ((line += details + ": "), ...); },
-             failure.ctx);
-  return line + text(failure.cause);
-}
-
-[[nodiscard]] inline auto exits_with(int status)
-{
-  return [status](const auto& failure) {
-    qCritical().noquote() << "voice-recorder:" << describe(failure);
-    return status;
+  return [](const auto& failure) {
+    warn(failure);
   };
 }
 
-[[nodiscard]] auto tells(auto say)
+[[nodiscard]] auto told_by(auto& owner)
 {
-  return [say](const auto& failure) {
-    qCritical().noquote() << "voice-recorder:" << describe(failure);
-    say(text(failure.msg()));
+  return [&owner](const auto& failure) {
+    report(failure);
+    Q_EMIT owner.said(osyx::settings::reason(failure.msg()));
   };
 }
 

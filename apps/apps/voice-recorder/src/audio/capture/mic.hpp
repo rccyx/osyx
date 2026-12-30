@@ -1,5 +1,5 @@
-#ifndef VOICE_AUDIO_PULSE_MIC_HPP
-#define VOICE_AUDIO_PULSE_MIC_HPP
+#ifndef VOICE_AUDIO_CAPTURE_MIC_HPP
+#define VOICE_AUDIO_CAPTURE_MIC_HPP
 
 #include "audio/capture/channels.hpp"
 
@@ -8,7 +8,7 @@
 #include <pulse/channelmap.h>
 #include <pulse/introspect.h>
 
-namespace voice::audio::pulse {
+namespace voice::audio {
 
 struct Mic
 {
@@ -24,7 +24,6 @@ struct Mic
 };
 
 [[nodiscard]] Mic describe(const pa_source_info& info);
-[[nodiscard]] QString tidy(const QString& description);
 
 }
 

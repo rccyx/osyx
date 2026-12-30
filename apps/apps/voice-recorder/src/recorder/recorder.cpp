@@ -1,36 +1,39 @@
 #include "recorder/recorder.hpp"
 
-#include "audio/capture/capture.hpp"
+#include "audio/audio.hpp"
 #include "audio/format.hpp"
-#include "audio/pulse/server.hpp"
+#include "diagnostic.hpp"
 #include "library/library.hpp"
 #include "library/take.hpp"
+#include "settings/failure.hpp"
 
 #include <QList>
 #include <QObject>
 #include <QString>
-#include <memory>
+#include <QtTypes>
+#include <algorithm>
 #include <optional>
+#include <ryx/ryx.hpp>
 #include <utility>
 
 namespace voice {
 namespace {
 
 constexpr auto NO_MIC = "No mic found";
+constexpr qsizetype MOST_BARS = 1024;
 
 }
 
-Recorder::Recorder(audio::pulse::Server& server, Library& library)
-    : _server(server)
+Recorder::Recorder(audio::Audio& audio, Library& library)
+    : _audio(audio)
     , _library(library)
 {
-  connect(&_server, &audio::pulse::Server::mic_changed, this,
-          &Recorder::_follow_mic);
+  connect(&_audio, &audio::Audio::mic_changed, this, &Recorder::_follow_mic);
 }
 
 QString Recorder::mic() const
 {
-  const auto& mic = _server.mic();
+  const auto& mic = _audio.mic();
   if (!mic) {
     return NO_MIC;
   }
@@ -39,7 +42,7 @@ QString Recorder::mic() const
 
 bool Recorder::hears() const
 {
-  const auto& mic = _server.mic();
+  const auto& mic = _audio.mic();
   return mic && mic->hears();
 }
 
@@ -63,9 +66,14 @@ const QList<float>& Recorder::wave() const
   return _wave;
 }
 
+double Recorder::skipped() const
+{
+  return static_cast<double>(_skipped);
+}
+
 double Recorder::seconds() const
 {
-  return _take ? _take->waveform().seconds : 0;
+  return _take ? _take->seconds() : 0;
 }
 
 void Recorder::start()
@@ -73,16 +81,9 @@ void Recorder::start()
   if (active()) {
     return;
   }
-  _take = _library.new_take();
-  if (!_take) {
-    return;
-  }
-  _name = _take->name();
-  _wave.clear();
-  _state = State::recording;
-  Q_EMIT heard();
-  Q_EMIT changed();
-  _listen();
+  _library.new_take().match([this](Take& take) { _begin(std::move(take)); },
+                            ryx::on<"FolderFailed">(diagnostic::told_by(*this)),
+                            ryx::on<"TakeFailed">(diagnostic::told_by(*this)));
 }
 
 void Recorder::toggle()
@@ -96,7 +97,7 @@ void Recorder::toggle()
   else if (_capture) {
     _state = State::recording;
   }
-  else if (_server.mic()) {
+  else if (_audio.mic()) {
     _state = State::recording;
     _listen();
   }
@@ -120,17 +121,28 @@ void Recorder::discard()
   }
 }
 
+void Recorder::_begin(Take take)
+{
+  _name = take.name();
+  _take = std::move(take);
+  _wave.clear();
+  _skipped = 0;
+  _state = State::recording;
+  Q_EMIT heard();
+  Q_EMIT changed();
+  _listen();
+}
+
 void Recorder::_listen()
 {
-  if (!_server.mic()) {
-    _pause(NO_MIC);
+  if (!_audio.mic()) {
+    _stop_listening(State::paused, NO_MIC);
     return;
   }
-  _mic = *_server.mic();
-  _capture = std::make_unique<audio::Capture>(_server, _mic);
+  _mic = *_audio.mic();
+  _capture = _audio.listen(_mic);
   connect(_capture.get(), &audio::Capture::heard, this, &Recorder::_hear);
-  connect(_capture.get(), &audio::Capture::lost, this, &Recorder::_lose_mic,
-          Qt::QueuedConnection);
+  connect(_capture.get(), &audio::Capture::lost, this, &Recorder::_lose_mic);
 }
 
 void Recorder::_hear(const audio::Samples& samples)
@@ -138,18 +150,26 @@ void Recorder::_hear(const audio::Samples& samples)
   if (_state != State::recording || !_take) {
     return;
   }
-  if (const auto added = _take->add(samples); !added) {
-    _pause("Can't save more: " + added.error());
-    return;
-  }
-  _wave = _take->waveform().bars;
+  _take->add(samples).match([this] { _show_wave(); },
+                            ryx::on<"TakeUnwritten">([this](const auto& failure) {
+                              diagnostic::report(failure);
+                              _stop_listening(State::paused,
+                                              osyx::settings::describe(failure));
+                            }));
+}
+
+void Recorder::_show_wave()
+{
+  const auto& bars = _take->bars();
+  _skipped = std::max<qsizetype>(0, bars.size() - MOST_BARS);
+  _wave = bars.sliced(_skipped);
   Q_EMIT heard();
 }
 
 void Recorder::_follow_mic()
 {
   Q_EMIT mic_changed();
-  const auto& mic = _server.mic();
+  const auto& mic = _audio.mic();
   const bool listening = _capture || _state == State::mic_gone;
   if (!mic || mic->source == _mic.source || !listening) {
     return;
@@ -162,19 +182,20 @@ void Recorder::_follow_mic()
   Q_EMIT said("Now recording with " + mic->name);
 }
 
-void Recorder::_lose_mic()
+void Recorder::_lose_mic(const QString& cause)
 {
+  diagnostic::lost("mic", cause);
   const auto next = _state == State::paused ? State::paused : State::mic_gone;
-  _pause(_mic.name + " is gone, paused");
-  _state = next;
+  _stop_listening(next, _mic.name + " is gone, paused");
 }
 
-void Recorder::_pause(const QString& reason)
+void Recorder::_stop_listening(State next, const QString& reason)
 {
   if (_capture) {
+    _capture->disconnect(this);
     _capture.release()->deleteLater();
   }
-  _state = State::paused;
+  _state = next;
   Q_EMIT changed();
   Q_EMIT said(reason);
 }

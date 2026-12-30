@@ -96,6 +96,7 @@ Page {
             width: parent.width - 2 * Spacing.tapeInset
             height: Spacing.waveHeight
             levels: root.recorder.wave
+            skipped: root.recorder.skipped
             seconds: clock.value
             strength: 1 - 0.5 * resting.value
             live: true

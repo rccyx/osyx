@@ -9,6 +9,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QTemporaryDir>
+#include <ryx/ryx.hpp>
 
 namespace {
 
@@ -26,21 +27,26 @@ void remembers_the_wave_of_an_unchanged_recording()
 {
   const QTemporaryDir folder;
   voice::Cache cache;
-  check(cache.open(folder.filePath("recordings.db")).has_value());
-  cache.save(_recording());
-  const auto waveform = cache.waveform(_recording());
-  check(waveform && waveform->bars == _recording().waveform.bars);
+  const ryx::Result opened = cache.open(folder.filePath("recordings.db"));
+  check(opened.has_value());
+  const ryx::Result saved = cache.save(_recording());
+  check(saved.has_value());
+  const ryx::Result found = cache.waveform(_recording());
+  check(found && *found && (*found)->bars == _recording().waveform.bars);
 }
 
 void forgets_the_wave_when_the_file_changed()
 {
   const QTemporaryDir folder;
   voice::Cache cache;
-  check(cache.open(folder.filePath("recordings.db")).has_value());
-  cache.save(_recording());
+  const ryx::Result opened = cache.open(folder.filePath("recordings.db"));
+  check(opened.has_value());
+  const ryx::Result saved = cache.save(_recording());
+  check(saved.has_value());
   auto changed = _recording();
   changed.size += 1;
-  check(!cache.waveform(changed));
+  const ryx::Result found = cache.waveform(changed);
+  check(found && !*found);
 }
 
 void starts_over_when_the_database_is_broken()
@@ -53,7 +59,8 @@ void starts_over_when_the_database_is_broken()
     check(file.write("this was never a database, not even close") > 0);
   }
   voice::Cache cache;
-  check(cache.open(path).has_value());
+  const ryx::Result opened = cache.open(path);
+  check(opened.has_value());
 }
 
 }

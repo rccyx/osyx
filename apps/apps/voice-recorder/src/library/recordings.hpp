@@ -12,6 +12,7 @@
 #include <QVariant>
 #include <QVariantMap>
 #include <cstdint>
+#include <optional>
 
 namespace voice {
 
@@ -40,7 +41,7 @@ public:
 
   [[nodiscard]] int count() const;
   [[nodiscard]] QString summary() const;
-  [[nodiscard]] int row(const QString& name) const;
+  [[nodiscard]] std::optional<int> row(const QString& name) const;
   [[nodiscard]] bool has(int row) const;
   [[nodiscard]] const Recording& at(int row) const;
   [[nodiscard]] QVariantMap details(const QString& name) const;

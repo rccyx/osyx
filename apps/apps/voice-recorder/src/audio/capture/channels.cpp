@@ -56,7 +56,7 @@ void Channels::_measure(std::span<const float> interleaved)
   }
   for (std::size_t at = 0; at < frames * channels; ++at) {
     const auto channel = at % channels;
-    const double sample = interleaved[at];
+    const auto sample = static_cast<double>(interleaved[at]);
     _energy[channel] += sample * sample;
     if (channel % 2 == 1) {
       _shared[channel / 2] += sample * static_cast<double>(interleaved[at - 1]);

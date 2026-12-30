@@ -53,11 +53,7 @@ void Cursor::toggle()
     _player.pause();
     return;
   }
-  constexpr double AT_THE_END = 0.05;
   put(position());
-  if (position() >= _selection.parts().back().end - AT_THE_END) {
-    rewind();
-  }
   _player.play(_selection.parts());
 }
 

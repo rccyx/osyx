@@ -2,6 +2,7 @@
 #define VOICE_WAVE_STRIP_HPP
 
 #include "wave/bars.hpp"
+#include "wave/mesh.hpp"
 
 #include <vector>
 

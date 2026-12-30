@@ -1,9 +1,8 @@
 #include "player/player.hpp"
 
-#include "audio/file/reader.hpp"
+#include "audio/audio.hpp"
+#include "audio/file.hpp"
 #include "audio/parts.hpp"
-#include "audio/playback/playback.hpp"
-#include "audio/pulse/server.hpp"
 #include "diagnostic.hpp"
 #include "library/library.hpp"
 
@@ -12,13 +11,14 @@
 #include <QString>
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <ryx/ryx.hpp>
 #include <utility>
 
 namespace voice {
 
-Player::Player(audio::pulse::Server& server, Library& library)
-    : _server(server)
+Player::Player(audio::Audio& audio, Library& library)
+    : _audio(audio)
     , _library(library)
 {
 }
@@ -52,16 +52,14 @@ void Player::load()
 {
   _stop();
   _file.reset();
+  _grip.reset();
   _position = 0;
   _speed = 1;
-  ryx::run<"OpenFailed">([this] { return _library.open_audio(); })
-      .msg<"can't open it">()
-      .match(
-          [this](audio::Reader& file) {
-            _file = std::make_shared<audio::Reader>(std::move(file));
-          },
-          ryx::on<"OpenFailed">(diagnostic::tells(
-              [this](const QString& message) { Q_EMIT said(message); })));
+  _library.open_audio().match(
+      [this](audio::Reader& file) {
+        _file = std::make_shared<audio::Reader>(std::move(file));
+      },
+      ryx::on<"OpenFailed">(diagnostic::told_by(*this)));
   Q_EMIT changed();
 }
 
@@ -77,10 +75,6 @@ void Player::toggle()
     pause();
     return;
   }
-  constexpr double AT_THE_END = 0.05;
-  if (_position >= length() - AT_THE_END) {
-    _position = 0;
-  }
   play({
       {.start = 0, .end = length()}
   });
@@ -90,6 +84,10 @@ void Player::play(const audio::Parts& parts)
 {
   if (!_file) {
     return;
+  }
+  constexpr double AT_THE_END = 0.05;
+  if (_position >= parts.back().end - AT_THE_END) {
+    _position = parts.front().start;
   }
   _parts = parts;
   _start();
@@ -113,10 +111,9 @@ void Player::seek(double seconds)
   }
 }
 
-void Player::jump(double seconds)
+void Player::skip(double seconds)
 {
-  seek(std::clamp(seconds, 0.0, length()));
-  Q_EMIT jumped();
+  _jump(position() + seconds);
 }
 
 void Player::set_speed(double speed)
@@ -136,13 +133,40 @@ void Player::next_speed()
   set_speed(all.at((all.indexOf(_speed) + 1) % all.size()));
 }
 
+void Player::grab()
+{
+  const bool resume = playing();
+  pause();
+  _grip = Grip{.from = _position, .resume = resume};
+}
+
+void Player::drag(double seconds)
+{
+  if (_grip) {
+    _jump(_grip->from + seconds);
+  }
+}
+
+void Player::let_go()
+{
+  const auto grip = std::exchange(_grip, std::nullopt);
+  if (grip && grip->resume && !playing()) {
+    play(_parts);
+  }
+}
+
+void Player::_jump(double seconds)
+{
+  seek(std::clamp(seconds, 0.0, length()));
+  Q_EMIT jumped();
+}
+
 void Player::_start()
 {
   _stop();
-  _playback = std::make_unique<audio::Playback>(
-      _server, audio::Track{.file = _file,
-                            .parts = audio::remaining(_parts, _position),
-                            .speed = _speed});
+  _playback = _audio.play({.file = _file,
+                           .parts = audio::remaining(_parts, _position),
+                           .speed = _speed});
   connect(_playback.get(), &audio::Playback::finished, this, &Player::_finish);
   connect(_playback.get(), &audio::Playback::lost, this, &Player::_fail);
   Q_EMIT changed();
@@ -164,8 +188,9 @@ void Player::_finish()
   Q_EMIT changed();
 }
 
-void Player::_fail()
+void Player::_fail(const QString& cause)
 {
+  diagnostic::lost("playback", cause);
   pause();
   Q_EMIT said("Can't play sound right now");
 }

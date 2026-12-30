@@ -1,14 +1,14 @@
 #include "app/window.hpp"
 
-#include "app/live_theme.hpp"
 #include "app/qml_types.hpp"
-#include "audio/pulse/server.hpp"
-#include "config/config.hpp"
-#include "diagnostic.hpp"
+#include "audio/audio.hpp"
+#include "config.hpp"
 #include "editor/editor.hpp"
 #include "library/library.hpp"
 #include "player/player.hpp"
 #include "recorder/recorder.hpp"
+#include "settings/failure.hpp"
+#include "settings/live_theme.hpp"
 
 #include <QGuiApplication>
 #include <QObject>
@@ -20,11 +20,14 @@
 #include <QUrl>
 #include <QVariant>
 #include <array>
+#include <cstdlib>
 #include <ryx/ryx.hpp>
 #include <sysexits.h>
 
 namespace voice {
 namespace {
+
+using osyx::settings::exits_with;
 
 QString _cache_path()
 {
@@ -44,16 +47,28 @@ auto _load_window(QQmlApplicationEngine& engine)
       .msg<"can't load the window">();
 }
 
+auto _run_events()
+{
+  return ryx::run<"EventLoopFailed">([]() -> ryx::Result<void, int> {
+           const auto status = QGuiApplication::exec();
+           if (status != EXIT_SUCCESS) {
+             return ryx::err(status);
+           }
+           return ryx::ok();
+         })
+      .msg<"the Qt event loop exited with status">();
+}
+
 }
 
 int open_window(const Settings& settings)
 {
   register_types();
-  LiveTheme look(config::folder() + "/theme.toml", settings.theme);
-  audio::pulse::Server server;
+  osyx::settings::LiveTheme look(config::path("theme.toml"), settings.theme);
+  audio::Audio audio;
   Library library({.recordings = settings.recordings, .cache = _cache_path()});
-  Recorder recorder(server, library);
-  Player player(server, library);
+  Recorder recorder(audio, library);
+  Player player(audio, library);
   Editor editor(player, library);
   QObject::connect(qApp, &QGuiApplication::aboutToQuit, &recorder,
                    &Recorder::finish);
@@ -71,9 +86,11 @@ int open_window(const Settings& settings)
       {"player",   QVariant::fromValue(&player)  },
       {"editor",   QVariant::fromValue(&editor)  }
   });
-  return _load_window(engine).match(
-      [] { return QGuiApplication::exec(); },
-      ryx::on<"WindowLoadFailed">(diagnostic::exits_with(EX_SOFTWARE)));
+  return _load_window(engine)
+      .next(_run_events)
+      .match([] { return EX_OK; },
+             ryx::on<"WindowLoadFailed">(exits_with(EX_SOFTWARE)),
+             ryx::on<"EventLoopFailed">(exits_with(EX_SOFTWARE)));
 }
 
 }

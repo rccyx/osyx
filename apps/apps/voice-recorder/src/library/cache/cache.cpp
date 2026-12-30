@@ -1,33 +1,26 @@
 #include "library/cache/cache.hpp"
 
 #include "audio/meter.hpp"
-#include "library/cache/database.hpp"
 #include "library/cache/queries.hpp"
 #include "library/recording.hpp"
 
 #include <QByteArray>
-#include <QDebug>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QList>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QString>
-#include <QtLogging>
 #include <QtTypes>
+#include <cstddef>
 #include <cstring>
 #include <optional>
 #include <ryx/result.hpp>
+#include <utility>
 
 namespace voice {
 namespace {
 
-QByteArray _bytes(const QList<float>& bars)
-{
-  QByteArray bytes(bars.size() * qsizetype{sizeof(float)}, '\0');
-  std::memcpy(bytes.data(), bars.constData(),
-              static_cast<std::size_t>(bytes.size()));
-  return bytes;
-}
+constexpr auto CONNECTION = "recordings";
 
 QList<float> _bars(const QByteArray& bytes)
 {
@@ -37,7 +30,48 @@ QList<float> _bars(const QByteArray& bytes)
   return bars;
 }
 
-Database::Statement _find(const Recording& recording)
+}
+
+Cache::~Cache()
+{
+  _close();
+}
+
+ryx::Result<void, QString> Cache::_connect(const QString& path)
+{
+  _database = QSqlDatabase::addDatabase("QSQLITE", CONNECTION);
+  _database.setDatabaseName(path);
+  _database.setConnectOptions("QSQLITE_BUSY_TIMEOUT=1000");
+  if (!_database.open()) {
+    return ryx::err(_database.lastError().text());
+  }
+  return _run({.sql = queries::CREATE, .values = {}})
+      .and_then([this](const QSqlQuery&) { return _run(_find({})); })
+      .transform([](const QSqlQuery&) {});
+}
+
+void Cache::_close()
+{
+  _database = QSqlDatabase();
+  QSqlDatabase::removeDatabase(CONNECTION);
+}
+
+ryx::Result<QSqlQuery, QString> Cache::_run(const Statement& statement) const
+{
+  QSqlQuery query(_database);
+  if (!query.prepare(statement.sql)) {
+    return ryx::err(query.lastError().text());
+  }
+  for (const auto& value : statement.values) {
+    query.addBindValue(value);
+  }
+  if (!query.exec()) {
+    return ryx::err(query.lastError().text());
+  }
+  return ryx::ok(std::move(query));
+}
+
+Cache::Statement Cache::_find(const Recording& recording)
 {
   return {
       .sql = queries::FIND,
@@ -46,70 +80,21 @@ Database::Statement _find(const Recording& recording)
   };
 }
 
-}
-
-ryx::Result<void, QString> Cache::open(const QString& path)
+std::optional<audio::Waveform> Cache::_stored(QSqlQuery& query)
 {
-  if (!QFileInfo(path).dir().mkpath(".")) {
-    return ryx::err(path);
-  }
-  auto connected = _connect(path);
-  if (!connected) {
-    _database.close();
-    QFile::remove(path);
-    connected = _connect(path);
-  }
-  _ready = connected.has_value();
-  return connected;
-}
-
-std::optional<audio::Waveform> Cache::waveform(const Recording& recording) const
-{
-  if (!_ready) {
+  if (!query.next()) {
     return std::nullopt;
   }
-  auto found = _database.run(_find(recording));
-  if (!found || !found->next()) {
-    return std::nullopt;
-  }
-  return audio::Waveform{.seconds = found->value("seconds").toDouble(),
-                         .bars = _bars(found->value("wave").toByteArray())};
+  return audio::Waveform{.seconds = query.value("seconds").toDouble(),
+                         .bars = _bars(query.value("wave").toByteArray())};
 }
 
-void Cache::save(const Recording& recording) const
+QByteArray Cache::_bytes(const QList<float>& bars)
 {
-  _write({
-      .sql = queries::SAVE,
-      .values = {recording.name, recording.changed.toMSecsSinceEpoch(),
-                 recording.size, recording.waveform.seconds,
-                 _bytes(recording.waveform.bars)}
-  });
-}
-
-void Cache::forget(const QString& name) const
-{
-  _write({.sql = queries::FORGET, .values = {name}});
-}
-
-ryx::Result<void, QString> Cache::_connect(const QString& path)
-{
-  const auto works = [this](const Database::Statement& statement) {
-    return _database.run(statement).transform([](const auto&) {});
-  };
-  return _database.open(path)
-      .and_then([&] { return works({.sql = queries::CREATE, .values = {}}); })
-      .and_then([&] { return works(_find({})); });
-}
-
-void Cache::_write(const Database::Statement& statement) const
-{
-  if (!_ready) {
-    return;
-  }
-  if (const auto written = _database.run(statement); !written) {
-    qWarning().noquote() << "voice-recorder: can't save the wave:"
-                         << written.error();
-  }
+  QByteArray bytes(bars.size() * qsizetype{sizeof(float)}, '\0');
+  std::memcpy(bytes.data(), bars.constData(),
+              static_cast<std::size_t>(bytes.size()));
+  return bytes;
 }
 
 }

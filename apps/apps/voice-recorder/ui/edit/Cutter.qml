@@ -13,8 +13,8 @@ Item {
     required property bool shown
     property bool flipped: false
 
-    readonly property real startX: place(editor.start)
-    readonly property real endX: place(editor.end)
+    readonly property real startX: place(editor.selection.start)
+    readonly property real endX: place(editor.selection.end)
     readonly property real labelShift: Math.max(0, 64 - endX + startX) / 2
 
     function place(seconds: real): real {
@@ -22,8 +22,8 @@ Item {
     }
 
     function reset(): void {
-        from.jump(editor.from);
-        to.jump(editor.to);
+        from.jump(editor.view.from);
+        to.jump(editor.view.to);
         clock.sync();
     }
 
@@ -38,12 +38,12 @@ Item {
 
     Ease {
         id: from
-        to: root.editor.from
+        to: root.editor.view.from
         speed: 20
     }
     Ease {
         id: to
-        to: root.editor.to
+        to: root.editor.view.to
         speed: 20
     }
     Ease {
@@ -96,8 +96,8 @@ Item {
             levels: root.recording.wave
             from: from.value
             to: to.value
-            start: root.editor.start
-            end: root.editor.end
+            start: root.editor.selection.start
+            end: root.editor.selection.end
             flip: flip.value
             accent: Colors.accent
             muted: Colors.muted
@@ -118,7 +118,7 @@ Item {
         id: start
         x: root.startX - width / 2
         height: parent.height
-        seconds: root.editor.start
+        seconds: root.editor.selection.start
         shift: -root.labelShift
         picked: root.editor.start_picked
         onGrabbed: root.editor.pick_start()
@@ -128,7 +128,7 @@ Item {
         id: end
         x: root.endX - width / 2
         height: parent.height
-        seconds: root.editor.end
+        seconds: root.editor.selection.end
         shift: root.labelShift
         picked: root.editor.end_picked
         onGrabbed: root.editor.pick_end()

@@ -20,6 +20,11 @@ double Viewport::to() const
   return _to;
 }
 
+double Viewport::length() const
+{
+  return _length;
+}
+
 double Viewport::span() const
 {
   return _to - _from;

@@ -1,10 +1,10 @@
 #include "audio/capture/capture.hpp"
 
+#include "audio/capture/mic.hpp"
 #include "audio/format.hpp"
-#include "audio/pulse/locked.hpp"
-#include "audio/pulse/mic.hpp"
-#include "audio/pulse/server.hpp"
+#include "audio/pulse.hpp"
 
+#include <QString>
 #include <QTimer>
 #include <cstddef>
 #include <cstdint>
@@ -16,8 +16,8 @@
 
 namespace voice::audio {
 
-Capture::Capture(pulse::Server& server, const pulse::Mic& mic)
-    : _server(server)
+Capture::Capture(const pulse::Connection& pulse, const Mic& mic)
+    : _pulse(pulse)
     , _channels(mic.layout)
 {
   _connect(mic);
@@ -28,14 +28,14 @@ Capture::~Capture()
   if (_stream == nullptr) {
     return;
   }
-  const pulse::Locked locked(_server.loop());
+  const pulse::Locked locked(_pulse);
   pa_stream_set_state_callback(_stream, nullptr, nullptr);
   pa_stream_set_read_callback(_stream, nullptr, nullptr);
   pa_stream_disconnect(_stream);
   pa_stream_unref(_stream);
 }
 
-void Capture::_connect(const pulse::Mic& mic)
+void Capture::_connect(const Mic& mic)
 {
   const pa_sample_spec spec{.format = PA_SAMPLE_FLOAT32NE,
                             .rate = RATE,
@@ -47,12 +47,12 @@ void Capture::_connect(const pulse::Mic& mic)
                               .minreq = UINT32_MAX,
                               .fragsize =
                                   static_cast<std::uint32_t>(frame * RATE / 100)};
-  const pulse::Locked locked(_server.loop());
-  if (_server.context() != nullptr) {
-    _stream = pa_stream_new(_server.context(), "Recording", &spec, &mic.map);
+  const pulse::Locked locked(_pulse);
+  if (_pulse.context != nullptr) {
+    _stream = pa_stream_new(_pulse.context, "Recording", &spec, &mic.map);
   }
   if (_stream == nullptr) {
-    QTimer::singleShot(0, this, &Capture::lost);
+    _lose(pulse::problem(_pulse));
     return;
   }
   pa_stream_set_state_callback(_stream, _on_state, this);
@@ -63,15 +63,20 @@ void Capture::_connect(const pulse::Mic& mic)
   if (pa_stream_connect_record(_stream, mic.source.constData(), &buffer, FLAGS) <
       0)
   {
-    QTimer::singleShot(0, this, &Capture::lost);
+    _lose(pulse::problem(_pulse));
   }
+}
+
+void Capture::_lose(const QString& cause)
+{
+  QTimer::singleShot(0, this, [this, cause] { Q_EMIT lost(cause); });
 }
 
 void Capture::_on_state(pa_stream* stream, void* self)
 {
   if (!PA_STREAM_IS_GOOD(pa_stream_get_state(stream))) {
     auto* capture = static_cast<Capture*>(self);
-    QTimer::singleShot(0, capture, &Capture::lost);
+    capture->_lose(pulse::problem(capture->_pulse));
   }
 }
 

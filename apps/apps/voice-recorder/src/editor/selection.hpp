@@ -3,6 +3,7 @@
 
 #include "audio/parts.hpp"
 
+#include <QObject>
 #include <cstdint>
 
 namespace voice {
@@ -15,6 +16,9 @@ enum class Edge : std::uint8_t
 
 class Selection final
 {
+  Q_GADGET
+  Q_PROPERTY(double start READ start)
+  Q_PROPERTY(double end READ end)
 private:
   double _length{};
   double _start{};

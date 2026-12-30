@@ -1,12 +1,13 @@
 #ifndef VOICE_LIBRARY_LIBRARY_HPP
 #define VOICE_LIBRARY_LIBRARY_HPP
 
-#include "audio/file/reader.hpp"
+#include "audio/file.hpp"
 #include "audio/meter.hpp"
 #include "audio/parts.hpp"
 #include "library/cache/cache.hpp"
 #include "library/folder.hpp"
 #include "library/jobs/jobs.hpp"
+#include "library/recording.hpp"
 #include "library/recordings.hpp"
 #include "library/take.hpp"
 
@@ -15,7 +16,8 @@
 #include <QString>
 #include <QVariantMap>
 #include <optional>
-#include <ryx/result.hpp>
+#include <ryx/ryx.hpp>
+#include <utility>
 
 namespace voice {
 
@@ -43,9 +45,28 @@ public:
 
   [[nodiscard]] Recordings* recordings();
   [[nodiscard]] QVariantMap open_recording() const;
-  [[nodiscard]] ryx::Result<audio::Reader, QString> open_audio() const;
 
-  [[nodiscard]] std::optional<Take> new_take();
+  [[nodiscard]] auto open_audio() const
+  {
+    const auto path = _folder.path(_open);
+    return ryx::run<"OpenFailed">([path] { return audio::Reader::open(path); })
+        .msg<"can't open it">()
+        .ctx(path);
+  }
+
+  [[nodiscard]] auto new_take() const
+  {
+    const auto name = _folder.next_name();
+    return _folder.create()
+        .next<"TakeFailed">([name, path = _folder.path(name)] {
+          return audio::Writer::open({.path = path})
+              .transform([&name](audio::Writer file) {
+                return Take(name, std::move(file));
+              });
+        })
+        .msg<"can't create the recording">();
+  }
+
   void save(Take take);
   void discard(Take take);
   void save_trimmed(const audio::Parts& parts);
@@ -67,8 +88,11 @@ private:
   void _add(const QString& name, const audio::Waveform& waveform);
   void _renamed(int row, const QString& name);
   void _measured(const QString& name, const audio::Waveform& waveform);
-  [[nodiscard]] bool _trash(const QString& name);
-  [[nodiscard]] auto _say();
+  void _trash(const QString& name);
+  void _close(Take& take);
+  void _remember(const Recording& recording) const;
+  void _forget(const QString& name) const;
+  void _erase(const QString& name) const;
 };
 
 }

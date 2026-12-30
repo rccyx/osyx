@@ -1,12 +1,11 @@
 #include "library/library.hpp"
 
-#include "audio/file/reader.hpp"
-#include "audio/file/writer.hpp"
 #include "audio/meter.hpp"
 #include "audio/parts.hpp"
 #include "diagnostic.hpp"
 #include "library/folder.hpp"
 #include "library/jobs/jobs.hpp"
+#include "library/recording.hpp"
 #include "library/recordings.hpp"
 #include "library/take.hpp"
 
@@ -18,12 +17,6 @@
 #include <utility>
 
 namespace voice {
-
-auto Library::_say()
-{
-  return diagnostic::tells(
-      [this](const QString& message) { Q_EMIT said(message); });
-}
 
 Library::Library(const Places& places)
     : _folder(places.recordings)
@@ -37,9 +30,8 @@ Library::Library(const Places& places)
             _add(name, waveform);
             Q_EMIT said("Saved as a new recording");
           });
-  ryx::run<"CacheFailed">([&] { return _cache.open(places.cache); })
-      .msg<"can't open the saved waves">()
-      .match([] {}, ryx::on<"CacheFailed">(_say()));
+  _cache.open(places.cache)
+      .match([] {}, ryx::on<"CacheFailed">(diagnostic::told_by(*this)));
   _load_waveforms();
 }
 
@@ -53,32 +45,12 @@ QVariantMap Library::open_recording() const
   return _recordings.details(_open);
 }
 
-ryx::Result<audio::Reader, QString> Library::open_audio() const
-{
-  return audio::Reader::open(_folder.path(_open));
-}
-
-std::optional<Take> Library::new_take()
-{
-  const auto name = _folder.next_name();
-  std::optional<Take> take;
-  ryx::run<"FolderFailed">([this] { return _folder.create(); })
-      .msg<"can't create the recordings folder">()
-      .next<"FileFailed">([this, &name] {
-        return audio::Writer::open({.path = _folder.path(name)});
-      })
-      .msg<"can't create the recording">()
-      .match([&](audio::Writer& file) { take.emplace(name, std::move(file)); },
-             ryx::on<"FolderFailed">(_say()), ryx::on<"FileFailed">(_say()));
-  return take;
-}
-
 void Library::save(Take take)
 {
   constexpr double SHORTEST = 0.3;
-  take.close();
-  if (take.waveform().seconds < SHORTEST) {
-    _folder.erase(take.name());
+  _close(take);
+  if (take.seconds() < SHORTEST) {
+    _erase(take.name());
     return;
   }
   _add(take.name(), take.waveform());
@@ -87,12 +59,12 @@ void Library::save(Take take)
 void Library::discard(Take take)
 {
   constexpr double WORTH_AN_UNDO = 1;
-  take.close();
-  if (take.waveform().seconds < WORTH_AN_UNDO) {
-    _folder.erase(take.name());
+  _close(take);
+  if (take.seconds() < WORTH_AN_UNDO) {
+    _erase(take.name());
     return;
   }
-  static_cast<void>(_trash(take.name()));
+  _trash(take.name());
 }
 
 void Library::save_trimmed(const audio::Parts& parts)
@@ -116,7 +88,7 @@ void Library::choose(int row)
 
 int Library::open_row() const
 {
-  return _recordings.row(_open);
+  return _recordings.row(_open).value_or(-1);
 }
 
 void Library::rename(int row, const QString& name)
@@ -124,23 +96,15 @@ void Library::rename(int row, const QString& name)
   if (!_recordings.has(row)) {
     return;
   }
-  ryx::run<"RenameFailed">([&] {
-    return _folder.rename({.from = _recordings.at(row).name, .to = name});
-  })
-      .msg<"can't rename it">()
+  _folder.rename({.from = _recordings.at(row).name, .to = name})
       .match([&](const QString& after) { _renamed(row, after); },
-             ryx::on<"RenameFailed">(_say()));
+             ryx::on<"RenameFailed">(diagnostic::told_by(*this)));
 }
 
 void Library::remove(int row)
 {
-  if (!_recordings.has(row)) {
-    return;
-  }
-  const auto name = _recordings.at(row).name;
-  if (_trash(name)) {
-    _cache.forget(name);
-    _recordings.remove(row);
+  if (_recordings.has(row)) {
+    _trash(_recordings.at(row).name);
   }
 }
 
@@ -150,26 +114,31 @@ void Library::undo()
   if (!trashed) {
     return;
   }
-  ryx::run<"RestoreFailed">([&] { return _folder.restore(*trashed); })
-      .msg<"can't bring it back">()
-      .match(
-          [this](const QString& name) {
-            _recordings.add(_folder.recording(name));
-            _jobs.measure(name);
-          },
-          ryx::on<"RestoreFailed">(_say()));
+  _folder.restore(*trashed).match(
+      [this](const QString& name) {
+        _recordings.add(_folder.recording(name));
+        _jobs.measure(name);
+      },
+      ryx::on<"RestoreFailed">(diagnostic::told_by(*this)));
 }
 
 void Library::_load_waveforms()
 {
   for (int row = 0; row < _recordings.count(); ++row) {
     const auto& recording = _recordings.at(row);
-    if (const auto waveform = _cache.waveform(recording)) {
-      _recordings.set_waveform(row, *waveform);
-    }
-    else {
-      _jobs.measure(recording.name);
-    }
+    _cache.waveform(recording).match(
+        [&](const std::optional<audio::Waveform>& found) {
+          if (found) {
+            _recordings.set_waveform(row, *found);
+          }
+          else {
+            _jobs.measure(recording.name);
+          }
+        },
+        ryx::on<"WaveUnread">([&](const auto& failure) {
+          diagnostic::warn(failure);
+          _jobs.measure(recording.name);
+        }));
   }
 }
 
@@ -177,7 +146,7 @@ void Library::_add(const QString& name, const audio::Waveform& waveform)
 {
   auto recording = _folder.recording(name);
   recording.waveform = waveform;
-  _cache.save(recording);
+  _remember(recording);
   _recordings.add(recording);
 }
 
@@ -185,12 +154,12 @@ void Library::_renamed(int row, const QString& name)
 {
   const auto before = _recordings.at(row).name;
   _recordings.rename(row, name);
-  _cache.forget(before);
+  _forget(before);
   if (_recordings.at(row).waveform.bars.isEmpty()) {
     _jobs.measure(name);
   }
   else {
-    _cache.save(_recordings.at(row));
+    _remember(_recordings.at(row));
   }
   if (_open == before) {
     _open = name;
@@ -201,30 +170,49 @@ void Library::_renamed(int row, const QString& name)
 void Library::_measured(const QString& name, const audio::Waveform& waveform)
 {
   const auto row = _recordings.row(name);
-  if (row < 0) {
+  if (!row) {
     return;
   }
-  _recordings.set_waveform(row, waveform);
-  _cache.save(_recordings.at(row));
+  _recordings.set_waveform(*row, waveform);
+  _remember(_recordings.at(*row));
   if (name == _open) {
     Q_EMIT open_changed();
   }
 }
 
-bool Library::_trash(const QString& name)
+void Library::_trash(const QString& name)
 {
-  return ryx::run<"TrashFailed">([&] { return _folder.trash(name); })
-      .msg<"can't move it to Trash">()
-      .match(
-          [this](const Trashed& gone) {
-            _trashed = gone;
-            Q_EMIT trashed("Moved to Trash");
-            return true;
-          },
-          ryx::on<"TrashFailed">([this](const auto& failure) {
-            _say()(failure);
-            return false;
-          }));
+  _folder.trash(name).match(
+      [this](const Trashed& gone) {
+        _trashed = gone;
+        Q_EMIT trashed("Moved to Trash");
+        _forget(gone.name);
+        if (const auto row = _recordings.row(gone.name)) {
+          _recordings.remove(*row);
+        }
+      },
+      ryx::on<"TrashFailed">(diagnostic::told_by(*this)));
+}
+
+void Library::_close(Take& take)
+{
+  take.close().match([] {}, ryx::on<"TakeUnfinished">(diagnostic::told_by(*this)));
+}
+
+void Library::_remember(const Recording& recording) const
+{
+  _cache.save(recording).match([] {}, ryx::on<"WaveUnsaved">(diagnostic::warns()));
+}
+
+void Library::_forget(const QString& name) const
+{
+  _cache.forget(name).match([] {},
+                            ryx::on<"WaveUnforgotten">(diagnostic::warns()));
+}
+
+void Library::_erase(const QString& name) const
+{
+  _folder.erase(name).match([] {}, ryx::on<"EraseFailed">(diagnostic::warns()));
 }
 
 }

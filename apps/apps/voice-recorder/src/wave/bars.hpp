@@ -1,7 +1,7 @@
 #ifndef VOICE_WAVE_BARS_HPP
 #define VOICE_WAVE_BARS_HPP
 
-#include "wave/bar.hpp"
+#include "wave/mesh.hpp"
 
 #include <QColor>
 #include <QList>

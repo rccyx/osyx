@@ -37,10 +37,10 @@ Page {
             player.toggle();
             return true;
         case Qt.Key_Left:
-            player.jump(player.position() - 5);
+            player.skip(-5);
             return true;
         case Qt.Key_Right:
-            player.jump(player.position() + 5);
+            player.skip(5);
             return true;
         case Qt.Key_Plus:
         case Qt.Key_Equal:
@@ -88,7 +88,7 @@ Page {
     WaveGestures {
         anchors.fill: parent
         onZoomed: factor => root.zoomBy(factor)
-        onMoved: pixels => root.player.jump(root.player.position() + tape.seconds_in(pixels))
+        onMoved: pixels => root.player.skip(tape.seconds_in(pixels))
     }
 
     Item {
@@ -149,21 +149,16 @@ Page {
 
             DragHandler {
                 id: scrub
-                property real origin: 0
-                property bool resume: false
                 target: null
                 yAxis.enabled: false
                 onActiveChanged: {
-                    if (active) {
-                        resume = root.player.playing;
-                        origin = root.player.position();
-                        root.player.pause();
-                    } else if (resume) {
-                        root.player.toggle();
-                    }
+                    if (active)
+                        root.player.grab();
+                    else
+                        root.player.let_go();
                 }
                 onActiveTranslationChanged: if (active)
-                    root.player.jump(origin - tape.seconds_in(activeTranslation.x))
+                    root.player.drag(-tape.seconds_in(activeTranslation.x))
             }
         }
 

@@ -1,9 +1,7 @@
 #include "library/jobs/cut.hpp"
 
-#include "audio/file/reader.hpp"
-#include "audio/file/writer.hpp"
+#include "audio/file.hpp"
 #include "audio/format.hpp"
-#include "audio/meter.hpp"
 #include "audio/parts.hpp"
 
 #include <QString>
@@ -15,11 +13,10 @@
 namespace voice {
 namespace {
 
-struct Copy
+struct Progress
 {
-  audio::Reader* reader;
-  audio::Writer* writer;
-  audio::Meter* meter;
+  std::size_t done;
+  std::size_t total;
 };
 
 void _soften(std::span<float> samples, std::size_t done, std::size_t total)
@@ -31,52 +28,35 @@ void _soften(std::span<float> samples, std::size_t done, std::size_t total)
   }
 }
 
-ryx::Result<void, QString> _copy(const Copy& copy, const audio::Part& part)
+ryx::Result<Progress, QString> _advance(Copy& copy, const Progress& at)
 {
   constexpr std::size_t CHUNK = 4800;
-  const auto total =
-      audio::samples_in({.seconds = part.seconds(), .rate = copy.reader->rate()});
-  audio::Samples samples(CHUNK);
-  copy.reader->seek(part.start);
-  std::size_t done = 0;
-  while (done < total) {
-    const auto wanted = std::min(CHUNK, total - done);
-    const auto count = copy.reader->read(std::span(samples).first(wanted));
-    if (count == 0) {
-      break;
-    }
-    const auto heard = std::span(samples).first(count);
-    _soften(heard, done, total);
-    copy.meter->add(heard);
-    if (const auto written = copy.writer->write(heard); !written) {
-      return written;
-    }
-    done += count;
-  }
-  return ryx::ok();
+  audio::Samples samples(std::min(CHUNK, at.total - at.done));
+  return copy.reader.read(samples).and_then(
+      [&](std::size_t count) -> ryx::Result<Progress, QString> {
+        if (count == 0) {
+          return ryx::ok(Progress{.done = at.total, .total = at.total});
+        }
+        const auto heard = std::span(samples).first(count);
+        _soften(heard, at.done, at.total);
+        return copy.writer.write(heard).transform([&] {
+          copy.meter.add(heard);
+          return Progress{.done = at.done + count, .total = at.total};
+        });
+      });
 }
 
 }
 
-ryx::Result<audio::Waveform, QString> cut(const Cut& cut)
+ryx::Result<void, QString> add(Copy& copy, const audio::Part& part)
 {
-  auto reader = audio::Reader::open(cut.from);
-  if (!reader) {
-    return ryx::err(reader.error());
+  auto progress = copy.reader.seek(part.start).transform([&] {
+    return Progress{.done = 0, .total = copy.reader.samples_in(part.seconds())};
+  });
+  while (progress && progress->done < progress->total) {
+    progress = _advance(copy, *progress);
   }
-  auto writer = audio::Writer::open({.path = cut.to, .rate = reader->rate()});
-  if (!writer) {
-    return ryx::err(writer.error());
-  }
-  audio::Meter meter(reader->rate());
-  for (const auto& part : cut.parts) {
-    const auto copied =
-        _copy({.reader = &*reader, .writer = &*writer, .meter = &meter}, part);
-    if (!copied) {
-      return ryx::err(copied.error());
-    }
-  }
-  return ryx::ok(meter.waveform());
+  return progress.transform([](const Progress&) {});
 }
 
 }

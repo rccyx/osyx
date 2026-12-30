@@ -1,8 +1,8 @@
 #include "wave/strip.hpp"
 
 #include "audio/format.hpp"
-#include "wave/bar.hpp"
 #include "wave/bars.hpp"
+#include "wave/mesh.hpp"
 
 #include <algorithm>
 #include <cmath>

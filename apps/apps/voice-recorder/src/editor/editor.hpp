@@ -15,13 +15,10 @@ namespace voice {
 class Editor final : public QObject
 {
   Q_OBJECT
-  Q_PROPERTY(double start READ start NOTIFY changed)
-  Q_PROPERTY(double end READ end NOTIFY changed)
+  Q_PROPERTY(voice::Selection selection READ selection NOTIFY changed)
+  Q_PROPERTY(voice::Viewport view READ view NOTIFY changed)
   Q_PROPERTY(bool start_picked READ start_picked NOTIFY changed)
   Q_PROPERTY(bool end_picked READ end_picked NOTIFY changed)
-  Q_PROPERTY(double from READ from NOTIFY changed)
-  Q_PROPERTY(double to READ to NOTIFY changed)
-  Q_PROPERTY(double length READ length NOTIFY changed)
   Q_PROPERTY(bool keeping READ keeping NOTIFY changed)
   Q_PROPERTY(bool cutting READ cutting NOTIFY changed)
   Q_PROPERTY(bool cursor_over_the_cut READ cursor_over_the_cut NOTIFY cursor_moved)
@@ -51,13 +48,10 @@ private:
 public:
   Editor(Player& player, Library& library);
 
-  [[nodiscard]] double start() const;
-  [[nodiscard]] double end() const;
+  [[nodiscard]] const Selection& selection() const;
+  [[nodiscard]] const Viewport& view() const;
   [[nodiscard]] bool start_picked() const;
   [[nodiscard]] bool end_picked() const;
-  [[nodiscard]] double from() const;
-  [[nodiscard]] double to() const;
-  [[nodiscard]] double length() const;
   [[nodiscard]] bool keeping() const;
   [[nodiscard]] bool cutting() const;
   [[nodiscard]] bool cursor_over_the_cut() const;

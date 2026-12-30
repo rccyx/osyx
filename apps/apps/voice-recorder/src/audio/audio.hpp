@@ -1,7 +1,10 @@
-#ifndef VOICE_AUDIO_PULSE_SERVER_HPP
-#define VOICE_AUDIO_PULSE_SERVER_HPP
+#ifndef VOICE_AUDIO_AUDIO_HPP
+#define VOICE_AUDIO_AUDIO_HPP
 
-#include "audio/pulse/mic.hpp"
+#include "audio/capture/capture.hpp"   // IWYU pragma: export
+#include "audio/capture/mic.hpp"       // IWYU pragma: export
+#include "audio/playback/playback.hpp" // IWYU pragma: export
+#include "audio/pulse.hpp"
 
 #include <QObject>
 #include <QTimer>
@@ -11,31 +14,29 @@
 #include <pulse/context.h>
 #include <pulse/introspect.h>
 #include <pulse/subscribe.h>
-#include <pulse/thread-mainloop.h>
 
-namespace voice::audio::pulse {
+namespace voice::audio {
 
-class Server final : public QObject
+class Audio final : public QObject
 {
   Q_OBJECT
 private:
-  pa_threaded_mainloop* _loop;
-  pa_context* _context{};
+  pulse::Connection _pulse;
   std::optional<Mic> _mic;
   QTimer _retry;
   QTimer _button;
 
 public:
-  Server();
-  ~Server() override;
-  Server(const Server&) = delete;
-  Server& operator=(const Server&) = delete;
-  Server(Server&&) = delete;
-  Server& operator=(Server&&) = delete;
+  Audio();
+  ~Audio() override;
+  Audio(const Audio&) = delete;
+  Audio& operator=(const Audio&) = delete;
+  Audio(Audio&&) = delete;
+  Audio& operator=(Audio&&) = delete;
 
   [[nodiscard]] const std::optional<Mic>& mic() const;
-  [[nodiscard]] pa_threaded_mainloop* loop() const;
-  [[nodiscard]] pa_context* context() const;
+  [[nodiscard]] std::unique_ptr<Capture> listen(const Mic& mic) const;
+  [[nodiscard]] std::unique_ptr<Playback> play(const Track& track) const;
 
 Q_SIGNALS:
   void mic_changed();

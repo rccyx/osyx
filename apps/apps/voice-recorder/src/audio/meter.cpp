@@ -42,8 +42,9 @@ void Meter::add(std::span<const float> samples)
     }
     const auto room = static_cast<std::size_t>(_bar - _filled);
     const auto part = samples.first(std::min(room, samples.size()));
-    for (const double sample : part) {
-      _energy += sample * sample;
+    for (const auto sample : part) {
+      const auto wide = static_cast<double>(sample);
+      _energy += wide * wide;
     }
     _filled += static_cast<int>(part.size());
     _bars.back() = _loudness(_energy / _filled);
@@ -51,9 +52,19 @@ void Meter::add(std::span<const float> samples)
   }
 }
 
+double Meter::seconds() const
+{
+  return static_cast<double>(_samples) / _rate;
+}
+
+const QList<float>& Meter::bars() const
+{
+  return _bars;
+}
+
 Waveform Meter::waveform() const
 {
-  return {.seconds = static_cast<double>(_samples) / _rate, .bars = _bars};
+  return {.seconds = seconds(), .bars = _bars};
 }
 
 }

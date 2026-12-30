@@ -1,4 +1,4 @@
-#include "audio/pulse/card.hpp"
+#include "audio/capture/card.hpp"
 
 #include <QByteArray>
 #include <QList>
@@ -8,16 +8,8 @@
 #include <memory>
 #include <optional>
 
-namespace voice::audio::pulse {
+namespace voice::audio {
 namespace {
-
-struct Close
-{
-  void operator()(snd_ctl_t* control) const
-  {
-    snd_ctl_close(control);
-  }
-};
 
 template <auto FREE> struct Free
 {
@@ -27,7 +19,7 @@ template <auto FREE> struct Free
   }
 };
 
-using Control = std::unique_ptr<snd_ctl_t, Close>;
+using Control = std::unique_ptr<snd_ctl_t, Free<snd_ctl_close>>;
 using Info = std::unique_ptr<snd_ctl_elem_info_t, Free<snd_ctl_elem_info_free>>;
 using Value = std::unique_ptr<snd_ctl_elem_value_t, Free<snd_ctl_elem_value_free>>;
 
@@ -91,14 +83,14 @@ bool mute_pressed(const QString& card)
   return value && snd_ctl_elem_value_get_boolean(value.get(), 0) != 0;
 }
 
-std::optional<std::size_t> mic_channel(const Card& card)
+std::optional<std::size_t> mic_channel(const QString& card, std::size_t channels)
 {
-  const auto control = _open(card.card);
+  const auto control = _open(card);
   if (!control) {
     return std::nullopt;
   }
   QList<QByteArray> wires;
-  for (std::size_t channel = 0; channel < card.channels; ++channel) {
+  for (std::size_t channel = 0; channel < channels; ++channel) {
     wires.append(_wired_to(*control, channel));
   }
   for (const auto* wire : {"DSP 1", "Analogue 1"}) {

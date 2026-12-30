@@ -2,11 +2,12 @@
 #define VOICE_AUDIO_CAPTURE_CAPTURE_HPP
 
 #include "audio/capture/channels.hpp"
+#include "audio/capture/mic.hpp"
 #include "audio/format.hpp"
-#include "audio/pulse/mic.hpp"
-#include "audio/pulse/server.hpp"
+#include "audio/pulse.hpp"
 
 #include <QObject>
+#include <QString>
 #include <cstddef>
 #include <pulse/stream.h>
 
@@ -16,12 +17,12 @@ class Capture final : public QObject
 {
   Q_OBJECT
 private:
-  pulse::Server& _server;
+  pulse::Connection _pulse;
   Channels _channels;
   pa_stream* _stream{};
 
 public:
-  Capture(pulse::Server& server, const pulse::Mic& mic);
+  Capture(const pulse::Connection& pulse, const Mic& mic);
   ~Capture() override;
   Capture(const Capture&) = delete;
   Capture& operator=(const Capture&) = delete;
@@ -30,10 +31,11 @@ public:
 
 Q_SIGNALS:
   void heard(const voice::audio::Samples& samples);
-  void lost();
+  void lost(const QString& cause);
 
 private:
-  void _connect(const pulse::Mic& mic);
+  void _connect(const Mic& mic);
+  void _lose(const QString& cause);
   static void _on_state(pa_stream* stream, void* self);
   static void _on_read(pa_stream* stream, std::size_t bytes, void* self);
 };

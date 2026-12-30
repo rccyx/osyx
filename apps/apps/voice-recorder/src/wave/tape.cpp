@@ -1,8 +1,8 @@
 #include "wave/tape.hpp"
 
 #include "audio/format.hpp"
-#include "wave/bar.hpp"
 #include "wave/bars.hpp"
+#include "wave/mesh.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -54,7 +54,8 @@ std::vector<Bar> Tape::bars() const
 void Tape::_add_wave(std::vector<Bar>& drawn) const
 {
   const auto now = _now();
-  const auto last = (static_cast<double>(levels().size()) / _zoom) - 1;
+  const auto last =
+      ((_skipped + static_cast<double>(levels().size())) / _zoom) - 1;
   const auto end =
       _live ? std::min(last, std::floor(now)) : std::min(last, now + _reach());
   const auto first = static_cast<int>(std::max(0.0, std::floor(now - _reach())));
@@ -65,7 +66,8 @@ void Tape::_add_wave(std::vector<Bar>& drawn) const
     }
     const auto young = 1 - std::clamp((now - at) / GROWS_OVER, 0.0, 1.0);
     const auto grown = _live ? 1 - std::pow(young, 3) : 1;
-    const auto level = loudest(levels(), {.from = at * _zoom, .count = _zoom});
+    const auto level =
+        loudest(levels(), {.from = (at * _zoom) - _skipped, .count = _zoom});
     const auto fade = std::pow(1 - away, 0.55);
     const auto played = std::clamp(now - at + 0.5, 0.0, 1.0);
     Bar bar{.x = (width() / 2) + ((at - now) * STEP),

@@ -1,7 +1,5 @@
 #include "wave/mesh.hpp"
 
-#include "wave/bar.hpp"
-
 #include <QColor>
 #include <QPointF>
 #include <QSGGeometry>
@@ -111,6 +109,13 @@ void _resize(QSGGeometry& geometry, std::size_t bars)
   }
 }
 
+}
+
+QColor faded(QColor color, double opacity)
+{
+  color.setAlphaF(color.alphaF() *
+                  static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
+  return color;
 }
 
 QSGGeometryNode* new_mesh()

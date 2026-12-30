@@ -4,28 +4,44 @@
 #include "library/recording.hpp"
 
 #include <QByteArray>
+#include <QDate>
 #include <QDateTime>
 #include <QHash>
 #include <QList>
+#include <QLocale>
 #include <QModelIndex>
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
 #include <algorithm>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 namespace voice {
 namespace {
 
-QVariantMap _details(const Recording& recording)
+QString _spoken_date(const QDateTime& date)
 {
-  return {
-      {"name", recording.name},
-      {"date", spoken_date(recording.changed, QDateTime::currentDateTime())},
-      {"seconds", recording.waveform.seconds},
-      {"wave", QVariant::fromValue(recording.waveform.bars)}
-  };
+  if (!date.isValid()) {
+    return {};
+  }
+  const auto today = QDate::currentDate();
+  constexpr int WEEK = 7;
+  const auto english = QLocale(QLocale::English);
+  const auto time = english.toString(date, "HH:mm");
+  const auto days = date.date().daysTo(today);
+  if (days == 0) {
+    return "Today, " + time;
+  }
+  if (days == 1) {
+    return "Yesterday, " + time;
+  }
+  if (days > 1 && days < WEEK) {
+    return english.toString(date, "dddd, HH:mm");
+  }
+  const bool this_year = date.date().year() == today.year();
+  return english.toString(date, this_year ? "MMMM d" : "MMMM d, yyyy");
 }
 
 }
@@ -45,7 +61,18 @@ QVariant Recordings::data(const QModelIndex& index, int role) const
   if (!has(index.row())) {
     return {};
   }
-  return _details(at(index.row())).value(roleNames().value(role));
+  const auto& recording = at(index.row());
+  switch (static_cast<Role>(role)) {
+    case Role::name:
+      return recording.name;
+    case Role::date:
+      return _spoken_date(recording.changed);
+    case Role::seconds:
+      return recording.waveform.seconds;
+    case Role::wave:
+      return QVariant::fromValue(recording.waveform.bars);
+  }
+  return {};
 }
 
 QHash<int, QByteArray> Recordings::roleNames() const
@@ -68,12 +95,13 @@ QString Recordings::summary() const
   return QString::number(count()) + (count() == 1 ? " Recording" : " Recordings");
 }
 
-int Recordings::row(const QString& name) const
+std::optional<int> Recordings::row(const QString& name) const
 {
   const auto found = std::ranges::find(_recordings, name, &Recording::name);
-  return found == _recordings.end()
-             ? -1
-             : static_cast<int>(std::distance(_recordings.begin(), found));
+  if (found == _recordings.end()) {
+    return std::nullopt;
+  }
+  return static_cast<int>(std::distance(_recordings.begin(), found));
 }
 
 bool Recordings::has(int row) const
@@ -88,7 +116,14 @@ const Recording& Recordings::at(int row) const
 
 QVariantMap Recordings::details(const QString& name) const
 {
-  return _details(_recordings.value(row(name)));
+  const auto found = row(name);
+  const auto recording = found ? at(*found) : Recording{};
+  return {
+      {"name",    recording.name                              },
+      {"date",    _spoken_date(recording.changed)             },
+      {"seconds", recording.waveform.seconds                  },
+      {"wave",    QVariant::fromValue(recording.waveform.bars)}
+  };
 }
 
 void Recordings::add(const Recording& recording)

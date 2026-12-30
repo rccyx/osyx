@@ -31,7 +31,8 @@ double loudest(const QList<float>& levels, const Window& window)
   const auto end = std::clamp<qsizetype>(
       static_cast<qsizetype>(std::ceil(window.from + window.count)), from + 1,
       last + 1);
-  return *std::max_element(levels.begin() + from, levels.begin() + end);
+  return static_cast<double>(
+      *std::max_element(levels.begin() + from, levels.begin() + end));
 }
 
 Bars::Bars()

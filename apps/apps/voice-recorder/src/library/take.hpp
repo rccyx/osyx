@@ -1,12 +1,13 @@
 #ifndef VOICE_LIBRARY_TAKE_HPP
 #define VOICE_LIBRARY_TAKE_HPP
 
-#include "audio/file/writer.hpp"
-#include "audio/format.hpp"
+#include "audio/file.hpp"
 #include "audio/meter.hpp"
 
+#include <QList>
 #include <QString>
-#include <ryx/result.hpp>
+#include <ryx/ryx.hpp>
+#include <span>
 
 namespace voice {
 
@@ -21,9 +22,25 @@ public:
   Take(QString name, audio::Writer file);
 
   [[nodiscard]] const QString& name() const;
+  [[nodiscard]] double seconds() const;
+  [[nodiscard]] const QList<float>& bars() const;
   [[nodiscard]] audio::Waveform waveform() const;
-  [[nodiscard]] ryx::Result<void, QString> add(const audio::Samples& samples);
-  void close();
+
+  [[nodiscard]] auto add(std::span<const float> samples)
+  {
+    return ryx::run<"TakeUnwritten">([this, samples] {
+             return _file.write(samples).transform(
+                 [this, samples] { _meter.add(samples); });
+           })
+        .msg<"Can't save more">();
+  }
+
+  [[nodiscard]] auto close()
+  {
+    return ryx::run<"TakeUnfinished">([this] { return _file.close(); })
+        .msg<"can't finish the recording">()
+        .ctx(_name);
+  }
 };
 
 }

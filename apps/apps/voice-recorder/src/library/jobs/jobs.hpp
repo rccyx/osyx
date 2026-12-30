@@ -9,7 +9,6 @@
 #include <QString>
 #include <QThreadPool>
 #include <atomic>
-#include <ryx/result.hpp>
 
 namespace voice {
 
@@ -52,7 +51,7 @@ Q_SIGNALS:
   void said(const QString& message);
 
 private:
-  [[nodiscard]] ryx::Result<Saved, QString> _save(const Edit& edit) const;
+  void _cut(const Edit& edit);
 };
 
 }

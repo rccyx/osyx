@@ -17,8 +17,6 @@ struct Recording
   audio::Waveform waveform;
 };
 
-[[nodiscard]] QString spoken_date(const QDateTime& date, const QDateTime& now);
-
 }
 
 #endif

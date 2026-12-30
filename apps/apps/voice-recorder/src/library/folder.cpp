@@ -8,23 +8,11 @@
 #include <QList>
 #include <QString>
 #include <QtTypes>
-#include <ryx/result.hpp>
 
 namespace voice {
 namespace {
 
 constexpr auto ENDING = ".opus";
-
-QString _file_name(const QString& name)
-{
-  constexpr qsizetype LONGEST = 80;
-  auto clean = name.simplified();
-  clean.replace('/', '-').remove(QChar::Null);
-  while (clean.startsWith('.')) {
-    clean.remove(0, 1);
-  }
-  return clean.left(LONGEST).trimmed();
-}
 
 Recording _recording(const QFileInfo& file)
 {
@@ -89,51 +77,15 @@ QString Folder::free_name(const QString& wanted) const
   return name;
 }
 
-ryx::Result<void, QString> Folder::create() const
+QString Folder::_file_name(const QString& name)
 {
-  if (!_directory.mkpath(".")) {
-    return ryx::err(_directory.path());
+  constexpr qsizetype LONGEST = 80;
+  auto clean = name.simplified();
+  clean.replace('/', '-').remove(QChar::Null);
+  while (clean.startsWith('.')) {
+    clean.remove(0, 1);
   }
-  return ryx::ok();
-}
-
-ryx::Result<QString, QString> Folder::rename(const Rename& names) const
-{
-  if (_file_name(names.to) == names.from || _file_name(names.to).isEmpty()) {
-    return ryx::ok(names.from);
-  }
-  const auto name = free_name(names.to);
-  QFile file(path(names.from));
-  if (!file.rename(path(name))) {
-    return ryx::err(file.errorString());
-  }
-  return ryx::ok(name);
-}
-
-void Folder::erase(const QString& name) const
-{
-  QFile::remove(path(name));
-}
-
-ryx::Result<Trashed, QString> Folder::trash(const QString& name) const
-{
-  QFile file(path(name));
-  if (!file.moveToTrash()) {
-    return ryx::err(file.errorString());
-  }
-  return ryx::ok(Trashed{.name = name, .path = file.fileName()});
-}
-
-ryx::Result<QString, QString> Folder::restore(const Trashed& recording) const
-{
-  const auto name = free_name(recording.name);
-  QFile file(recording.path);
-  if (!file.rename(path(name))) {
-    return ryx::err(file.errorString());
-  }
-  const QFileInfo gone(recording.path);
-  QFile::remove(gone.dir().filePath("../info/" + gone.fileName() + ".trashinfo"));
-  return ryx::ok(name);
+  return clean.left(LONGEST).trimmed();
 }
 
 }

@@ -43,6 +43,11 @@ Module {
             notify: "changed"
         }
         Property {
+            name: "skipped"
+            type: "double"
+            notify: "changed"
+        }
+        Property {
             name: "zoom"
             type: "double"
             notify: "changed"

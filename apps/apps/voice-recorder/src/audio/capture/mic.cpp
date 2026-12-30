@@ -1,6 +1,6 @@
-#include "audio/pulse/mic.hpp"
+#include "audio/capture/mic.hpp"
 
-#include "audio/pulse/card.hpp"
+#include "audio/capture/card.hpp"
 
 #include <QRegularExpression>
 #include <QString>
@@ -8,7 +8,7 @@
 #include <pulse/introspect.h>
 #include <pulse/proplist.h>
 
-namespace voice::audio::pulse {
+namespace voice::audio {
 namespace {
 
 QString _property(const pa_source_info& info, const char* key)
@@ -16,28 +16,7 @@ QString _property(const pa_source_info& info, const char* key)
   return QString::fromUtf8(pa_proplist_gets(info.proplist, key));
 }
 
-QString _label(const pa_source_info& info)
-{
-  if (_property(info, PA_PROP_DEVICE_FORM_FACTOR) == "internal") {
-    return QStringLiteral("Built-in mic");
-  }
-  for (const auto* key : {"device.nick", "alsa.card_name"}) {
-    if (const auto name = _property(info, key); !name.isEmpty()) {
-      return tidy(name);
-    }
-  }
-  const auto description = QString::fromUtf8(info.description);
-  return tidy(description.isEmpty() ? QString::fromUtf8(info.name) : description);
-}
-
-}
-
-bool Mic::hears() const
-{
-  return !muted && !pressed;
-}
-
-QString tidy(const QString& description)
+QString _tidy(const QString& description)
 {
   static const QRegularExpression extra(QStringLiteral(
       R"( \([^)]*\)| (USB|Analog|Digital|Mono|Stereo|Multichannel|Surround.*)\b)"));
@@ -47,6 +26,27 @@ QString tidy(const QString& description)
   auto name = description;
   name = name.remove(extra).trimmed();
   return name.isEmpty() ? description : name;
+}
+
+QString _label(const pa_source_info& info)
+{
+  if (_property(info, PA_PROP_DEVICE_FORM_FACTOR) == "internal") {
+    return QStringLiteral("Built-in mic");
+  }
+  for (const auto* key : {"device.nick", "alsa.card_name"}) {
+    if (const auto name = _property(info, key); !name.isEmpty()) {
+      return _tidy(name);
+    }
+  }
+  const auto description = QString::fromUtf8(info.description);
+  return _tidy(description.isEmpty() ? QString::fromUtf8(info.name) : description);
+}
+
+}
+
+bool Mic::hears() const
+{
+  return !muted && !pressed;
 }
 
 Mic describe(const pa_source_info& info)
@@ -62,7 +62,7 @@ Mic describe(const pa_source_info& info)
   };
   mic.pressed = mute_pressed(mic.card);
   if (channels > 2) {
-    mic.layout.mic = mic_channel({.card = mic.card, .channels = channels});
+    mic.layout.mic = mic_channel(mic.card, channels);
   }
   return mic;
 }

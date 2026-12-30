@@ -29,6 +29,8 @@ public:
   explicit Meter(int rate = RATE);
 
   void add(std::span<const float> samples);
+  [[nodiscard]] double seconds() const;
+  [[nodiscard]] const QList<float>& bars() const;
   [[nodiscard]] Waveform waveform() const;
 };
 

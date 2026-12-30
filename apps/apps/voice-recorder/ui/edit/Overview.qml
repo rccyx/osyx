@@ -8,7 +8,7 @@ Item {
     required property var editor
     required property real from
     required property real to
-    readonly property real length: Math.max(0.01, editor.length)
+    readonly property real length: editor.view.length
 
     height: 22
     opacity: shown.value
@@ -33,8 +33,8 @@ Item {
     }
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        x: root.editor.start / root.length * root.width
-        width: (root.editor.end - root.editor.start) / root.length * root.width
+        x: root.editor.selection.start / root.length * root.width
+        width: (root.editor.selection.end - root.editor.selection.start) / root.length * root.width
         height: 3
         radius: 1.5
         color: Colors.alpha(Colors.accent, 0.35)

@@ -1,11 +1,10 @@
 #include "library/take.hpp"
 
-#include "audio/file/writer.hpp"
-#include "audio/format.hpp"
+#include "audio/file.hpp"
 #include "audio/meter.hpp"
 
+#include <QList>
 #include <QString>
-#include <ryx/result.hpp>
 #include <utility>
 
 namespace voice {
@@ -21,23 +20,19 @@ const QString& Take::name() const
   return _name;
 }
 
+double Take::seconds() const
+{
+  return _meter.seconds();
+}
+
+const QList<float>& Take::bars() const
+{
+  return _meter.bars();
+}
+
 audio::Waveform Take::waveform() const
 {
   return _meter.waveform();
-}
-
-ryx::Result<void, QString> Take::add(const audio::Samples& samples)
-{
-  auto written = _file.write(samples);
-  if (written) {
-    _meter.add(samples);
-  }
-  return written;
-}
-
-void Take::close()
-{
-  _file.close();
 }
 
 }

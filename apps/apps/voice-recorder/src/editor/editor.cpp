@@ -18,14 +18,14 @@ Editor::Editor(Player& player, Library& library)
 {
 }
 
-double Editor::start() const
+const Selection& Editor::selection() const
 {
-  return _selection.start();
+  return _selection;
 }
 
-double Editor::end() const
+const Viewport& Editor::view() const
 {
-  return _selection.end();
+  return _view;
 }
 
 bool Editor::start_picked() const
@@ -36,21 +36,6 @@ bool Editor::start_picked() const
 bool Editor::end_picked() const
 {
   return _picked == Picked::end;
-}
-
-double Editor::from() const
-{
-  return _view.from();
-}
-
-double Editor::to() const
-{
-  return _view.to();
-}
-
-double Editor::length() const
-{
-  return _player.length();
 }
 
 bool Editor::keeping() const
@@ -169,7 +154,7 @@ void Editor::zoom(double factor, double fraction)
 
 void Editor::zoom_selection(double factor)
 {
-  zoom(factor, _view.fraction((start() + end()) / 2));
+  zoom(factor, _view.fraction((_selection.start() + _selection.end()) / 2));
 }
 
 void Editor::follow(double seconds)

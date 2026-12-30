@@ -2,6 +2,7 @@
 #define VOICE_WAVE_THUMB_HPP
 
 #include "wave/bars.hpp"
+#include "wave/mesh.hpp"
 
 #include <vector>
 
