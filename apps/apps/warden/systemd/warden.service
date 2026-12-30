@@ -1,0 +1,14 @@
+[Unit]
+Description=warden, asks for a finger or a password
+# Hyprland's startup.lua starts it at login, there's no screen to draw on before that
+ConditionEnvironment=WAYLAND_DISPLAY
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+# five crashes in 30 seconds and it stays down, sudo asks in the terminal then
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/warden
+Restart=always
+RestartSec=1
