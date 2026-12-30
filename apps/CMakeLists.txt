@@ -26,7 +26,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # programs land at the top of the build folder, clock/build/release/clock
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
-# the test preset turns it on. an install doesn't need to compile tests
+# the test preset turns it on. 
+# an install doesn't need to compile tests
 option(BUILD_TESTS "Build tests" OFF)
 if(BUILD_TESTS)
   # ctest only sees tests when this runs up here
@@ -110,9 +111,12 @@ endfunction()
 # can build alone too, that's how it gets its own compile_commands.json
 set(APP "" CACHE STRING "App or package to build")
 if(EXISTS "${PROJECT_SOURCE_DIR}/apps/${APP}/CMakeLists.txt")
-  # only the apps that link it compile it
+  # only the apps that link it compile it. compile_commands.json leaves them out,
+  # or cppcheck looks for Qt's generated code in an app that never made it
+  set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
   add_subdirectory(packages/errors EXCLUDE_FROM_ALL)
   add_subdirectory(packages/settings EXCLUDE_FROM_ALL)
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
   add_subdirectory("apps/${APP}")
 elseif(EXISTS "${PROJECT_SOURCE_DIR}/packages/${APP}/CMakeLists.txt")
   add_subdirectory("packages/${APP}")
