@@ -7,14 +7,20 @@ permissions:
   contents: read
 
 jobs:
-  # every app that uses it builds it, so this only checks its code
-  errors:
-    name: errors / clang-format / clang-tidy / cppcheck (C++23, gcc-14)
+  # every app that uses them builds them, so this only checks their code
+  packages:
+    name: ${{ matrix.package }} / clang-format / clang-tidy / cppcheck (C++23, gcc-14)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [errors, settings]
     defaults:
       run:
         shell: bash
+    env:
+      PACKAGE: apps/packages/${{ matrix.package }}
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
@@ -31,12 +37,12 @@ jobs:
         run: .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends python3
 
       - name: install
-        run: .github/scripts/base-distro.sh apps/packages/errors just install-dev
+        run: .github/scripts/base-distro.sh "$PACKAGE" just install-dev
 
       - name: clang-format / clang-tidy / Cppcheck / line limit
         run: |
-          .github/scripts/base-distro.sh apps/packages/errors just format-check
-          .github/scripts/base-distro.sh apps/packages/errors env CI=true just lint
+          .github/scripts/base-distro.sh "$PACKAGE" just format-check
+          .github/scripts/base-distro.sh "$PACKAGE" env CI=true just lint
 
   verify:
     name: ${{ matrix.app }} / install / uninstall / clang-tidy / cppcheck / ctest / ASan / UBSan (C++23, gcc-14, clang-21)
@@ -45,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [clock, launcher, plate, power-menu, voice-recorder]
+        app: [clock, launcher, plate, power-menu, voice-recorder, warden]
     defaults:
       run:
         shell: bash

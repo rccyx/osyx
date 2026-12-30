@@ -14,7 +14,7 @@ permissions:
 jobs:
   built-in:
     name: >-
-      built-ins (launcher, clock, plate, power-menu, voice-recorder, lookas, asryx, thyx, cmd, aliases)
+      built-ins (launcher, clock, plate, power-menu, voice-recorder, warden, lookas, asryx, thyx, cmd, aliases)
       + shipped (neovim, kitty, zsh, nautilus, chromium and ${{ inputs.more }} more)
       (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
