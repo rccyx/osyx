@@ -1,5 +1,5 @@
 #!/bin/sh
-# LibreOffice 26.8.4
+# LibreOffice 26.8.4, 2026-12-18
 set -eu
 
 if [ -x /opt/libreoffice26.8/program/soffice ]; then
@@ -9,11 +9,13 @@ fi
 
 case $(dpkg --print-architecture) in
     amd64)
-        url=https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/deb/x86_64/LibreOffice_26.8.4.1_Linux_x86-64_deb.tar.gz
+        file=deb/x86_64/LibreOffice_26.8.4
+        system=Linux_x86-64_deb.tar.gz
         sha256=85f94dd96f82406b84270e3818666ef3a906a5963105fcf4c8e7724d3e6bff75
         ;;
     arm64)
-        url=https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/deb/aarch64/LibreOffice_26.8.4.1_Linux_aarch64_deb.tar.gz
+        file=deb/aarch64/LibreOffice_26.8.4
+        system=Linux_aarch64_deb.tar.gz
         sha256=8e9b795a09cd27ada8c588e2427485b6fa69d2bd672a733f0811e798b949bc86
         ;;
     *)
@@ -26,7 +28,12 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 # apt reads the files as its own user
 chmod 755 "$scratch"
-curl --fail --location --progress-bar --output "$scratch/libreoffice.tar.gz" "$url"
+download() {
+    curl --fail --location --progress-bar --retry 5 --output "$scratch/libreoffice.tar.gz" "$1"
+}
+# the mirrors only have it while it's the newest, the archive keeps it for good
+download "https://download.documentfoundation.org/libreoffice/stable/26.8.4/${file}_$system" ||
+    download "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.4.1/$file.1_$system"
 echo "$sha256  $scratch/libreoffice.tar.gz" | sha256sum --check --quiet
 tar -xzf "$scratch/libreoffice.tar.gz" --strip-components=1 -C "$scratch"
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$scratch"/DEBS/*.deb \
