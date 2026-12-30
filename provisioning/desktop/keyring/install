@@ -36,8 +36,9 @@ place keyring.service "$HOME/.config/systemd/user/keyring.service" 644
 place org.freedesktop.secrets.service "$HOME/.local/share/dbus-1/services/org.freedesktop.secrets.service" 644
 
 systemctl --user enable --quiet keyring.service
-# the OS installer has no login session, there it starts at the first login
-if [[ -d /run/systemd/system ]]; then
+# the OS installer has no session, and a bare machine only gets a session bus at the
+# next login. There it starts at that login
+if [[ -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/bus ]]; then
     if [[ -n $changed ]]; then
         systemctl --user daemon-reload
         busctl --user --quiet call org.freedesktop.DBus / org.freedesktop.DBus ReloadConfig
