@@ -122,6 +122,15 @@ muted = "bdb9a7"
 accent = "c2b590"
 border = "a69b79"
 
+[warden]
+background = "080b05"
+surface = "343322"
+foreground = "f0eddf"
+muted = "bdb9a7"
+accent = "c2b590"
+border = "a69b79"
+danger = "d18a7b"
+
 [voice_recorder]
 background = "080b05"
 surface = "343322"

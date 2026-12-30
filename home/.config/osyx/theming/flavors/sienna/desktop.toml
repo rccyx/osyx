@@ -123,6 +123,15 @@ muted = "dac7bf"
 accent = "ffbba7"
 border = "cc8c79"
 
+[warden]
+background = "100908"
+surface = "6a271e"
+foreground = "fff0e9"
+muted = "dac7bf"
+accent = "ffbba7"
+border = "cc8c79"
+danger = "ffa3a3"
+
 [voice_recorder]
 background = "100908"
 surface = "6a271e"
