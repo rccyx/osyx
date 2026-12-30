@@ -23,6 +23,18 @@ ryx::Result<QColor, QString> _color(const toml::table& table, const char* key)
   return ryx::ok(QColor(value));
 }
 
+template <class Color>
+auto _put(const toml::table& table,
+          const std::pair<const char*, Color Theme::*>& field)
+{
+  return [&table, field](Theme theme) {
+    return _color(table, field.first).transform([&](const QColor& color) {
+      theme.*field.second = color;
+      return theme;
+    });
+  };
+}
+
 ryx::Result<Theme, QString> _theme(const toml::table& doc)
 {
   const auto* table = doc["theme"].as_table();
@@ -40,19 +52,13 @@ ryx::Result<Theme, QString> _theme(const toml::table& doc)
       std::pair{"accent",     &Theme::accent    },
       std::pair{"border",     &Theme::border    }
   };
-  const auto put = [table](const char* key, auto member) {
-    return [table, key, member](Theme theme) {
-      return _color(*table, key).transform([&theme, member](const QColor& color) {
-        theme.*member = color;
-        return theme;
-      });
-    };
-  };
   ryx::Result<Theme, QString> theme = ryx::ok(Theme{});
-  for (const auto& [key, member] : fields) {
-    theme = theme.and_then(put(key, member));
+  for (const auto& field : fields) {
+    theme = theme.and_then(_put(*table, field));
   }
-  return has_danger ? theme.and_then(put("danger", &Theme::danger)) : theme;
+  return has_danger
+             ? theme.and_then(_put(*table, std::pair{"danger", &Theme::danger}))
+             : theme;
 }
 
 }
