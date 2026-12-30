@@ -53,7 +53,7 @@ Item {
         color: root.selected ? Colors.foreground : Colors.alpha(Colors.foreground, 0.82)
         font.family: Typography.text
         font.pixelSize: Typography.row
-        font.weight: Typography.rowWeight
+        font.weight: Weight.row
     }
 
     Text {

@@ -16,6 +16,13 @@ for _, title in ipairs(titles) do
     })
 end
 
+-- the wallpaper stays sharp behind it, the launcher only makes it darker
+hl.window_rule({
+    name = "launcher-sharp",
+    match = { initial_title = "^launcher$" },
+    no_blur = true,
+})
+
 -- warden isn't a window, it's a layer above all of them, even a fullscreen film
 hl.layer_rule({
     name = "warden",

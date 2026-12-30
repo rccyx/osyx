@@ -1,4 +1,5 @@
 qt6-declarative-dev  # Qt Quick, the whole window
+qt6-shader-baker  # compiles the shared glass
 qt6-wayland  # runs on Hyprland
 qt6-svg-plugins  # draws the fingerprint, the lock and the key
 liblayershellqtinterface-dev  # keeps the box above everything, even a fullscreen film

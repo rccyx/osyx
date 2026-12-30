@@ -11,8 +11,8 @@ Item {
     signal clicked
 
     implicitWidth: Math.max(Metrics.buttonWidth, label.implicitWidth + 2 * Metrics.inset)
-    implicitHeight: Metrics.buttonHeight
-    opacity: active ? 1 : 0.4
+    implicitHeight: Metrics.tall
+    opacity: active ? 1 : Opacity.off
     enabled: active
     activeFocusOnTab: primary
 
@@ -62,7 +62,7 @@ Item {
         color: root.primary ? Colors.ink : Colors.foreground
         font.family: Typography.display
         font.pixelSize: Typography.button
-        font.weight: Font.DemiBold
+        font.weight: Weight.title
     }
 
     HoverHandler {

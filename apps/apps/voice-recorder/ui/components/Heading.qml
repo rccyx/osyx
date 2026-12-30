@@ -59,6 +59,6 @@ Item {
         text: root.date
         color: Colors.muted
         opacity: 0.65
-        font.pixelSize: Sizes.note
+        font.pixelSize: Typography.note
     }
 }

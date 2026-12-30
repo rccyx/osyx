@@ -51,7 +51,7 @@ Item {
 
         NameField {
             id: title
-            x: Spacing.cardInset
+            x: Metrics.section
             y: 13
             width: editing ? Math.max(120, implicitWidth) : most
             most: Math.max(60, picture.x - 48)
@@ -62,12 +62,12 @@ Item {
         }
 
         Label {
-            x: Spacing.cardInset
+            x: Metrics.section
             y: 35
             text: root.date
             color: Colors.muted
             opacity: 0.6
-            font.pixelSize: Sizes.small
+            font.pixelSize: Typography.small
         }
 
         Thumb {
@@ -85,7 +85,7 @@ Item {
 
         Label {
             id: time
-            x: parent.width - Spacing.cardInset - width - 104 * tools.value
+            x: parent.width - Metrics.section - width - 104 * tools.value
             width: Math.max(38, implicitWidth)
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignRight

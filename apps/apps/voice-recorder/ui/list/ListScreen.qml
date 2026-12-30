@@ -68,7 +68,7 @@ Page {
         text: "Nothing here yet"
         color: Colors.muted
         opacity: 0.6 * empty.value
-        font.pixelSize: Sizes.button
+        font.pixelSize: Typography.button
 
         Ease {
             id: empty
@@ -153,7 +153,7 @@ Page {
         text: root.library.recordings.summary
         color: Colors.muted
         opacity: 0.75
-        font.pixelSize: Sizes.small
+        font.pixelSize: Typography.small
         font.weight: Font.Medium
     }
 }

@@ -1,13 +1,17 @@
 module design
 singleton Colors 1.0 tokens/Colors.qml
-singleton Effects 1.0 tokens/Effects.qml
-singleton Metrics 1.0 tokens/Metrics.qml
-singleton Motion 1.0 tokens/Motion.qml
-singleton Typography 1.0 tokens/Typography.qml
+singleton Curve 1.0 generated/Curve.qml
+singleton Effects 1.0 generated/Effects.qml
+singleton Metrics 1.0 generated/Metrics.qml
+singleton Motion 1.0 generated/Motion.qml
+singleton Opacity 1.0 generated/Opacity.qml
+singleton Typography 1.0 generated/Typography.qml
+singleton Weight 1.0 generated/Weight.qml
 Action 1.0 components/Action.qml
 Entrance 1.0 components/Entrance.qml
 Field 1.0 components/Field.qml
 Glass 1.0 components/Glass.qml
 Icon 1.0 components/Icon.qml
 Label 1.0 components/Label.qml
+PlainGlass 1.0 components/PlainGlass.qml
 Tile 1.0 components/Tile.qml

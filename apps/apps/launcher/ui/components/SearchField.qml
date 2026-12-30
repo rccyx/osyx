@@ -13,7 +13,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Math.max(1, root.scaleFactor)
-        color: Colors.alpha(root.backend.theme.foreground, field.activeFocus ? Effects.fieldFocused : Effects.fieldIdle)
+        color: Colors.alpha(root.backend.theme.foreground, field.activeFocus ? Opacity.focus : Opacity.line)
         Behavior on color {
             ColorAnimation {
                 duration: Motion.transition

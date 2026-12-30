@@ -75,14 +75,14 @@ Arrows {
                 font.family: Typography.display
                 font.pixelSize: Typography.heading
                 font.letterSpacing: Typography.headingTracking
-                font.weight: Typography.headingWeight
+                font.weight: Weight.heading
             }
             Text {
                 text: "."
                 color: Colors.accent
                 font.family: Typography.display
                 font.pixelSize: Typography.heading
-                font.weight: Typography.headingWeight
+                font.weight: Weight.heading
             }
         }
 

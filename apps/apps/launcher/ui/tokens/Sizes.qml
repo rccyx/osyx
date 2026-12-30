@@ -2,11 +2,6 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    readonly property real heading: 34
-    readonly property real headingTracking: -1.3
-    readonly property real subtitle: 11
-    readonly property real subtitleTracking: 2.8
-    readonly property real footer: 11
     readonly property real footerTracking: 1.6
     readonly property real search: 17
     readonly property real empty: 17

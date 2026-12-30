@@ -10,8 +10,6 @@ Tile {
     required property var colors
     required property real scaleFactor
     activeFocusOnTab: false
-    bright: true
-    hoverStrength: 0.78
     followDuration: Motion.pointer
     cornerRadius: Metrics.radius * scaleFactor
 
@@ -37,7 +35,7 @@ Tile {
         anchors.fill: icon
         visible: !icon.visible
         radius: width * Spacing.initialRadiusFraction
-        color: Colors.alpha(root.colors.accent, Effects.initialOpacity)
+        color: Colors.alpha(root.colors.accent, Opacity.tint)
         Label {
             anchors.centerIn: parent
             text: root.app.name.slice(0, 1).toUpperCase()

@@ -36,14 +36,14 @@ Item {
                 property: "opacity"
                 to: 1
                 duration: Motion.transition
-                easing.type: Easing.OutQuart
+                easing.type: Curve.enter
             }
             NumberAnimation {
                 target: root
                 property: "scale"
                 to: 1
-                duration: Motion.transition * 1.3
-                easing.type: Easing.OutBack
+                duration: Motion.pop
+                easing.type: Curve.back
             }
         }
     }

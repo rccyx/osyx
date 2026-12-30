@@ -80,13 +80,13 @@ Page {
             y: Spacing.titleTop
             text: root.recorder.name
             color: Colors.foreground
-            font.pixelSize: Sizes.title
+            font.pixelSize: Typography.title
             font.weight: Font.Medium
         }
 
         MicLine {
             y: Spacing.subtitleTop
-            size: Sizes.note
+            size: Typography.note
             recorder: root.recorder
         }
 

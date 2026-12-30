@@ -13,7 +13,7 @@ Field {
     wrong: backend.wrong
     placeholderText: backend.placeholder
     maximumLength: 500
-    font.pixelSize: Sizes.fieldText
+    font.pixelSize: Typography.title
     font.letterSpacing: text.length > 0 ? Sizes.fieldTracking : 0
     opacity: backend.typing ? 1 : 0
 

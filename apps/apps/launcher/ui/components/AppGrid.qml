@@ -64,7 +64,7 @@ Item {
         property: "opacity"
         to: 1
         duration: Paging.duration
-        easing.type: Easing.OutCubic
+        easing.type: Curve.out
     }
 
     Connections {

@@ -1,14 +1,14 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../tokens"
+import design
 
 Row {
     id: root
 
     required property var backend
 
-    spacing: Sizes.choiceGap
+    spacing: Metrics.gap
 
     function start(): void {
         buttons.itemAt(buttons.count - 1)?.forceActiveFocus();

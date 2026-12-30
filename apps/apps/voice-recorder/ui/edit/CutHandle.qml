@@ -2,7 +2,6 @@ import QtQuick
 import design
 import voice
 import "../components"
-import "../tokens"
 
 Item {
     id: root
@@ -53,7 +52,7 @@ Item {
         text: Time.tenths(root.seconds)
         color: Colors.muted
         opacity: 0.8
-        font.pixelSize: Sizes.note
+        font.pixelSize: Typography.note
     }
 
     HoverHandler {

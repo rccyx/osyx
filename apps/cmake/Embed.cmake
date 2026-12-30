@@ -1,3 +1,5 @@
+include(Design)
+
 # embed(plate_core shaders FILES a.glsl b.glsl) puts the files in the binary, so
 # an install stays one file. C++ gets them from "assets/shaders.hpp" as
 # <app>::assets::SHADERS, a list of name and content
@@ -47,8 +49,10 @@ function(embed_ui app)
   file(GLOB_RECURSE qml CONFIGURE_DEPENDS "${folder}/ui/*.qml" "${folder}/ui/qmldir")
   qt_add_resources(${app}_core ${resource}_qml PREFIX / BASE "${folder}" FILES ${qml})
 
+  prepare_design()
   set(design "${PROJECT_SOURCE_DIR}/packages/design")
-  file(GLOB_RECURSE shared CONFIGURE_DEPENDS "${design}/*.qml" "${design}/qmldir")
+  file(GLOB_RECURSE shared CONFIGURE_DEPENDS "${design}/*.qml" "${design}/*.qsb"
+       "${design}/qmldir")
   qt_add_resources(${app}_core design PREFIX /qt/qml/design BASE "${design}" FILES ${shared})
 
   if(arg_ICONS)

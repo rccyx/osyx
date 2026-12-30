@@ -7,12 +7,12 @@ Glass {
     signal clicked
     readonly property bool hovered: hover.hovered
     property bool enabledTile: true
-    property real hoverStrength: 1
+    property real hoverStrength: Effects.hover
     property int followDuration: 0
 
     activeFocusOnTab: true
     interaction: !enabledTile ? 0 : tap.pressed || activeFocus ? 1 : hovered ? hoverStrength : 0
-    opacity: enabledTile ? 1 : 0.45
+    opacity: enabledTile ? 1 : Opacity.off
 
     function follow(): void {
         if (!hover.hovered)
@@ -34,20 +34,20 @@ Glass {
         enabled: root.followDuration > 0
         NumberAnimation {
             duration: root.followDuration
-            easing.type: Easing.OutCubic
+            easing.type: Curve.out
         }
     }
     Behavior on lightY {
         enabled: root.followDuration > 0
         NumberAnimation {
             duration: root.followDuration
-            easing.type: Easing.OutCubic
+            easing.type: Curve.out
         }
     }
     Behavior on interaction {
         NumberAnimation {
             duration: Motion.transition
-            easing.type: Easing.OutCubic
+            easing.type: Curve.out
         }
     }
 

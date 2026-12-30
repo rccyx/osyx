@@ -47,6 +47,7 @@ install(DIRECTORY "${branding}"
         DESTINATION "${CMAKE_INSTALL_FULL_SYSCONFDIR}/calamares/branding")
 # Calamares looks for QML modules here, so "import design" finds the shared one
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/packages/design"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/calamares/qml")
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/calamares/qml"
+        FILES_MATCHING PATTERN "*.qml" PATTERN "*.qsb" PATTERN "qmldir")
 install(DIRECTORY "${INSTALLER_DEPS}/fonts/"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/fonts/osyx")

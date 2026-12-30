@@ -38,7 +38,7 @@ Flickable {
                 Behavior on width {
                     NumberAnimation {
                         duration: Motion.transition
-                        easing.type: Easing.OutCubic
+                        easing.type: Curve.out
                         onFinished: root.centerActive()
                     }
                 }
@@ -47,7 +47,7 @@ Flickable {
                     width: (marker.active ? Metrics.activeDot : Metrics.dotSize) * root.scaleFactor
                     height: Metrics.dotSize * root.scaleFactor
                     radius: height / 2
-                    color: marker.active ? root.backend.theme.accent : Colors.alpha(root.backend.theme.muted, Effects.indicatorOpacity)
+                    color: marker.active ? root.backend.theme.accent : Colors.alpha(root.backend.theme.muted, Opacity.off)
                     Behavior on width {
                         NumberAnimation {
                             duration: Motion.transition

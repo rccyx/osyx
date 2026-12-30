@@ -1,6 +1,5 @@
 import QtQuick
 import design
-import "../tokens"
 
 Rectangle {
     id: root
@@ -61,7 +60,7 @@ Rectangle {
             text: root.message
             textFormat: Text.PlainText
             color: Colors.foreground
-            font.pixelSize: Sizes.note
+            font.pixelSize: Typography.note
         }
         Press {
             visible: root.undoable
@@ -73,7 +72,7 @@ Rectangle {
                 id: undo
                 text: "Undo"
                 color: Colors.accent
-                font.pixelSize: Sizes.note
+                font.pixelSize: Typography.note
                 font.weight: Font.DemiBold
             }
         }

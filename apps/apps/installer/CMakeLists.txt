@@ -4,6 +4,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Calamares)
 include(DiskEngine)
 include(Parts)
+include(Design)
+prepare_design()
 include(Branding)
 include(Preview)
 

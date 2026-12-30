@@ -81,7 +81,7 @@ Window {
             from: 0
             to: 1
             duration: Motion.backdrop
-            easing.type: Easing.OutQuart
+            easing.type: Curve.enter
         }
         NumberAnimation {
             target: content
@@ -89,7 +89,7 @@ Window {
             from: 0
             to: 1
             duration: Motion.entrance
-            easing.type: Easing.OutCubic
+            easing.type: Curve.out
         }
         NumberAnimation {
             target: grid
@@ -97,7 +97,7 @@ Window {
             from: 0.94
             to: 1
             duration: Motion.transition * 1.5
-            easing.type: Easing.OutBack
+            easing.type: Curve.back
         }
     }
 
@@ -109,21 +109,21 @@ Window {
             property: "opacity"
             to: 0
             duration: Motion.exit
-            easing.type: Easing.InCubic
+            easing.type: Curve.leave
         }
         NumberAnimation {
             target: content
             property: "opacity"
             to: 0
             duration: Motion.exit
-            easing.type: Easing.InCubic
+            easing.type: Curve.leave
         }
         NumberAnimation {
             target: grid
             property: "scale"
             to: 0.94
             duration: Motion.exit
-            easing.type: Easing.InCubic
+            easing.type: Curve.leave
         }
         onFinished: root.close()
     }
@@ -151,9 +151,9 @@ Window {
             textFormat: Text.StyledText
             text: "Applications<font color='" + root.backend.theme.accent.toString() + "'>.</font>"
             color: root.backend.theme.foreground
-            font.weight: Typography.headingWeight
-            font.pixelSize: Sizes.heading * root.scaleFactor
-            font.letterSpacing: Sizes.headingTracking * root.scaleFactor
+            font.weight: Weight.heading
+            font.pixelSize: Typography.heading * root.scaleFactor
+            font.letterSpacing: Typography.headingTracking * root.scaleFactor
         }
 
         Label {
@@ -163,8 +163,8 @@ Window {
             anchors.left: parent.left
             text: "WORKSPACE LAUNCHER"
             color: root.backend.theme.muted
-            font.pixelSize: Sizes.subtitle * root.scaleFactor
-            font.letterSpacing: Sizes.subtitleTracking * root.scaleFactor
+            font.pixelSize: Typography.eyebrow
+            font.letterSpacing: Typography.eyebrowTracking * root.scaleFactor
         }
 
         SearchField {
@@ -201,7 +201,7 @@ Window {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: (search.input.text.trim().length === 0 ? root.backend.total + (root.backend.total === 1 ? " APPLICATION" : " APPLICATIONS") : root.backend.count + (root.backend.count === 1 ? " RESULT" : " RESULTS"))
-                font.pixelSize: Sizes.footer * root.scaleFactor
+                font.pixelSize: Typography.eyebrow
                 font.letterSpacing: Sizes.footerTracking * root.scaleFactor
                 color: root.backend.theme.muted
             }

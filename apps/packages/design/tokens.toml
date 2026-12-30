@@ -1,0 +1,104 @@
+# every size, speed and opacity our apps share. generate.py turns this into QML,
+# CSS and shader constants on each build, so change a number here and nowhere else.
+# colors aren't in here, they come from the flavor
+
+[typography]
+display = "Plus Jakarta Sans"
+text = "Plus Jakarta Sans"
+mono = "MesloLGS Nerd Font"
+heading = 34
+headingTracking = -1.3
+subheading = 24
+subheadingTracking = -0.5
+title = 16
+titleTracking = -0.2
+row = 16
+body = 15
+button = 15
+note = 13
+detail = 13
+small = 12
+eyebrow = 11
+eyebrowTracking = 2.8
+icon = 18
+
+[weight]
+heading = 600
+title = 600
+row = 500
+
+[metrics]
+hair = 4
+tight = 8
+gap = 12
+inset = 16
+section = 24
+radius = 16
+control = 12
+corner = 8
+tall = 44
+low = 36
+buttonWidth = 156
+dotSize = 7
+activeDot = 25
+
+[opacity]
+quiet = 0.70 # second text
+focus = 0.50 # the line of a field in use
+off = 0.40 # anything that can't be used, and dots that aren't active
+selection = 0.35 # marked text
+line = 0.25 # the line of a field, the outline of a small button
+tint = 0.14 # a chosen button, the square behind a letter, the empty part of a bar
+
+# milliseconds
+[motion]
+pointer = 70
+entrance = 160
+transition = 220
+exit = 220
+pop = 286
+long = 420
+backdrop = 600
+breathe = 2400
+stagger = 30
+
+[curve]
+out = "OutCubic"
+enter = "OutQuart"
+back = "OutBack"
+leave = "InCubic"
+sine = "InOutSine"
+
+# how glass looks. "mix" is how much of a second color goes in, a radius is a share
+# of the longer side
+[effects]
+pointerX = 0.25
+pointerY = 0.15
+hover = 0.78
+glassSlope = 0.30
+glassMidpoint = 0.48
+glassTopMix = 0.29
+glassMiddleMix = 0.10
+glassBottomMix = 0.35
+glassTopOpacity = 0.53
+glassMiddleOpacity = 0.39
+glassBottomOpacity = 0.36
+sheenX = 0.10
+sheenRadius = 0.85
+sheenOpacity = 0.16
+glowRadius = 0.75
+glowMix = 0.60
+glowOpacity = 0.40
+glowMidpoint = 0.35
+glowMiddleOpacity = 0.16
+glowInset = 2.0
+rimMidpoint = 0.45
+rimTop = 0.43
+rimMiddle = 0.35
+rimBottom = 0.17
+rimTopSelected = 0.85
+rimMiddleSelected = 0.72
+rimBottomSelected = 0.55
+rimStroke = 1.15
+scrollIdle = 0.18
+scrollActive = 0.45

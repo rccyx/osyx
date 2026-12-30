@@ -1,7 +1,6 @@
 import QtQuick
 import design
 import "../components"
-import "../tokens"
 
 Press {
     id: root
@@ -28,7 +27,7 @@ Press {
         anchors.centerIn: parent
         text: root.confirming ? "Confirm?" : root.text
         color: Colors.mix(Colors.foreground, Colors.accent, root.confirming ? 1 : root.warmth)
-        font.pixelSize: Sizes.button
+        font.pixelSize: Typography.button
         font.weight: Font.DemiBold
     }
 }

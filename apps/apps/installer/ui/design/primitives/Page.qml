@@ -58,14 +58,14 @@ Arrows {
                     font.family: Typography.display
                     font.pixelSize: Typography.heading
                     font.letterSpacing: Typography.headingTracking
-                    font.weight: Typography.headingWeight
+                    font.weight: Weight.heading
                 }
                 Text {
                     text: "."
                     color: Colors.accent
                     font.family: Typography.display
                     font.pixelSize: Typography.heading
-                    font.weight: Typography.headingWeight
+                    font.weight: Weight.heading
                 }
             }
         }
@@ -83,7 +83,7 @@ Arrows {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Spacing.footer
-        height: Metrics.buttonHeight
+        height: Metrics.tall
 
         Image {
             anchors.left: parent.left
@@ -109,7 +109,7 @@ Arrows {
                     width: current ? Metrics.activeDot : Metrics.dotSize
                     height: Metrics.dotSize
                     radius: height / 2
-                    color: current ? Colors.accent : Colors.alpha(Colors.foreground, Effects.indicatorOpacity)
+                    color: current ? Colors.accent : Colors.alpha(Colors.foreground, Opacity.off)
 
                     Behavior on width {
                         NumberAnimation {

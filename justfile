@@ -21,6 +21,11 @@ python_quality := "internals/python-quality/quality.py"
 @lint-lines:
     python3 internals/line_limits.py
 
+# builds the apps in internals/measure.toml and says what each one costs,
+# `just measure launcher` does only that one
+measure *apps:
+    @python3 internals/measure.py {{apps}}
+
 # plenty of the shell scripts have no extension
 lint-shell:
     #!/usr/bin/env bash

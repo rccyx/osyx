@@ -9,14 +9,14 @@ TextField {
     property bool wrong: false
     property bool revealed: false
 
-    implicitHeight: Metrics.fieldHeight
+    implicitHeight: Metrics.tall
     leftPadding: 0
-    rightPadding: secret ? Metrics.fieldHeight : 0
+    rightPadding: secret ? Metrics.tall : 0
     echoMode: secret && !revealed ? TextInput.Password : TextInput.Normal
     passwordCharacter: "•"
     color: Colors.foreground
     placeholderTextColor: Colors.alpha(Colors.muted, 0.6)
-    selectionColor: Colors.alpha(Colors.accent, 0.35)
+    selectionColor: Colors.alpha(Colors.accent, Opacity.selection)
     selectedTextColor: Colors.foreground
     font.family: Typography.text
     font.pixelSize: Typography.body
@@ -25,7 +25,7 @@ TextField {
     Text {
         visible: root.secret
         anchors.right: parent.right
-        width: Metrics.fieldHeight
+        width: Metrics.tall
         height: parent.height
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
@@ -49,7 +49,7 @@ TextField {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: 1
-            color: root.wrong ? Colors.alpha(Colors.danger, 0.8) : Colors.alpha(Colors.foreground, root.activeFocus ? Effects.fieldFocused : Effects.fieldIdle)
+            color: root.wrong ? Colors.alpha(Colors.danger, 0.8) : Colors.alpha(Colors.foreground, root.activeFocus ? Opacity.focus : Opacity.line)
 
             Behavior on color {
                 ColorAnimation {

@@ -1,5 +1,7 @@
 build/
 .cache/
 .deps/
+__pycache__/
+packages/design/generated/
 compile_commands.json
 CMakeUserPresets.json

@@ -26,9 +26,8 @@ Item {
 
     Behavior on width {
         NumberAnimation {
-            duration: Timing.move
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Timing.curve
+            duration: Motion.long
+            easing.type: Curve.enter
         }
     }
 
@@ -78,10 +77,10 @@ Item {
 
     Column {
         id: words
-        x: mark.width + Sizes.markGap
+        x: mark.width + Metrics.inset
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(Sizes.textWidth, Math.ceil(Math.max(title.implicitWidth, reason.wanted)))
-        spacing: Sizes.textGap
+        spacing: Metrics.hair
 
         Label {
             id: title
@@ -91,9 +90,9 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideMiddle
             color: Colors.foreground
-            font.pixelSize: Sizes.title
+            font.pixelSize: Typography.title
             font.weight: Font.DemiBold
-            font.letterSpacing: Sizes.titleTracking
+            font.letterSpacing: Typography.titleTracking
         }
 
         Reason {
@@ -111,7 +110,7 @@ Item {
         x: words.x + words.width + Sizes.fieldGap
         anchors.verticalCenter: parent.verticalCenter
         width: Sizes.fieldWidth
-        height: Sizes.fieldHeight
+        height: Metrics.tall
         backend: root.backend
     }
 

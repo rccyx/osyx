@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import design
-import "../tokens"
 
 FocusScope {
     id: root
@@ -45,7 +44,7 @@ FocusScope {
         elide: Text.ElideRight
         horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
         color: root.color
-        font.pixelSize: Sizes.title
+        font.pixelSize: Typography.title
         font.weight: Font.Medium
     }
 
@@ -60,7 +59,7 @@ FocusScope {
         selectedTextColor: Colors.foreground
         horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
         font.family: Typography.text
-        font.pixelSize: Sizes.title
+        font.pixelSize: Typography.title
         font.weight: Font.Medium
         onAccepted: root.finish(true)
         onActiveFocusChanged: if (!activeFocus)

@@ -30,6 +30,5 @@ QtObject {
     readonly property real listButton: 76
     readonly property real row: 72
     readonly property real card: 60
-    readonly property real cardInset: 24
     readonly property real cardRadius: 14
 }

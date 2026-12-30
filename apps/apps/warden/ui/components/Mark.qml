@@ -22,13 +22,13 @@ Item {
         NumberAnimation {
             from: 0
             to: 1
-            duration: Timing.pulse / 2
+            duration: Motion.breathe / 2
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             from: 1
             to: 0
-            duration: Timing.pulse / 2
+            duration: Motion.breathe / 2
             easing.type: Easing.InOutSine
         }
     }
@@ -66,7 +66,7 @@ Item {
         target: root
         property: "rotation"
         to: 0
-        duration: Timing.fade
+        duration: Motion.transition
         easing.type: Easing.OutCubic
     }
 

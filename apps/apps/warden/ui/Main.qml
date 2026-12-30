@@ -32,7 +32,7 @@ Window {
     flags: Qt.FramelessWindowHint
     color: "transparent"
     visible: false
-    width: Sizes.markSize + Sizes.markGap + Sizes.textWidth + Sizes.fieldGap + strip.answers + 2 * Sizes.shake
+    width: Sizes.markSize + Metrics.inset + Sizes.textWidth + Sizes.fieldGap + strip.answers + 2 * Sizes.shake
     height: Sizes.top + Sizes.height
 
     Binding {
@@ -76,15 +76,14 @@ Window {
             target: strip
             property: "y"
             to: Sizes.top
-            duration: Timing.move
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Timing.curve
+            duration: Motion.long
+            easing.type: Curve.enter
         }
         NumberAnimation {
             target: strip
             property: "opacity"
             to: 1
-            duration: Timing.fade
+            duration: Motion.transition
         }
     }
 
@@ -97,15 +96,14 @@ Window {
             target: strip
             property: "y"
             to: Sizes.top - Sizes.drop
-            duration: Timing.fade
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Timing.leave
+            duration: Motion.transition
+            easing.type: Curve.leave
         }
         NumberAnimation {
             target: strip
             property: "opacity"
             to: 0
-            duration: Timing.fade
+            duration: Motion.transition
         }
     }
 
