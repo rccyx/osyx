@@ -31,7 +31,7 @@ futures-util = { version = "=0.3.34", default-features = false, features = ["std
 ratatui = { version = "=0.30.2", default-features = false } # everything TUIs
 ratatui-image = { version = "=11.1.0", default-features = false, features = ["crossterm"] } # pictures inside the terminal (wallpaper uses this)
 image = { version = "=0.25.10", default-features = false } # opens the pictures ratatui-image shows, resizes wallpapers
-zbus = { version = "=6.9.0", default-features = false, features = ["proxy", "tokio"] } # talk to NetworkManager, BlueZ, systemd and the rest
+zbus = { version = "=6.11.1", default-features = false, features = ["proxy", "tokio"] } # talk to NetworkManager, BlueZ, systemd and the rest
 serde = "1.0"  # 1 is good
 serde_json = "=1.0.157" # hmmm
 snafu = "=0.9.2" # anyhow and eyre can't compete with this
