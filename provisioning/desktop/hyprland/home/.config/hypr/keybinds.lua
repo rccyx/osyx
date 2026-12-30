@@ -17,7 +17,7 @@ hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd(shot_region), capture_options)
 hl.bind("ALT + C", hl.dsp.exec_cmd("clipb-hud")) -- clipboard
 hl.bind("ALT + M", hl.dsp.exec_cmd("ctrlyx")) -- control center
 hl.bind("ALT + P", hl.dsp.exec_cmd("power-menu")) -- power menu
-hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock")) -- good lock
+hl.bind("ALT + L", hl.dsp.exec_cmd("hyprlock"), { submap_universal = true }) -- good lock
 hl.bind("ALT + W", hl.dsp.exec_cmd("asryx")) -- speech to text
 hl.bind("ALT + A", hl.dsp.exec_cmd("launcher")) -- apps launcher
 hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus --new-window")) -- files
@@ -57,12 +57,12 @@ for workspace = 1, 10 do
 end
 
 -- mute doesn't repeat, holding it would flip it on and off
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, repeating = false })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, repeating = false })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set +5%"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, repeating = false, submap_universal = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, repeating = false, submap_universal = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set +5%"), { locked = true, repeating = true, submap_universal = true })
 
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 
