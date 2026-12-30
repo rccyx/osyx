@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# compiles oo7 into a folder. it's not Python on purpose, any new Python file in
+# builders/ makes GCC and Hyprland compile again
+# usage: build <folder>
+set -euo pipefail
+
+url=https://github.com/linux-credentials/oo7.git
+commit=5cbd7a60afd8bd73063b98e553d908205cdc14a2 # 0.7.3, 2026-11-21
+
+output=$1
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+git init --quiet "$scratch/oo7"
+git -C "$scratch/oo7" fetch --quiet --depth 1 "$url" "$commit"
+git -C "$scratch/oo7" checkout --quiet --detach FETCH_HEAD
+cargo build --release --locked --manifest-path "$scratch/oo7/Cargo.toml" \
+    --target-dir "$scratch/target" --package oo7-daemon --package oo7-cli
+install -Dm755 -t "$output" "$scratch/target/release/oo7-daemon" "$scratch/target/release/oo7-cli"
