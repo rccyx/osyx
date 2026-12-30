@@ -1,0 +1,31 @@
+#%PAM-1.0
+# installed by OSyx warden, uninstalling it brings Debian's own back.
+# only polkit reads this file, sudo and login have theirs
+
+# no nullok, so an empty password never passes. 
+# warden sends one on purpose to get
+# to the finger. PAM waits up to 3 seconds before it reports a failed login, and
+# nodelay skips that, or the password field opens late without a reader
+# the wait
+# wouldn't slow down guessing, the line below already gives the answer away
+auth       sufficient        pam_unix.so nodelay
+# warden looks for this exact line, it means the password step is over. Ut can
+# never let anyone in, default=ignore throws its answer away
+auth       [default=ignore]  pam_echo.so Password not accepted, trying the fingerprint reader
+# an account with no password stops here, or a finger would still let it in. nullok
+# lets the empty password pass, and die turns that pass into a refusal. it reads
+# what was typed above and asks for nothing. 
+# Any other account goes on to the finger
+auth       [success=die default=ignore]  pam_unix.so nullok use_first_pass nodelay
+# no reader or no finger enrolled ends it right away. it gives up after a minute, so
+# a crash can't keep the reader busy forever, and warden starts it again.
+# the dash is for machines without the package
+-auth      sufficient        pam_fprintd.so max-tries=-1 timeout=60
+auth       required          pam_deny.so
+
+# the rest is what Debian has
+@include common-account
+@include common-password
+session    required          pam_env.so readenv=1 user_readenv=0
+session    required          pam_env.so readenv=1 envfile=/etc/default/locale user_readenv=0
+@include common-session-noninteractive

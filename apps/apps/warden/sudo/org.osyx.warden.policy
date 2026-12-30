@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>OSyx</vendor>
+  <!-- auth_self asks for your own finger or password, like sudo does. sudoers still
+       decides what you can run. never auth_self_keep, sudo has its own memory -->
+  <action id="org.osyx.warden.sudo">
+    <description>Run a command with sudo</description>
+    <!-- polkit only hands the message to warden, so the program's name travels in it -->
+    <message>$(program)|$(reason)</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

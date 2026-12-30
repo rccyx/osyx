@@ -1,0 +1,3 @@
+# warden-sudo: added by OSyx warden, uninstalling it takes these three lines out
+auth [success=done default=ignore] pam_exec.so quiet quiet_log seteuid /usr/libexec/osyx/warden-sudo ask
+auth [success=die default=ignore] pam_exec.so quiet quiet_log seteuid /usr/libexec/osyx/warden-sudo stopped
