@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+# it ships the ISOs this run built and nothing else
+cache-mode: none
+
 jobs:
   # the production environment holds who can approve
   approve:

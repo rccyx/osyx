@@ -14,7 +14,7 @@ permissions:
 jobs:
   built-in:
     name: >-
-      built-ins (launcher, clock, plate, power-menu, voice-recorder, warden, lookas, asryx, thyx, cmd, aliases)
+      built-ins (launcher, clock, notifications, plate, power-menu, voice-recorder, warden, lookas, asryx, thyx, cmd, aliases)
       + shipped (neovim, kitty, zsh, nautilus, chromium and ${{ inputs.more }} more)
       (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
@@ -34,6 +34,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: restore the compiler cache
+        uses: ./.github/actions/compiler-cache/restore
+        with:
+          name: provisioning
+          paths: apps packages/asryx packages/lookas packages/ryx builders/oo7_builder provisioning/desktop/wallpaper
+
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
@@ -45,5 +51,30 @@ jobs:
           docker exec base-distro loginctl enable-linger smoke
           docker exec base-distro timeout 30 sh -c 'until test -S /run/user/1000/systemd/private; do sleep 1; done'
 
+      # a pattern, so a rerun after the artifact expired compiles instead of failing
+      - name: download the cargo folder
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2, 2026-10-07
+        with:
+          pattern: cargo-${{ matrix.arch }}
+          path: ${{ runner.temp }}/cargo
+          merge-multiple: true
+
+      # the cmd block builds in this folder, cargo there still checks every file
+      - name: put it where the cmd block builds
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/cargo/cmd.tar" ]]; then
+            echo "::warning::no cargo folder, the cmd block compiles everything"
+            exit 0
+          fi
+          .github/scripts/base-distro.sh . mkdir -p /home/smoke/.cache/osyx
+          .github/scripts/base-distro.sh . tar -xpf - -C /home/smoke/.cache/osyx <"$RUNNER_TEMP/cargo/cmd.tar"
+
       - name: install / reinstall / uninstall
         run: .github/scripts/base-distro.sh . bash .github/scripts/provisioning-test.sh
+
+      - name: keep the compiler cache
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/compiler-cache/save
+        with:
+          status: ${{ job.status }}

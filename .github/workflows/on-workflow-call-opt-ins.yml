@@ -53,7 +53,7 @@ jobs:
           echo "testing: ${blocks:-nothing}"
           echo "blocks=$blocks" >>"$GITHUB_OUTPUT"
 
-          # the job's name says what it tests. a long list doesn't fit, so the
+          # the job's name says what it tests. A long list doesn't fit, so the
           # open source ones people know go first
           known='localsend|gimp|go|firefox|docker'
           names="$(for block in $blocks; do basename "$block"; done)"

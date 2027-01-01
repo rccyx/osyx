@@ -23,6 +23,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: restore the compiler cache
+        uses: ./.github/actions/compiler-cache/restore
+        with:
+          name: installer
+          paths: apps/apps/installer apps/packages apps/cmake packages/ryx
+
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
@@ -52,3 +58,9 @@ jobs:
       - name: just build
         if: ${{ !cancelled() }}
         run: .github/scripts/base-distro.sh "$APP" env CI=true just build
+
+      - name: keep the compiler cache
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/compiler-cache/save
+        with:
+          status: ${{ job.status }}

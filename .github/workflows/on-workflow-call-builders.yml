@@ -75,7 +75,7 @@ jobs:
         id: install
         run: .github/scripts/base-distro.sh . bash .github/scripts/block-test.sh provisioning/desktop/gcc install
 
-      # completed stages need keeping even when a later step fails. keyed on the
+      # completed stages need keeping even when a later step fails. Keyed on the
       # builder's own stage markers, so only a different build makes a new entry
       - name: save the gcc build
         id: key

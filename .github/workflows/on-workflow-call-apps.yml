@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [clock, launcher, plate, power-menu, voice-recorder, warden]
+        app: [clock, launcher, notifications, plate, power-menu, voice-recorder, warden]
     defaults:
       run:
         shell: bash
@@ -63,6 +63,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
+
+      - name: restore the compiler cache
+        uses: ./.github/actions/compiler-cache/restore
+        with:
+          name: ${{ matrix.app }}
+          paths: apps/apps/${{ matrix.app }} apps/packages apps/cmake packages/ryx
 
       - name: boot the base distro
         uses: ./.github/actions/base-distro
@@ -92,8 +98,8 @@ jobs:
           .github/scripts/base-distro.sh "$APP" just test
           .github/scripts/base-distro.sh "$APP" just sanitizers
 
-      # settings and icons belong to the user, install and uninstall never touch them.
-      # the provisioner checks the rest of both
+      # people edit the files in ~/.config/osyx/<app>. This puts an edit in there,
+      # installs, uninstalls and checks that the edit is still there
       - name: install and uninstall keep your settings
         run: |
           settings="/home/smoke/.config/osyx/$NAME"
@@ -114,3 +120,9 @@ jobs:
           .github/scripts/base-distro.sh . sudo apt-get install -y --no-install-recommends clang-21 llvm-21
           .github/scripts/base-distro.sh "$APP" just clean
           .github/scripts/base-distro.sh "$APP" env CXX=clang++-21 just build
+
+      - name: keep the compiler cache
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/compiler-cache/save
+        with:
+          status: ${{ job.status }}

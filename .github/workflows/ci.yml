@@ -24,12 +24,25 @@ permissions:
   pull-requests: read
 
 jobs:
+  # four stages, each one waits for the one before
+  # a part that didn't change is skipped
+  # and holds nothing up, a part that failed stops every stage after it
+  # inside a stage everything finishes, so one push shows all its errors
+
+  # 1. Look
+
   secrets:
     name: repo / secrets
     if: github.actor == 'rccyx'
     uses: ./.github/workflows/on-workflow-call-check-secrets.yml
     secrets:
       GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+
+  workflows:
+    name: repo / workflows
+    needs: secrets
+    if: ${{ !cancelled() && !failure() }}
+    uses: ./.github/workflows/on-workflow-call-workflows.yml
 
   changes:
     name: repo / changes
@@ -76,6 +89,7 @@ jobs:
     with:
       paths: |
         system
+        home/.config/osyx/system.toml
         internals/line_limits.py
         provisioning/debian-date
         .github/actions/base-distro
@@ -85,12 +99,6 @@ jobs:
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-system.yml
       ignore_docs: true
-
-  system:
-    name: system
-    needs: system-changes
-    if: needs.system-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-system.yml
 
   apps-changes:
     name: apps / changes
@@ -106,18 +114,13 @@ jobs:
         internals/line_limits.py
         provisioning/debian-date
         .github/actions/base-distro
+        .github/actions/compiler-cache
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-apps.yml
       ignore_docs: true
-
-  apps:
-    name: apps
-    needs: apps-changes
-    if: needs.apps-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-apps.yml
 
   cmd-changes:
     name: cmd / changes
@@ -131,20 +134,16 @@ jobs:
         provisioning/runtimes/rust
         provisioning/debian-date
         .github/actions/base-distro
+        .github/actions/compiler-cache
         .github/images/base-distro/Dockerfile
         .github/images/cmd
         .github/scripts/base-distro.sh
+        .github/scripts/cmd-build.sh
         .github/scripts/rust-setup.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-cmd.yml
       ignore_docs: true
-
-  cmd:
-    name: cmd
-    needs: cmd-changes
-    if: needs.cmd-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-cmd.yml
 
   boot-changes:
     name: boot / bootscreen / changes
@@ -163,12 +162,6 @@ jobs:
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-boot.yml
       ignore_docs: true
-
-  boot:
-    name: boot / bootscreen
-    needs: boot-changes
-    if: needs.boot-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-boot.yml
 
   installer-changes:
     name: installer / changes
@@ -192,6 +185,7 @@ jobs:
         packages
         provisioning/debian-date
         .github/actions/base-distro
+        .github/actions/compiler-cache
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro.sh
         .github/workflows/ci.yml
@@ -199,24 +193,6 @@ jobs:
         .github/workflows/on-workflow-call-installer.yml
         .github/workflows/on-workflow-call-iso.yml
       ignore_docs: true
-
-  installer:
-    name: installer
-    needs: installer-changes
-    if: needs.installer-changes.outputs.changed == 'true'
-    uses: ./.github/workflows/on-workflow-call-installer.yml
-
-  # main always builds and keeps them, a release pushes those same files
-  iso:
-    name: iso
-    needs: [changes, installer-changes]
-    if: >-
-      needs.changes.outputs.changed == 'true' &&
-      (github.ref == 'refs/heads/main' || needs.installer-changes.outputs.changed == 'true')
-    uses: ./.github/workflows/on-workflow-call-iso.yml
-    with:
-      name: ${{ needs.changes.outputs.version }}
-      keep: ${{ github.ref == 'refs/heads/main' }}
 
   provisioner-changes:
     name: provisioning / changes
@@ -237,42 +213,114 @@ jobs:
         pyproject.toml
         uv.lock
         .github/actions/base-distro
+        .github/actions/compiler-cache
         .github/images/base-distro/Dockerfile
         .github/scripts/base-distro.sh
         .github/scripts/builders-manifest.py
         .github/scripts/block-test.sh
+        .github/scripts/cmd-build.sh
         .github/scripts/provisioning-test.sh
         .github/workflows/ci.yml
         .github/workflows/on-workflow-call-changes.yml
         .github/workflows/on-workflow-call-builders.yml
+        .github/workflows/on-workflow-call-cmd.yml
         .github/workflows/on-workflow-call-provisioner.yml
       ignore_docs: true
+
+  # 2. Lint, compile, test
+
+  system:
+    name: system
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, system-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.system-changes.outputs.changed == 'true' }}
+    uses: ./.github/workflows/on-workflow-call-system.yml
+
+  apps:
+    name: apps
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, apps-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.apps-changes.outputs.changed == 'true' }}
+    uses: ./.github/workflows/on-workflow-call-apps.yml
+
+  # provisioning needs what it compiles, so it also runs when only that changed
+  cmd:
+    name: cmd
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, cmd-changes, provisioner-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      (needs.cmd-changes.outputs.changed == 'true' || needs.provisioner-changes.outputs.changed == 'true') }}
+    uses: ./.github/workflows/on-workflow-call-cmd.yml
+    with:
+      check: ${{ needs.cmd-changes.outputs.changed == 'true' }}
+
+  boot:
+    name: boot / bootscreen
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, boot-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.boot-changes.outputs.changed == 'true' }}
+    uses: ./.github/workflows/on-workflow-call-boot.yml
+
+  installer:
+    name: installer
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, installer-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.installer-changes.outputs.changed == 'true' }}
+    uses: ./.github/workflows/on-workflow-call-installer.yml
 
   # compiling takes a long time without a cache, so these two have their own jobs
   builders:
     name: provisioning
-    needs: provisioner-changes
-    if: needs.provisioner-changes.outputs.changed == 'true'
+    needs: [secrets, workflows, forbidden, duplicates, shell, lua, python, provisioner-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.provisioner-changes.outputs.changed == 'true' }}
     uses: ./.github/workflows/on-workflow-call-builders.yml
+
+  # 3. Install on a bare machine
 
   provisioner:
     name: provisioning
-    needs: provisioner-changes
-    if: needs.provisioner-changes.outputs.changed == 'true'
+    needs: [system, apps, cmd, boot, installer, builders, provisioner-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.provisioner-changes.outputs.changed == 'true' }}
     uses: ./.github/workflows/on-workflow-call-provisioner.yml
     with:
       more: ${{ needs.provisioner-changes.outputs.more }}
 
   opt-ins:
     name: provisioning
-    needs: changes
-    if: needs.changes.outputs.changed == 'true'
+    needs: [system, apps, cmd, boot, installer, builders, changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.changes.outputs.changed == 'true' }}
     uses: ./.github/workflows/on-workflow-call-opt-ins.yml
+
+  # 4. The ISO, compiled from nothing
+
+  # main always builds and keeps them, a release simply pushes those same files
+  iso:
+    name: iso
+    needs: [system, apps, cmd, boot, installer, builders, provisioner, opt-ins, changes, installer-changes]
+    if: >-
+      ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') &&
+      needs.changes.outputs.changed == 'true' &&
+      (github.ref == 'refs/heads/main' || needs.installer-changes.outputs.changed == 'true') }}
+    uses: ./.github/workflows/on-workflow-call-iso.yml
+    with:
+      name: ${{ needs.changes.outputs.version }}
+      keep: ${{ github.ref == 'refs/heads/main' }}
 
   mergeable:
     if: always()
     needs:
       - secrets
+      - workflows
       - changes
       - forbidden
       - duplicates
@@ -306,7 +354,7 @@ jobs:
             ${{ needs.changes.outputs.changed == 'false' && 'apps-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.apps-changes.outputs.changed == 'false') && 'apps,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'cmd-changes,' || '' }}
-            ${{ (needs.changes.outputs.changed == 'false' || needs.cmd-changes.outputs.changed == 'false') && 'cmd,' || '' }}
+            ${{ (needs.changes.outputs.changed == 'false' || (needs.cmd-changes.outputs.changed == 'false' && needs.provisioner-changes.outputs.changed == 'false')) && 'cmd,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'boot-changes,' || '' }}
             ${{ (needs.changes.outputs.changed == 'false' || needs.boot-changes.outputs.changed == 'false') && 'boot,' || '' }}
             ${{ needs.changes.outputs.changed == 'false' && 'installer-changes,' || '' }}
@@ -317,7 +365,8 @@ jobs:
             ${{ needs.changes.outputs.changed == 'false' && 'opt-ins,' || '' }}
             secrets, forbidden, duplicates, shell, lua, python
 
-  # green on main, then it waits for a click
+  # green on main, then it waits for a click from me, so a release is only pushed when I greenlight it
+  # not when merely being getting to main
   # a skipped job before mergeable would
   # skip this one too, so it checks the results itself
   #  docs alone build no ISO

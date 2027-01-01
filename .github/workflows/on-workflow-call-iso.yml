@@ -15,6 +15,9 @@ on:
 permissions:
   contents: read
 
+# an ISO reads nothing an earlier run compiled, so a bad cache never ships
+cache-mode: none
+
 jobs:
   build:
     name: build ${{ inputs.name }} (${{ matrix.machine }})

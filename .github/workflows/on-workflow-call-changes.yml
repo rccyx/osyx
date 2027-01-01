@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # the names of later jobs show these. the built-ins job names 15 blocks,
+      # the names of later jobs show these. The built-ins job names 15 blocks,
       # gcc and Hyprland have their own jobs
       - name: read the version, count the built-ins
         id: names
@@ -87,7 +87,7 @@ jobs:
           fi
 
           # only main gets pushes, and it runs every part, so a wrong rule can't reach
-          # a release. the first check has no paths, that one still skips docs
+          # a release. The first check has no paths, that one still skips docs
           if [[ "$EVENT_NAME" == push && -n "$PATHS" ]]; then
             echo 'changed=true' >>"$GITHUB_OUTPUT"
             exit 0

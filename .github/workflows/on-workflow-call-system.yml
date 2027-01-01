@@ -16,11 +16,12 @@ jobs:
       matrix:
         component:
           - { path: controls/efficiency, name: controls / efficiency }
-          - { path: controls/focus, name: controls / focus }
+          - { path: controls/dnd, name: controls / dnd }
           - { path: services/audio, name: services / audio }
           - { path: services/battery, name: services / battery }
           - { path: services/disk, name: services / disk }
           - { path: services/heat, name: services / heat }
+          - { path: services/herald, name: services / herald }
           - { path: services/network, name: services / network }
           - { path: services/pressure, name: services / pressure }
           - { path: services/secrets-sync, name: services / secrets-sync }
@@ -39,11 +40,11 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: system internals/line_limits.py
+          paths: system home/.config/osyx/system.toml internals/line_limits.py
           clang-21: true
 
       # the image is a bare machine, so it only gets what `just setup` can't
-      # install for itself. everything else comes from system/package/setup.py,
+      # install for itself. Everything else comes from system/package/setup.py,
       # the same list a workstation installs from.
       - name: prepare machine
         run: |
