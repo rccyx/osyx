@@ -72,6 +72,10 @@ lint-shell:
         exit "$status"
     }
 
+# the workflows and actions in .github, submodules lint their own
+@lint-ci:
+    {{uv_run}} zizmor --offline --no-progress .github
+
 lint-lua:
     #!/usr/bin/env bash
     set -euo pipefail

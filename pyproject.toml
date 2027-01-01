@@ -10,6 +10,7 @@ dev = [
     "pylint==4.1.4",
     "pytest==9.2.0",
     "ruff==0.17.6",
+    "zizmor==1.34.0",
 ]
 
 [tool.uv]
