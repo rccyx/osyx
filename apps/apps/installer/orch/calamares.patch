@@ -14,7 +14,7 @@ index 086f8fa..4703031 100644
  
  #include <QVBoxLayout>
  #include <QWidget>
-@@ -74,14 +70,10 @@ QmlViewStep::QmlViewStep( QObject* parent )
+@@ -74,14 +70,11 @@ QmlViewStep::QmlViewStep( QObject* parent )
  {
      Calamares::registerQmlModels();
  
@@ -22,6 +22,7 @@ index 086f8fa..4703031 100644
      m_qmlWidget = new QQuickWidget;
      m_qmlWidget->setResizeMode( QQuickWidget::SizeRootObjectToView );
      m_qmlWidget->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Expanding );
++    m_qmlWidget->setFocusPolicy( Qt::StrongFocus );
      m_qmlEngine = m_qmlWidget->engine();
 -#else
 -    m_qmlEngine = new QQmlEngine( this );
@@ -29,7 +30,15 @@ index 086f8fa..4703031 100644
  
      QVBoxLayout* layout = new QVBoxLayout( m_widget );
      layout->addWidget( m_spinner );
-@@ -192,20 +184,11 @@ QmlViewStep::loadComplete()
+@@ -134,6 +130,7 @@ QmlViewStep::onActivate()
+ {
+     if ( m_qmlObject )
+     {
+         changeQMLState( QMLAction::Start, m_qmlObject );
+     }
++    m_widget->setFocus( Qt::OtherFocusReason );
+ }
+@@ -192,20 +190,11 @@ QmlViewStep::loadComplete()
          }
          else
          {
@@ -49,6 +58,14 @@ index 086f8fa..4703031 100644
 -#endif
              showQml();
          }
+     }
+@@ -223,6 +207,7 @@ QmlViewStep::showQml()
+     {
+         m_widget->layout()->removeWidget( m_spinner );
+         m_widget->layout()->addWidget( m_qmlWidget );
++        m_widget->setFocusProxy( m_qmlWidget );
+         delete m_spinner;
+         m_spinner = nullptr;
      }
 diff --git a/src/libcalamaresui/viewpages/QmlViewStep.h b/src/libcalamaresui/viewpages/QmlViewStep.h
 index 0d9f6cf..aae8251 100644

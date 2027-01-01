@@ -12,6 +12,10 @@ Page {
 
     Component.onCompleted: config.hostname = "osyx"
 
+    function onActivate() {
+        Qt.callLater(() => name.forceActiveFocus());
+    }
+
     Column {
         width: parent.width
         spacing: Spacing.gap
@@ -26,6 +30,7 @@ Page {
         }
 
         Field {
+            id: name
             width: parent.width
             focus: true
             placeholderText: qsTr("Username")
