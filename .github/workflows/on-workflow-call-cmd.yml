@@ -2,52 +2,34 @@ name: cmd
 
 on:
   workflow_call:
+    inputs:
+      check:
+        description: lint and test too. without it, it only compiles what provisioning installs
+        type: boolean
+        required: true
 
 permissions:
   contents: read
 
 jobs:
-  list:
-    name: list the tools
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      matrix: ${{ steps.list.outputs.matrix }}
-    steps:
-      - name: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
-        with:
-          persist-credentials: false
-
-      # every workspace member becomes a job, so a new tool gets its checks for free
-      - name: list
-        id: list
-        working-directory: cmd
-        run: |
-          set -euo pipefail
-          matrix="$(./workspace.py matrix)"
-          echo "matrix=$matrix" >>"$GITHUB_OUTPUT"
-
-  # the same bare Debian, packages and Rust the installer gives a real machine
-  tool:
-    # libraries skip the release build, so their name says so
-    name: >-
-      ${{ matrix.package }} / (${{ matrix.bin && 'cargo fmt / clippy / cargo test / cargo build --release'
-      || 'cargo fmt / clippy / cargo test' }})
-    needs: list
+  check:
+    name: every tool / (cargo fmt / clippy / cargo test)
+    if: inputs.check
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.list.outputs.matrix) }}
     env:
-      PACKAGE: ${{ matrix.package }}
       MISE: /home/smoke/.local/bin/mise
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
         with:
           persist-credentials: false
+
+      - name: restore the compiler cache
+        uses: ./.github/actions/compiler-cache/restore
+        with:
+          name: cmd-check
+          paths: cmd/Cargo.lock provisioning/runtimes/rust
 
       - name: boot the base distro
         uses: ./.github/actions/base-distro
@@ -57,25 +39,88 @@ jobs:
       - name: install essentials and Rust
         run: .github/scripts/base-distro.sh . bash .github/scripts/rust-setup.sh
 
-      - name: install its Debian packages
-        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just _setup-apt "$PACKAGE"
+      - name: install the Debian packages
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just _setup-apt
 
       - name: cargo fmt
-        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just fmt "$PACKAGE"
+        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just fmt
 
+      # sccache can't keep incremental builds, and debug info fills the disk
       - name: clippy
-        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just l "$PACKAGE"
+        if: ${{ !cancelled() }}
+        run: >-
+          .github/scripts/base-distro.sh cmd env CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+          "$MISE" exec -- just l
 
       - name: cargo test
-        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just tu "$PACKAGE"
+        if: ${{ !cancelled() }}
+        run: >-
+          .github/scripts/base-distro.sh cmd env CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+          "$MISE" exec -- just tu
 
-      # libraries have nothing to ship, clippy and the tests already compiled them
-      - name: cargo build --release
-        if: matrix.bin
-        run: .github/scripts/base-distro.sh cmd "$MISE" exec -- just b "$PACKAGE"
+      - name: keep the compiler cache
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/compiler-cache/save
+        with:
+          status: ${{ job.status }}
+
+  build:
+    name: every tool / (cargo build --release) (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, 2026-07-17
+        with:
+          persist-credentials: false
+
+      - name: restore the compiler cache
+        uses: ./.github/actions/compiler-cache/restore
+        with:
+          name: cmd-build
+          paths: cmd/Cargo.lock provisioning/runtimes/rust
+
+      - name: boot the base distro
+        uses: ./.github/actions/base-distro
+        with:
+          paths: cmd provisioning packages/blocks .github/scripts
+
+      - name: cargo build --release, one tool at a time
+        run: .github/scripts/base-distro.sh . bash .github/scripts/cmd-build.sh
+
+      # cargo compares dates, and only a tar keeps them
+      - name: pack the cargo folder
+        run: |
+          .github/scripts/base-distro.sh . tar --format=posix -C /home/smoke/.cache/osyx -cf - cmd \
+            >"$RUNNER_TEMP/cmd.tar"
+
+      # for provisioning in this same run, never a cache
+      - name: hand it to provisioning
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, 2026-10-07
+        with:
+          name: cargo-${{ matrix.arch }}
+          path: ${{ runner.temp }}/cmd.tar
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+
+      - name: keep the compiler cache
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/compiler-cache/save
+        with:
+          status: ${{ job.status }}
 
   dependencies:
     name: dependencies / (cargo-deny, licenses / advisories / bans / sources)
+    if: inputs.check
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -91,7 +136,7 @@ jobs:
         run: rustup show active-toolchain
 
       # it keeps the cargo-deny binary between runs.
-      # only main saves, so a PR can't evict what main relies on
+      # Only main saves, so a PR can't evict what main relies on
       - name: restore the cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -109,6 +154,7 @@ jobs:
 
   integration:
     name: bucket / integration / (S3 against MinIO)
+    if: inputs.check
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

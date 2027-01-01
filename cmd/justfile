@@ -28,7 +28,7 @@ l package="":
 
 # tests-unit
 tu package="":
-    cargo test {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-targets --all-features --locked
+    cargo test {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-targets --all-features --locked --no-fail-fast
 
 b package="":
     cargo build {{ if package == "" { "--workspace" } else { "--package " + package } }} --all-features --release --locked

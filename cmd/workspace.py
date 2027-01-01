@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Reads the workspace members and their system packages from Cargo.
 
-`workspace.py matrix` prints the GitHub Actions matrix, one entry per member.
 `workspace.py tools` prints every member that has a program to install.
 `workspace.py apt` prints every Debian package the whole workspace needs.
 `workspace.py apt <member>` prints only what that member and the members it
@@ -30,16 +29,14 @@ class Workspace:
     members: dict[str, Member]
 
 
-USAGE = "usage: workspace.py matrix | workspace.py tools | workspace.py apt [member]"
+USAGE = "usage: workspace.py tools | workspace.py apt [member]"
 
 
 def main() -> None:
     args = sys.argv[1:]
     workspace = _load()
 
-    if args == ["matrix"]:
-        print(json.dumps(_matrix(workspace)))
-    elif args == ["tools"]:
+    if args == ["tools"]:
         print("\n".join(_tools(workspace)))
     elif args == ["apt"]:
         print("\n".join(_everything(workspace)))
@@ -86,14 +83,6 @@ def _member(package: dict[str, object], names: set[str]) -> Member:
         members=tuple(sorted(linked & names)),
         bin=any("bin" in kind for kind in kinds),
     )
-
-
-def _matrix(workspace: Workspace) -> dict[str, list[dict[str, object]]]:
-    entries: list[dict[str, object]] = [
-        {"package": name, "bin": workspace.members[name].bin}
-        for name in sorted(workspace.members)
-    ]
-    return {"include": entries}
 
 
 def _tools(workspace: Workspace) -> list[str]:
