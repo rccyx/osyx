@@ -1,0 +1,29 @@
+name: compiler-cache save
+description: Print how much came from the cache, then keep it for the next run. Only main keeps anything.
+
+inputs:
+  status:
+    description: The job's status. A failed job keeps its cache too, under another name.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # sccache still has files open until its server stops
+    - name: show the hits
+      shell: bash
+      run: |
+        .github/scripts/base-distro.sh . /opt/osyx-ci/ccache --show-stats
+        .github/scripts/base-distro.sh . /opt/osyx-ci/sccache --show-stats
+        .github/scripts/base-distro.sh . /opt/osyx-ci/sccache --stop-server >/dev/null
+        sudo chown -R "$(id -u)" "$RUNNER_TEMP/osyx-ci"
+
+    # a pull request only reads, so it can't push out what main relies on
+    - name: keep it
+      if: >-
+        ${{ github.ref == 'refs/heads/main'
+        && env.COMPILER_CACHE_MATCHED != format('{0}-success', env.COMPILER_CACHE_KEY) }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-23
+      with:
+        path: ${{ runner.temp }}/osyx-ci/cache
+        key: ${{ env.COMPILER_CACHE_KEY }}-${{ inputs.status }}

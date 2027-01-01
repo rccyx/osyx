@@ -19,7 +19,10 @@ runs:
     - name: boot systemd
       shell: bash
       run: |
-        docker run -d --name base-distro --privileged --cgroupns=private \
+        # there when compiler-cache/restore ran before this
+        mount=()
+        if [[ -d "$RUNNER_TEMP/osyx-ci" ]]; then mount=(--volume "$RUNNER_TEMP/osyx-ci:/opt/osyx-ci"); fi
+        docker run -d --name base-distro --privileged --cgroupns=private "${mount[@]}" \
           --tmpfs /run --tmpfs /run/lock osyx-base-distro
         # systemctl only waits once systemd's socket exists, so wait for that first
         docker exec base-distro timeout 90 sh -c 'until test -S /run/systemd/private; do sleep 1; done'
