@@ -9,8 +9,6 @@ namespace osyx {
 
 [[nodiscard]] QString enroll_code();
 
-[[nodiscard]] QString qr_image(const QString& text);
-
 }
 
 #endif

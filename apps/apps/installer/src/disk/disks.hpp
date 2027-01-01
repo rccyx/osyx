@@ -3,11 +3,11 @@
 
 #include "placement/placement.hpp"
 
+#include <QColor>
 #include <QList>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
-#include <expected>
 
 namespace Calamares {
 class GlobalStorage;
@@ -19,11 +19,6 @@ class PartitionCoreModule;
 
 namespace osyx {
 
-struct Vanished
-{
-  QString path;
-};
-
 class Disks final : public QObject
 {
   Q_OBJECT
@@ -34,7 +29,6 @@ class Disks final : public QObject
   Q_PROPERTY(double size READ size WRITE set_size NOTIFY changed)
   Q_PROPERTY(double smallest READ smallest CONSTANT)
   Q_PROPERTY(QString key READ key CONSTANT)
-  Q_PROPERTY(QString qr READ qr CONSTANT)
   Q_PROPERTY(bool placed READ placed NOTIFY changed)
 
 private:
@@ -42,7 +36,6 @@ private:
   PartitionCoreModule* _core;
   Placement _placement;
   QString _key;
-  QString _qr;
   bool _loading = true;
 
 public:
@@ -55,7 +48,7 @@ public:
   [[nodiscard]] double size() const;
   [[nodiscard]] double smallest() const;
   [[nodiscard]] const QString& key() const;
-  [[nodiscard]] const QString& qr() const;
+  [[nodiscard]] Q_INVOKABLE QString qr(const QColor& ink) const;
   [[nodiscard]] bool placed() const;
   [[nodiscard]] QString summary() const;
 
@@ -75,8 +68,6 @@ signals:
 
 private:
   void _offer(QList<Disk> disks);
-  [[nodiscard]] std::expected<Device*, Vanished>
-  _device(const QString& node) const;
   [[nodiscard]] static Calamares::GlobalStorage* _storage();
   void _place(Device* device, const Disk& disk);
   void _fill(Device* device, const Disk& disk);

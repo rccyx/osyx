@@ -12,8 +12,10 @@
 #include "core/PartitionCoreModule.h"
 #include "core/PartitionInfo.h"
 #include "placement/placement.hpp"
+#include "qr.hpp"
 #include "secrets.hpp"
 #include "survey.hpp"
+#include "utils/Logger.h"
 #include "utils/String.h"
 
 #include <QList>
@@ -21,17 +23,20 @@
 #include <QVariantMap>
 #include <algorithm>
 #include <cmath>
-#include <expected>
 #include <kpmcore/core/device.h>
 #include <kpmcore/core/partition.h>
-#include <ranges>
 #include <ryx/ryx.hpp>
-#include <string_view>
+#include <system_error>
 #include <utility>
 
 namespace osyx {
 
 namespace {
+
+struct Vanished
+{
+  QString path;
+};
 
 constexpr QLatin1StringView ERASE{"erase"};
 constexpr QLatin1StringView EMPTY{"empty"};
@@ -58,13 +63,39 @@ Mode _mode(const QString& name)
   return name == EMPTY ? Mode::empty : Mode::none;
 }
 
+QList<Device*> _devices(const PartitionCoreModule& core)
+{
+  QList<Device*> devices;
+  const DeviceModel* model = core.deviceModel();
+  for (int row = 0; row < model->rowCount(); ++row) {
+    if (Device* device = model->deviceForIndex(model->index(row))) {
+      devices << device;
+    }
+  }
+  return devices;
+}
+
+auto _device(const PartitionCoreModule& core, const QString& node)
+{
+  return ryx::run<"DiskVanished">(
+             [&core, node]() -> ryx::Result<Device*, Vanished> {
+               const QList<Device*> devices = _devices(core);
+               const auto found =
+                   std::ranges::find(devices, node, &Device::deviceNode);
+               if (found == devices.end()) {
+                 return ryx::err(Vanished{.path = node});
+               }
+               return ryx::ok(*found);
+             })
+      .msg<"The disk picked for OSyx is gone.">();
+}
+
 }
 
 Disks::Disks(Config* config, PartitionCoreModule* core)
     : _config(config)
     , _core(core)
     , _key(recovery_key())
-    , _qr(qr_image(_key))
 {
 }
 
@@ -116,9 +147,15 @@ const QString& Disks::key() const
   return _key;
 }
 
-const QString& Disks::qr() const
+QString Disks::qr(const QColor& ink) const
 {
-  return _qr;
+  return qr_image(_key, ink).match(
+      [](const QString& image) { return image; },
+      ryx::on<"QrNotEncoded">([](const auto& failure) {
+        cWarning() << "disk: cannot draw the recovery key:"
+                   << std::make_error_code(failure.cause).message();
+        return QString();
+      }));
 }
 
 bool Disks::placed() const
@@ -179,15 +216,11 @@ void Disks::set_required(qint64 bytes)
 void Disks::load()
 {
   QList<Disk> disks;
-  const DeviceModel* model = _core->deviceModel();
   const OsproberEntryList entries = _core->osproberEntries();
-  for (int row = 0; row < model->rowCount(); ++row) {
-    Device* device = model->deviceForIndex(model->index(row));
-    if (device != nullptr) {
-      disks.append(survey({.device = device,
-                           .entries = entries,
-                           .required = _placement.required()}));
-    }
+  for (Device* device : _devices(*_core)) {
+    disks.append(survey({.device = device,
+                         .entries = entries,
+                         .required = _placement.required()}));
   }
   _offer(std::move(disks));
 }
@@ -208,22 +241,6 @@ void Disks::_offer(QList<Disk> disks)
   emit changed();
 }
 
-std::expected<Device*, Vanished> Disks::_device(const QString& node) const
-{
-  const DeviceModel* model = _core->deviceModel();
-  const auto devices = std::views::iota(0, model->rowCount()) |
-                       std::views::transform([model](int row) {
-                         return model->deviceForIndex(model->index(row));
-                       });
-  const auto found = std::ranges::find_if(devices, [&node](const Device* device) {
-    return device != nullptr && device->deviceNode() == node;
-  });
-  if (found == devices.end()) {
-    return ryx::err(Vanished{.path = node});
-  }
-  return *found;
-}
-
 void Disks::apply()
 {
   const Disk* disk = _placement.disk();
@@ -233,20 +250,16 @@ void Disks::apply()
   if (_core->isDirty()) {
     _core->revertAllDevices();
   }
-  const auto report = [](const auto& failure) {
-    const std::string_view message = failure.msg();
-    Calamares::ViewManager::instance()->onInstallationFailed(
-        QString::fromUtf8(message.data(), qsizetype(message.size())),
-        failure.cause.path);
-  };
-  ryx::run<"DiskVanished">([this, disk] { return _device(disk->node); })
-      .msg<"The disk picked for OSyx is gone.">()
+  _device(*_core, disk->node)
       .match(
           [this, disk](Device* device) {
             _place(device, *disk);
             _storage()->insert("luksPassphrase", Calamares::String::obscure(_key));
           },
-          ryx::on<"DiskVanished">(report));
+          ryx::on<"DiskVanished">([](const auto& failure) {
+            Calamares::ViewManager::instance()->onInstallationFailed(
+                QString::fromUtf8(failure.msg()), failure.cause.path);
+          }));
 }
 
 Calamares::GlobalStorage* Disks::_storage()

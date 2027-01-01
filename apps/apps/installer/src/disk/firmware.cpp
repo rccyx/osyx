@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QProcess>
 #include <QString>
+#include <optional>
+#include <ryx/ryx.hpp>
 
 namespace osyx {
 
@@ -16,29 +18,54 @@ constexpr QLatin1StringView SECURE_BOOT{
     "/sys/firmware/efi/efivars/"
     "SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"};
 
-QByteArray _read(const QString& path)
+struct Unread
+{
+  QString path;
+  QString reason;
+};
+
+ryx::Result<std::optional<QByteArray>, Unread> _read(const QString& path)
 {
   QFile file(path);
   if (file.open(QIODevice::ReadOnly)) {
-    return file.readAll();
+    return ryx::ok(file.readAll());
   }
-  if (file.exists()) {
-    cWarning() << "firmware: cannot read" << path << file.errorString();
+  if (!file.exists()) {
+    return ryx::ok(std::nullopt);
   }
-  return {};
+  return ryx::err(Unread{.path = path, .reason = file.errorString()});
 }
 
 }
 
 bool Firmware::ready()
 {
-  return _read(TPM_VERSION).trimmed() == "2" &&
-         _read(SECURE_BOOT).endsWith('\x01');
+  const auto report = [](const auto& failure) {
+    cWarning() << "firmware: cannot read" << failure.cause.path
+               << failure.cause.reason;
+    return false;
+  };
+  return ryx::run<"ChipUnread">([] {
+           return _read(TPM_VERSION)
+               .transform([](const std::optional<QByteArray>& version) {
+                 return version && version->trimmed() == "2";
+               });
+         })
+      .next<"SecureBootUnread">([](bool chip) {
+        return _read(SECURE_BOOT)
+            .transform([chip](const std::optional<QByteArray>& state) {
+              return chip && state && state->endsWith('\x01');
+            });
+      })
+      .match([](bool on) { return on; }, ryx::on<"ChipUnread">(report),
+             ryx::on<"SecureBootUnread">(report));
 }
 
 void Firmware::restart()
 {
-  QProcess::startDetached("systemctl", {"reboot", "--firmware-setup"});
+  if (!QProcess::startDetached("systemctl", {"reboot", "--firmware-setup"})) {
+    cWarning() << "firmware: cannot start systemctl";
+  }
 }
 
 }

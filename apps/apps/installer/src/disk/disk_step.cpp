@@ -21,6 +21,7 @@
 namespace osyx {
 
 namespace {
+
 constexpr double REQUIRED_GIB = 74.5;
 
 }
@@ -87,6 +88,7 @@ Calamares::JobList DiskStep::jobs() const
 {
   return _rehearsal ? Calamares::JobList() : _core->jobs(_config);
 }
+
 void DiskStep::setConfigurationMap(const QVariantMap& configuration)
 {
   _config->setConfigurationMap(configuration);

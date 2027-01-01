@@ -10,7 +10,6 @@ Page {
 
     property bool locking: false
     property bool confirming: false
-    property bool scanning: false
     readonly property bool roomy: current !== null && current.empty > 0
     readonly property bool wiping: config.mode === "erase"
     readonly property string systems: current ? current.systems.join(", ") : ""
@@ -32,12 +31,6 @@ Page {
             locking = false;
         else
             ViewManager.back();
-    }
-
-    Shortcut {
-        sequence: "C"
-        enabled: page.locking
-        onActivated: page.scanning = !page.scanning
     }
 
     function contents(disk: var, picked: bool): string {
@@ -246,7 +239,7 @@ Page {
         }
         Column {
             id: lock
-            width: Math.min(parent.width, Spacing.contentWidth)
+            width: parent.width - Spacing.qr - 2 * Spacing.section
             spacing: Spacing.gap
             visible: page.locking
 
@@ -262,14 +255,7 @@ Page {
 
             Glass {
                 width: parent.width
-                height: page.scanning ? Spacing.qr + 2 * Spacing.inset : Spacing.keyHeight
-
-                Behavior on height {
-                    NumberAnimation {
-                        duration: Motion.transition
-                        easing.type: Easing.OutCubic
-                    }
-                }
+                height: Spacing.keyHeight
 
                 Text {
                     anchors.fill: parent
@@ -281,41 +267,40 @@ Page {
                     color: Colors.foreground
                     font.family: Typography.mono
                     font.pixelSize: Sizes.key
-                    opacity: page.scanning ? 0 : 1
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Motion.transition
-                        }
-                    }
-                }
-
-                Image {
-                    anchors.centerIn: parent
-                    width: Spacing.qr
-                    height: Spacing.qr
-                    source: config.qr
-                    smooth: false
-                    opacity: page.scanning ? 1 : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Motion.transition
-                        }
-                    }
                 }
             }
 
-            Note {
-                horizontalAlignment: Text.AlignHCenter
-                text: page.scanning ? qsTr("Press C to see the key again") : qsTr("Press C for a QR code")
-            }
             Note {
                 warning: true
                 text: qsTr("This is the only time you'll see it. If your computer asks for it and you don't have it, your files are gone. No one can get them back.")
             }
             Note {
                 text: qsTr("After the install you'll see a blue screen, just once, because OSyx is new on this computer. It's super simple, and the last page shows you how to do it.")
+            }
+        }
+
+        Rectangle {
+            parent: page
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -Spacing.footer / 2
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: (place.width - width) / 2
+            width: Spacing.qr
+            height: Spacing.qr
+            radius: Metrics.radius
+            color: Colors.foreground
+            opacity: page.locking ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Motion.transition
+                }
+            }
+
+            Image {
+                anchors.fill: parent
+                source: config.qr(Colors.ink)
+                smooth: false
             }
         }
     }
