@@ -45,4 +45,8 @@ hl.curve("ease", {
 hl.animation({ leaf = "windows", enabled = true, speed = 5, bezier = "ease", style = "slide" })
 hl.animation({ leaf = "border", enabled = true, speed = 10, bezier = "ease" })
 hl.animation({ leaf = "fade", enabled = true, speed = 5, bezier = "ease" })
+-- The blur behind warden comes and goes as fast as every OSyx window, 240 and 180 ms.
+-- The numbers are in apps/packages/design/tokens.toml
+hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 2.4, bezier = "ease" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.8, bezier = "ease" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "ease", style = "slide" })
