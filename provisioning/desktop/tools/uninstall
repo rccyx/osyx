@@ -3,11 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if ! dpkg -s xwayland mako-notifier power-profiles-daemon upower brightnessctl ffmpeg mpv wev &>/dev/null; then
+if ! dpkg -s xwayland power-profiles-daemon upower brightnessctl ffmpeg mpv wev &>/dev/null; then
     echo "tools not installed"
     exit 0
 fi
 
-sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y xwayland mako-notifier power-profiles-daemon upower brightnessctl ffmpeg mpv wev
-rm -rf ~/.config/mako
+sudo env DEBIAN_FRONTEND=noninteractive apt-get purge -y xwayland power-profiles-daemon upower brightnessctl ffmpeg mpv wev
 echo "tools uninstalled"

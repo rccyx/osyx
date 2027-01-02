@@ -15,6 +15,4 @@ fi
 
 apt update
 apt install --no-install-recommends "${packages[@]}"
-cp -r --update=none home/. ~
-if command -v flavors >/dev/null; then flavors switch; fi
 echo "tools installed"
