@@ -1,29 +1,30 @@
 import QtQuick
 import QtQuick.Window
 import design
-import "."
-import "components"
-import "effects"
+import "menu"
+import "tokens"
 
 Window {
     id: root
 
     required property var backend
+    required property var theme
     property bool opened: false
+    property bool closing: false
 
     title: "power-menu"
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    flags: Qt.FramelessWindowHint
     color: "transparent"
     visible: false
-    width: 1280
-    height: 1080
+    width: Sizes.screenWidth
+    height: Sizes.screenHeight
 
-    onOpenedChanged: {
-        entrance.start();
-        if (root.backend.deferred.hasPlan)
-            modePanel.focusCurrent();
-        else
-            actionPanel.focusAction(0);
+    onOpenedChanged: entrance.start()
+
+    Binding {
+        target: Colors
+        property: "palette"
+        value: root.theme.colors
     }
 
     Connections {
@@ -35,60 +36,36 @@ Window {
         }
     }
 
-    Shortcut {
-        sequence: "Escape"
-        onActivated: root.backend.cancel()
-    }
-
     Connections {
         target: root.backend
 
         function onCloseRequested() {
+            root.closing = true;
             entrance.stop();
-            exitAnimation.start();
+            leaving.start();
         }
     }
 
-    Backdrop {
-        id: backdrop
+    Rectangle {
+        id: dim
         anchors.fill: parent
         opacity: 0
+        color: Colors.alpha(Colors.background, Sizes.dim)
     }
 
-    Item {
-        id: content
+    Menu {
+        id: menu
+        readonly property real fit: Math.min(1, root.width / Sizes.screenWidth, root.height / Sizes.screenHeight)
+        property real near: Sizes.near
+
+        objectName: "menu"
         anchors.centerIn: parent
+        backend: root.backend
+        opened: root.opened
+        enabled: !root.closing
+        focus: true
         opacity: 0
-        scale: Math.max(0.1, Math.min(1, root.width / 760, root.height / 1080))
-        width: root.width / scale
-        height: root.height / scale
-
-        ActionPanel {
-            id: actionPanel
-            objectName: "actionPanel"
-            anchors.centerIn: parent
-            opened: root.opened
-            canHibernate: root.backend.canHibernate
-            confirmColor: root.backend.confirmColor
-            pendingAction: root.backend.pendingAction
-            armedAction: root.backend.deferred.armedAction
-            blocked: root.backend.deferred.hasPlan
-            onActionSelected: action => root.backend.activate(action)
-            onDownPressed: modePanel.focusCurrent()
-        }
-
-        ModePanel {
-            id: modePanel
-            anchors.top: actionPanel.bottom
-            anchors.topMargin: Style.spacing.modeGap
-            anchors.horizontalCenter: actionPanel.horizontalCenter
-            width: actionPanel.width
-            deferred: root.backend.deferred
-            messageColor: root.backend.confirmColor
-            opened: root.opened
-            firstOrder: actionPanel.actions.length
-            onUpPressed: actionPanel.focusAction(actionPanel.current)
-        }
+        scale: fit * near
     }
 
     ParallelAnimation {
@@ -96,46 +73,45 @@ Window {
         objectName: "entrance"
 
         NumberAnimation {
-            target: backdrop
+            target: dim
             property: "opacity"
             to: 1
-            duration: Motion.backdrop
-            easing.type: Easing.OutQuart
+            duration: Motion.open
+            easing.type: Curve.enter
         }
         NumberAnimation {
-            target: content
+            target: menu
             property: "opacity"
             to: 1
-            duration: Motion.entrance
-            easing.type: Easing.OutCubic
+            duration: Motion.open
+            easing.type: Curve.out
         }
         NumberAnimation {
-            target: actionPanel
-            property: "scale"
-            from: 0.94
+            target: menu
+            property: "near"
             to: 1
-            duration: Motion.transition * 1.5
-            easing.type: Easing.OutBack
+            duration: Motion.open
+            easing.type: Curve.back
         }
     }
 
     ParallelAnimation {
-        id: exitAnimation
+        id: leaving
         onFinished: root.close()
 
         NumberAnimation {
-            targets: [backdrop, content]
+            targets: [dim, menu]
             property: "opacity"
             to: 0
-            duration: Motion.exit
-            easing.type: Easing.InCubic
+            duration: Motion.close
+            easing.type: Curve.leave
         }
         NumberAnimation {
-            target: actionPanel
-            property: "scale"
-            to: 0.94
-            duration: Motion.exit
-            easing.type: Easing.InCubic
+            target: menu
+            property: "near"
+            to: Sizes.near
+            duration: Motion.close
+            easing.type: Curve.leave
         }
     }
 }
