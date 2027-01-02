@@ -1,5 +1,5 @@
 use super::Error;
-use crate::{library, swww};
+use crate::{awww, library};
 use std::{
     path::PathBuf,
     sync::mpsc::{self, Receiver},
@@ -32,7 +32,7 @@ impl Job {
                 Ok(Report::Scanned(library::scan(&path)?))
             }
             Self::Apply(path) => {
-                swww::apply(&path)?;
+                awww::apply(&path)?;
                 Ok(Report::Applied(path))
             }
         }

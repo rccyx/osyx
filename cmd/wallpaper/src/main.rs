@@ -1,8 +1,8 @@
+mod awww;
 mod error;
 mod gallery;
 mod library;
 mod portal;
-mod swww;
 mod thumbnail;
 
 use clap::{Parser, Subcommand};
@@ -45,7 +45,7 @@ fn main() -> ExitCode {
 fn _run() -> Result<(), Error> {
     match Cli::parse().command {
         None => Ok(gallery::run(library::root()?)?),
-        Some(Action::Set { file }) => Ok(swww::apply(&file)?),
+        Some(Action::Set { file }) => Ok(awww::apply(&file)?),
         Some(Action::Random) => _random(),
         Some(Action::Portal) => Ok(portal::serve()?),
     }
@@ -57,5 +57,5 @@ fn _random() -> Result<(), Error> {
     let file = files
         .get(rand::random_range(0..files.len().max(1)))
         .context(EmptySnafu { path: &root })?;
-    Ok(swww::apply(file)?)
+    Ok(awww::apply(file)?)
 }

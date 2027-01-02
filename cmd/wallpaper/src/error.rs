@@ -1,4 +1,4 @@
-use crate::{gallery, library, portal, swww};
+use crate::{awww, gallery, library, portal};
 use snafu::Snafu;
 use std::path::PathBuf;
 
@@ -15,7 +15,7 @@ pub enum Error {
     Portal { source: portal::Error },
 
     #[snafu(transparent)]
-    Swww { source: swww::Error },
+    Awww { source: awww::Error },
 
     #[snafu(display("no wallpapers in {}", path.display()))]
     Empty { path: PathBuf },

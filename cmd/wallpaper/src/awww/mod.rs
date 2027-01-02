@@ -28,8 +28,8 @@ pub fn apply(file: &Path) -> Result<(), Error> {
     let file =
         file.canonicalize().context(OpenSnafu { path: file })?;
     ensure!(file.is_file(), NotFileSnafu { path: &file });
-    _run(Command::new("swww").arg("query")).context(DaemonSnafu)?;
-    _run(Command::new("swww").arg("img").args(TRANSITION).arg(&file))
+    _run(Command::new("awww").arg("query")).context(DaemonSnafu)?;
+    _run(Command::new("awww").arg("img").args(TRANSITION).arg(&file))
         .context(ApplySnafu { path: &file })
 }
 

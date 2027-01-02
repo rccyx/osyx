@@ -11,7 +11,7 @@ pub enum Error {
     NotFile { path: PathBuf },
 
     #[snafu(display(
-        "can't reach the swww daemon for this Wayland session"
+        "can't reach the awww daemon for this Wayland session"
     ))]
     Daemon {
         #[snafu(source(from(Error, Box::new)))]
@@ -25,9 +25,9 @@ pub enum Error {
         source: Box<Self>,
     },
 
-    #[snafu(display("can't start swww"))]
+    #[snafu(display("can't start awww"))]
     Start { source: io::Error },
 
-    #[snafu(display("swww: {stderr}"))]
+    #[snafu(display("awww: {stderr}"))]
     Failed { stderr: String },
 }

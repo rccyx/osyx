@@ -3,7 +3,7 @@ mod error;
 #[path = "../../tests/unit/portal.rs"]
 mod tests;
 
-use crate::swww;
+use crate::awww;
 use error::{BusSnafu, RuntimeSnafu};
 use snafu::ResultExt;
 use std::{
@@ -49,7 +49,7 @@ impl Backend {
             eprintln!("wallpaper: can't use {uri:?} as a wallpaper");
             return FAILED;
         };
-        match swww::apply(&file) {
+        match awww::apply(&file) {
             Ok(()) => DONE,
             Err(error) => {
                 eprintln!(
@@ -85,7 +85,7 @@ async fn _answer() -> zbus::Result<()> {
     Ok(())
 }
 
-// swww only does the desktop, not the lock screen
+// awww only does the desktop, not the lock screen
 fn _picture(
     uri: &str,
     options: &HashMap<String, Variant<'_>>,

@@ -7,7 +7,7 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "Browse and set Wayland wallpapers with swww"
+description = "Browse and set Wayland wallpapers with awww"
 keywords = ["wallpaper", "wayland", "tui"]
 categories = ["command-line-utilities"]
 

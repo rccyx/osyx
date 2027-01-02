@@ -1,4 +1,4 @@
-use crate::{library, swww, thumbnail};
+use crate::{awww, library, thumbnail};
 use snafu::Snafu;
 use std::io;
 
@@ -12,7 +12,7 @@ pub enum Error {
     Library { source: library::Error },
 
     #[snafu(transparent)]
-    Swww { source: swww::Error },
+    Awww { source: awww::Error },
 
     #[snafu(transparent)]
     Thumbnail { source: thumbnail::Error },
