@@ -3,6 +3,6 @@
 lockfile_version = 5
 
 [[tools.rust]]
-version = "1.95.0"
+version = "1.101.0"
 backend = "core:rust"
-specifiers = ["1.95.0"]
+specifiers = ["1.101.0"]
