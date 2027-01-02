@@ -52,6 +52,20 @@ pub enum Error {
     #[snafu(display("can't read terminal input"))]
     Input { source: io::Error },
 
+    #[snafu(display(
+        "the vault isn't initialized, run secrets init"
+    ))]
+    NeedInit,
+
+    #[snafu(display("the vault wasn't initialized"))]
+    Declined,
+
+    #[snafu(display("can't start secrets init"))]
+    Secrets { source: io::Error },
+
+    #[snafu(display("secrets init failed"))]
+    InitFailed,
+
     #[snafu(display("can't write to the terminal"))]
     Output { source: io::Error },
 
