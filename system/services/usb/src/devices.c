@@ -13,16 +13,11 @@ static const char* attribute_(sd_device* device, const char* key)
   return sd_device_get_sysattr_value(device, key, &value) < 0 ? "" : value;
 }
 
-static bool excluded_(const char* list, const char* id)
+static bool ignored_(const struct usb_options* options, const char* id)
 {
-  while (*list) {
-    const size_t length = strcspn(list, ",");
-    if (strlen(id) == length && !strncasecmp(list, id, length))
+  for (size_t i = 0; i < options->ignored; i++)
+    if (!strcasecmp(options->ignore[i], id))
       return true;
-    list += length;
-    if (*list)
-      ++list;
-  }
   return false;
 }
 
@@ -93,12 +88,15 @@ static int visit_(struct devices* devices, sd_device* raw)
       return 0;
     }
   }
+  // what's built into the machine never comes or goes, and a hub is only the
+  // way to what's behind it
+  const bool internal = !strcmp(attribute_(raw, "removable"), "fixed");
+  const bool hub = !strcmp(attribute_(raw, "bDeviceClass"), "09");
   struct device d = {.id = id,
                      .name = product_(raw),
                      .dock = dock_(port),
                      .behind_hub = strchr(port, '.') != NULL,
-                     .internal = !strcmp(attribute_(raw, "removable"), "fixed"),
-                     .hub = !strcmp(attribute_(raw, "bDeviceClass"), "09")};
+                     .skipped = internal || hub};
   if (!d.name || !d.dock) {
     release_(&d);
     return -ENOMEM;
@@ -131,9 +129,7 @@ int scan_devices(struct devices* devices, instant now)
     char* port = strchr(d->id, '@');
     if (port) {
       *port = 0;
-      d->excluded = (d->internal && devices->config->internal) ||
-                    (d->hub && devices->config->hubs) ||
-                    excluded_(devices->config->exclude, d->id);
+      d->excluded = d->skipped || ignored_(devices->options, d->id);
       *port = '@';
     }
   }

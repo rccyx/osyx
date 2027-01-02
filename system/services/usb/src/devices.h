@@ -1,14 +1,14 @@
 #ifndef USB_DEVICES_H
 #define USB_DEVICES_H
 #include "changes.h"
-#include "settings.h"
+#include "options.h"
 
 struct device
 {
   char* id;
   char* name;
   char* dock;
-  bool present, excluded, behind_hub, internal, hub;
+  bool present, excluded, behind_hub, skipped;
   instant since, due, retire;
   struct activity activity;
   enum change change;
@@ -19,7 +19,7 @@ struct devices
   struct device* items;
   size_t count;
   bool initialized;
-  const struct settings* config;
+  const struct usb_options* options;
 };
 
 __attribute__((warn_unused_result)) int scan_devices(struct devices* devices,

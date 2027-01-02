@@ -1,4 +1,5 @@
 #include "devices.h"
+#include "options.h"
 #include "session.h"
 
 #include <stdio.h>
@@ -16,13 +17,14 @@ static int changed_(sd_device_monitor* monitor, sd_device* device, void* data)
 
 static void report_(struct session* s, struct devices* devices)
 {
+  const struct usb_options* options = devices->options;
   for (size_t i = 0; i < devices->count; i++) {
     struct device* d = &devices->items[i];
     if (d->change == SILENT)
       continue;
     const bool added = d->change == ARRIVED;
     const size_t count = group_devices(devices, d);
-    if (!(added ? s->settings.connected : s->settings.disconnected))
+    if (!(added ? options->plugged_in : options->unplugged))
       continue;
     const char* event = added ? "connected" : "disconnected";
     char* body = NULL;
@@ -43,8 +45,15 @@ static void report_(struct session* s, struct devices* devices)
   }
 }
 
-static int run_(struct session* s, sd_device_monitor* monitor)
+struct watcher
 {
+  struct session session;
+  struct usb_options options;
+};
+
+static int run_(struct watcher* watcher, sd_device_monitor* monitor)
+{
+  struct session* s = &watcher->session;
   bool dirty = true;
   int rc = sd_device_monitor_filter_add_match_subsystem_devtype(monitor, "usb",
                                                                 "usb_device");
@@ -56,7 +65,7 @@ static int run_(struct session* s, sd_device_monitor* monitor)
   struct pollfd p = {.fd = sd_device_monitor_get_fd(monitor), .events = POLLIN};
   if (p.fd < 0)
     return p.fd;
-  struct devices devices = {.config = &s->settings};
+  struct devices devices = {.options = &watcher->options};
   instant wake = 0;
   while (rc >= 0) {
     for (size_t i = 0; i < devices.count; i++)
@@ -92,13 +101,13 @@ static int run_(struct session* s, sd_device_monitor* monitor)
 
 int main(void)
 {
-  struct session session;
-  int rc = session_open(&session, "usb");
+  struct watcher watcher;
+  int rc = session_open(&watcher.session, usb_section(&watcher.options));
   sd_device_monitor* monitor = NULL;
   if (rc >= 0)
     rc = sd_device_monitor_new(&monitor);
   if (rc >= 0)
-    rc = run_(&session, monitor);
+    rc = run_(&watcher, monitor);
   sd_device_monitor_unref(monitor);
-  return session_close(&session, rc);
+  return session_close(&watcher.session, rc);
 }
