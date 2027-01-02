@@ -17,7 +17,9 @@
 #include <QThread>
 #include <algorithm>
 #include <chrono>
-#include <expected>
+#include <optional>
+#include <ryx/ryx.hpp>
+#include <utility>
 
 namespace osyx {
 
@@ -51,7 +53,9 @@ void Stage::setConfigurationMap(const QVariantMap& configuration)
   _command = Calamares::getString(configuration, "command");
   _section.setPattern(Calamares::getString(configuration, "section"));
   _missing.setPattern(Calamares::getString(configuration, "missing"));
-  _skippable = int(Calamares::getInteger(configuration, "skippable", _skippable));
+  if (configuration.contains("skippable")) {
+    _skip_code = configuration.value("skippable").toInt();
+  }
   _user = Calamares::getBool(configuration, "user", _user);
   _online = Calamares::getBool(configuration, "online", _online);
   _secrets = Calamares::getBool(configuration, "secrets", _secrets);
@@ -61,48 +65,74 @@ Calamares::JobResult Stage::exec()
 {
   Pauses pauses;
   while (true) {
-    const auto ran = _run();
-    if (ran) {
-      return Calamares::JobResult::ok();
-    }
-    const bool apps = _skippable != 0 && ran.error().code == _skippable;
-    switch (_next(apps, pauses)) {
-      case Answer::retry:
-        break;
-      case Answer::skip:
-        Calamares::JobQueue::instance()->globalStorage()->insert("missing", _left);
-        return Calamares::JobResult::ok();
-      case Answer::stop:
-        return Calamares::JobResult::error(
-            tr("%1 failed.").arg(_name),
-            _tail.join("\n").toHtmlEscaped().replace("\n", "<br>"));
+    if (auto done = _attempt(pauses)) {
+      return std::move(*done);
     }
   }
 }
 
-Answer Stage::_next(bool apps, Pauses& pauses)
+std::optional<Calamares::JobResult> Stage::_attempt(Pauses& pauses)
+{
+  _left.clear();
+  QStringList arguments = _argv();
+  const QString program = arguments.takeFirst();
+  return process::stream({.program = program,
+                          .arguments = arguments,
+                          .environment = _environment()},
+                         [this](const QStringList& lines) { _report(lines); })
+      .match(
+          []() -> std::optional<Calamares::JobResult> {
+            return Calamares::JobResult::ok();
+          },
+          ryx::on<"ProgramFailed">([this, &pauses](const auto& failure) {
+            return _settle(failure.cause, pauses);
+          }));
+}
+
+std::optional<Calamares::JobResult> Stage::_settle(const process::ExitError& error,
+                                                   Pauses& pauses)
+{
+  if (!error.code) {
+    _report({error.reason});
+  }
+  const bool skippable = _skip_code && error.code == _skip_code;
+  switch (_next(skippable, pauses)) {
+    case Answer::retry:
+      return std::nullopt;
+    case Answer::skip:
+      Calamares::JobQueue::instance()->globalStorage()->insert("missing", _left);
+      return Calamares::JobResult::ok();
+    case Answer::stop:
+      return Calamares::JobResult::error(
+          tr("%1 failed.").arg(_name),
+          _tail.join("\n").toHtmlEscaped().replace("\n", "<br>"));
+  }
+  std::unreachable();
+}
+
+Answer Stage::_next(bool skippable, Pauses& pauses)
 {
   if (_online && _offline()) {
-    return _reconnect() ? Answer::retry : _progress->ask(apps);
+    return _reconnect() ? Answer::retry : _progress->ask(skippable);
   }
   if (_online) {
     if (const auto pause = pauses.next()) {
       _report({tr("Trying again in %1 seconds").arg(pause->count())});
-      return _progress->pause(*pause, apps);
+      return _progress->pause(*pause, skippable);
     }
   }
-  return apps ? Answer::skip : _progress->ask(false);
+  return skippable ? Answer::skip : _progress->ask(false);
 }
 
 bool Stage::_offline() const
 {
-  const auto online = network::online();
-  if (!online) {
-    cWarning() << _name
-               << "NetworkManager doesn't answer:" << online.error().message();
-    return false;
-  }
-  return !*online;
+  return network::online().match(
+      [](bool online) { return !online; },
+      ryx::on<"ConnectivityUnknown">([this](const auto& failure) {
+        cWarning() << _name
+                   << "NetworkManager doesn't answer:" << failure.cause.message();
+        return false;
+      }));
 }
 
 bool Stage::_reconnect()
@@ -152,20 +182,6 @@ QProcessEnvironment Stage::_environment() const
   }
   environment.insert("ENROLL_CODE", storage->value("enrollCode").toString());
   return environment;
-}
-
-std::expected<void, process::ExitError> Stage::_run()
-{
-  _left.clear();
-  QStringList argv = _argv();
-  const QString program = argv.takeFirst();
-  const auto ran = process::stream(
-      {.program = program, .arguments = argv, .environment = _environment()},
-      [this](const QStringList& lines) { _report(lines); });
-  if (!ran && ran.error().fault != process::Fault::refused) {
-    _report({ran.error().reason});
-  }
-  return ran;
 }
 
 void Stage::_report(const QStringList& lines)

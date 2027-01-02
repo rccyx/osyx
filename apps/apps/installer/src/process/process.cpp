@@ -6,7 +6,8 @@
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QStringList>
-#include <expected>
+#include <optional>
+#include <ryx/ryx.hpp>
 
 namespace osyx::process {
 
@@ -14,7 +15,23 @@ namespace {
 
 constexpr int POLL_MS = 100;
 
-void _follow(QProcess& process, const Report& report)
+}
+
+ryx::Result<void, ExitError> outcome(const QProcess& process)
+{
+  if (process.error() == QProcess::FailedToStart ||
+      process.exitStatus() == QProcess::CrashExit)
+  {
+    return ryx::err(
+        ExitError{.code = std::nullopt, .reason = process.errorString()});
+  }
+  if (process.exitCode() != 0) {
+    return ryx::err(ExitError{.code = process.exitCode(), .reason = {}});
+  }
+  return ryx::ok();
+}
+
+void follow(QProcess& process, const Report& report)
 {
   QByteArray buffer;
   QStringList pending;
@@ -38,45 +55,6 @@ void _follow(QProcess& process, const Report& report)
   buffer += process.readAll() + '\n';
   pending += take_lines(buffer);
   flush();
-}
-
-}
-
-std::expected<void, ExitError> outcome(const QProcess& process)
-{
-  if (process.error() == QProcess::FailedToStart) {
-    return std::unexpected(ExitError{.fault = Fault::not_started,
-                                     .code = 0,
-                                     .reason = process.errorString()});
-  }
-  if (process.exitStatus() == QProcess::CrashExit) {
-    return std::unexpected(ExitError{.fault = Fault::crashed,
-                                     .code = 0,
-                                     .reason = process.errorString()});
-  }
-  if (process.exitCode() != 0) {
-    return std::unexpected(ExitError{.fault = Fault::refused,
-                                     .code = process.exitCode(),
-                                     .reason = {}});
-  }
-  return {};
-}
-
-std::expected<void, ExitError> stream(const Command& command, const Report& report)
-{
-  QProcess process;
-  process.setProcessChannelMode(QProcess::MergedChannels);
-  process.setStandardInputFile(QProcess::nullDevice());
-  process.setWorkingDirectory("/");
-  process.setProcessEnvironment(command.environment);
-  process.start(command.program, command.arguments);
-  if (!process.waitForStarted()) {
-    return std::unexpected(ExitError{.fault = Fault::not_started,
-                                     .code = 0,
-                                     .reason = process.errorString()});
-  }
-  _follow(process, report);
-  return outcome(process);
 }
 
 }

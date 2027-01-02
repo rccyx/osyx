@@ -5,23 +5,16 @@
 #include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
-#include <cstdint>
-#include <expected>
 #include <functional>
+#include <optional>
+#include <ryx/ryx.hpp>
+#include <utility>
 
 namespace osyx::process {
 
-enum class Fault : std::uint8_t
-{
-  not_started,
-  crashed,
-  refused,
-};
-
 struct ExitError
 {
-  Fault fault;
-  int code = 0;
+  std::optional<int> code;
   QString reason;
 };
 
@@ -34,10 +27,29 @@ struct Command
 
 using Report = std::function<void(const QStringList&)>;
 
-[[nodiscard]] std::expected<void, ExitError> outcome(const QProcess& process);
+[[nodiscard]] ryx::Result<void, ExitError> outcome(const QProcess& process);
 
-[[nodiscard]] std::expected<void, ExitError> stream(const Command& command,
-                                                    const Report& report);
+void follow(QProcess& process, const Report& report);
+
+[[nodiscard]] inline auto stream(Command command, Report report)
+{
+  return ryx::run<"ProgramFailed">(
+      [command = std::move(command),
+       report = std::move(report)]() -> ryx::Result<void, ExitError> {
+        QProcess process;
+        process.setProcessChannelMode(QProcess::MergedChannels);
+        process.setStandardInputFile(QProcess::nullDevice());
+        process.setWorkingDirectory("/");
+        process.setProcessEnvironment(command.environment);
+        process.start(command.program, command.arguments);
+        if (!process.waitForStarted()) {
+          return ryx::err(
+              ExitError{.code = std::nullopt, .reason = process.errorString()});
+        }
+        follow(process, report);
+        return outcome(process);
+      });
+}
 
 }
 

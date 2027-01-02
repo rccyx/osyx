@@ -3,6 +3,7 @@
 
 #include "CppJob.h"
 #include "DllMacro.h"
+#include "Job.h"
 #include "process/process.hpp"
 #include "progress.hpp"
 #include "retry/pauses.hpp"
@@ -13,7 +14,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
-#include <expected>
+#include <optional>
 
 namespace osyx {
 
@@ -29,7 +30,7 @@ private:
   QRegularExpression _missing;
   QVariantList _left;
   QStringList _tail;
-  int _skippable = 0;
+  std::optional<int> _skip_code;
   bool _user = false;
   bool _online = false;
   bool _secrets = false;
@@ -45,8 +46,10 @@ public:
 private:
   [[nodiscard]] QStringList _argv() const;
   [[nodiscard]] QProcessEnvironment _environment() const;
-  [[nodiscard]] std::expected<void, process::ExitError> _run();
-  [[nodiscard]] Answer _next(bool apps, Pauses& pauses);
+  [[nodiscard]] std::optional<Calamares::JobResult> _attempt(Pauses& pauses);
+  [[nodiscard]] std::optional<Calamares::JobResult>
+  _settle(const process::ExitError& error, Pauses& pauses);
+  [[nodiscard]] Answer _next(bool skippable, Pauses& pauses);
   [[nodiscard]] bool _offline() const;
   [[nodiscard]] bool _reconnect();
   void _report(const QStringList& lines);
