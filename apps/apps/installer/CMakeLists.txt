@@ -9,17 +9,16 @@ prepare_design()
 include(Branding)
 include(Preview)
 
-add_subdirectory(src/process)
-add_subdirectory(src/network)
-add_subdirectory(src/placement)
-add_subdirectory(src/retry)
-add_subdirectory(src/disk)
-add_subdirectory(src/stage)
-add_subdirectory(src/wifi)
+# every folder in src/ with a CMakeLists.txt is a part or a plugin
+file(GLOB folders CONFIGURE_DEPENDS src/*/CMakeLists.txt)
+foreach(folder IN LISTS folders)
+  cmake_path(GET folder PARENT_PATH folder)
+  add_subdirectory("${folder}")
+endforeach()
 
 if(BUILD_TESTS)
-  add_tests(installer
-    LIBRARIES installer_network installer_placement installer_process installer_retry)
+  get_property(parts GLOBAL PROPERTY INSTALLER_PARTS)
+  add_tests(installer LIBRARIES ${parts})
 endif()
 
 install(FILES config/settings.conf

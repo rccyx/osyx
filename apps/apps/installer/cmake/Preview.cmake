@@ -8,14 +8,13 @@ foreach(config IN LISTS configs)
 endforeach()
 configure_file(preview/settings.conf "${preview}/settings.conf" @ONLY)
 file(GLOB rehearsals RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/preview"
-     CONFIGURE_DEPENDS preview/*-rehearsal.conf)
-foreach(name welcomeq.conf finishedq.conf disk.conf ${rehearsals})
+     CONFIGURE_DEPENDS preview/*.conf)
+list(REMOVE_ITEM rehearsals settings.conf)
+foreach(name IN LISTS rehearsals)
   configure_file("preview/${name}" "${preview}/modules/${name}" COPYONLY)
 endforeach()
 file(CREATE_LINK "${CMAKE_CURRENT_BINARY_DIR}/branding"
      "${preview}/branding" SYMBOLIC)
-# this was one link before, and a link can't hold the design
-file(REMOVE "${preview}/qml")
 file(MAKE_DIRECTORY "${preview}/qml")
 file(CREATE_LINK "${INSTALLER_DEPS}/calamares/prefix/share/calamares/qml/calamares"
      "${preview}/qml/calamares" SYMBOLIC)

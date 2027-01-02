@@ -10,6 +10,8 @@ function(add_part name)
   target_include_directories(installer_${name} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
   target_link_libraries(installer_${name} PUBLIC Qt6::Core ryx::ryx ${arg_LIBRARIES})
   configure_target(installer_${name} EXCEPTIONS)
+  # the tests link all of them
+  set_property(GLOBAL APPEND PROPERTY INSTALLER_PARTS installer_${name})
 endfunction()
 
 # add_plugin(wifi viewmodule LIBRARIES installer_network) builds the folder into
