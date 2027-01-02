@@ -12,7 +12,7 @@ struct warning
   sd_bus* bus;
   uint32_t id;
   unsigned level;
-  bool focused, dismissed, pending, refresh, failed;
+  bool dismissed, pending, failed;
 };
 
 struct warning_event

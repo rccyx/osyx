@@ -21,6 +21,19 @@ enum action parse_action(int argc, char** argv)
   return INVALID;
 }
 
+void report_error(struct mode_error* error, int rc)
+{
+  if (rc < 0) {
+    const char* cause = error->bus.message ? error->bus.message : strerror(-rc);
+    dprintf(STDERR_FILENO, "%s: %s: %s", program_invocation_short_name,
+            error->operation, cause);
+    if (error->cleanup)
+      dprintf(STDERR_FILENO, " (cleanup failed: %s)", strerror(error->cleanup));
+    dprintf(STDERR_FILENO, "\n");
+  }
+  sd_bus_error_free(&error->bus);
+}
+
 int finish_command(struct command* command, int rc)
 {
   struct mode_error* error = &command->error;
@@ -31,14 +44,6 @@ int finish_command(struct command* command, int rc)
       error->operation = "write status to stdout";
     }
   }
-  if (rc < 0) {
-    const char* cause = error->bus.message ? error->bus.message : strerror(-rc);
-    dprintf(STDERR_FILENO, "%s: %s: %s", program_invocation_short_name,
-            error->operation, cause);
-    if (error->cleanup)
-      dprintf(STDERR_FILENO, " (cleanup failed: %s)", strerror(error->cleanup));
-    dprintf(STDERR_FILENO, "\n");
-  }
-  sd_bus_error_free(&error->bus);
+  report_error(error, rc);
   return rc;
 }

@@ -34,6 +34,8 @@ struct command
 
 __attribute__((warn_unused_result)) enum action parse_action(int argc,
                                                              char** argv);
+// prints a negative errno with what D-Bus said about it, and frees that
+void report_error(struct mode_error* error, int rc);
 // reports once and preserves the native status for main.
 __attribute__((warn_unused_result)) int finish_command(struct command* command,
                                                        int rc);
