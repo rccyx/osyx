@@ -56,17 +56,21 @@ REQUIREMENTS: dict[str, Needs] = {
         libraries=SD_BUS,
     ),
     "disk": Needs(libraries=SD_BUS),
+    "dnd": Needs(libraries=SD_BUS),
     "efficiency": Needs(
         tools={
             "powerprofilesctl": "power-profiles-daemon",  # the profile it switches
         },
         libraries=SD_BUS,
     ),
-    "focus": Needs(
-        tools={"mako": "mako-notifier"},  # the notification daemon it silences
-        libraries=SD_BUS,
-    ),
     "heat": Needs(libraries=SD_BUS),
+    "herald": Needs(
+        tools={"dbus-run-session": "dbus-daemon"},  # a bus of their own for its tests
+        libraries={
+            **SD_BUS,
+            "sqlite3": "libsqlite3-dev",  # the history
+        },
+    ),
     "network": Needs(libraries=SD_BUS),
     "pressure": Needs(libraries=SD_BUS),
     "usb": Needs(libraries=SD_BUS),

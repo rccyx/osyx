@@ -8,6 +8,8 @@ def _remove(name: str) -> None:
     paths = destination(name)
     if paths.unit and paths.unit.exists():
         run("systemctl", "--user", "stop", paths.unit.name)
+        if "StateDirectory=" in paths.unit.read_text():
+            run("systemctl", "--user", "clean", "--what=state", paths.unit.name)
         run("systemctl", "--user", "--no-reload", "disable", paths.unit.name)
         paths.unit.unlink()
         run("systemctl", "--user", "daemon-reload")

@@ -94,12 +94,16 @@ class Destination:
     unit: Optional[Path]
 
 
+def config_home() -> Path:
+    config = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+    return config if config.is_absolute() else Path.home() / ".config"
+
+
 def destination(name: str) -> Destination:
     home = Path.home()
-    config = Path(os.environ.get("XDG_CONFIG_HOME", ""))
-    if not config.is_absolute():
-        config = home / ".config"
-    unit = config / "systemd/user" / f"{name}.service" if name in SERVICES else None
+    unit = (
+        config_home() / "systemd/user" / f"{name}.service" if name in SERVICES else None
+    )
     folder = ".local/libexec/osyx" if unit and name != "secrets-sync" else ".local/bin"
     binary = home / folder / name
     for path in (binary, unit):

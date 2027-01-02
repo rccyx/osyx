@@ -9,9 +9,12 @@ from pathlib import Path
 from .setup import install_dependencies, missing_packages
 from .workspace import (
     COMPONENTS,
+    ROOT,
+    SERVICES,
     Destination,
     build,
     cli,
+    config_home,
     destination,
     members,
     require_user,
@@ -65,6 +68,14 @@ def _install(name: str) -> None:
     print(f"{name} installed", flush=True)
 
 
+def _restore_settings() -> None:
+    settings = config_home() / "osyx/system.toml"
+    if settings.exists():
+        return
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT.parent / "home/.config/osyx/system.toml", settings)
+
+
 def _prepare(scope: str, errors: list[Exception]) -> None:
     try:
         install_dependencies(scope)
@@ -79,6 +90,8 @@ def main() -> None:
     errors: list[Exception] = []
     _prepare(scope, errors)
     check_dependencies = bool(errors)
+    if SERVICES.intersection(members(scope)):
+        _restore_settings()
 
     # a failed apt transaction can still leave other components buildable.
     for name in members(scope):
