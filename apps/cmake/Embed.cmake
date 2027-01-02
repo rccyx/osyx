@@ -39,7 +39,7 @@ endfunction()
 
 # embed_ui(launcher) puts the app's QML and the shared design in the binary. Qt looks
 # for modules in /qt/qml, so "import design" finds it.
-# embed_ui(power-menu ICONS lock reboot) adds icons from packages/icons, and the
+# embed_ui(power-menu ICONS lock reboot) adds icons from packages/icons/svg, and the
 # shared Icon shows them by name
 function(embed_ui app)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "ICONS")
@@ -56,8 +56,8 @@ function(embed_ui app)
   qt_add_resources(${app}_core design PREFIX /qt/qml/design BASE "${design}" FILES ${shared})
 
   if(arg_ICONS)
-    set(icons "${PROJECT_SOURCE_DIR}/../packages/icons")
-    list(TRANSFORM arg_ICONS REPLACE "(.+)" "${icons}/\\1.svg")
+    set(icons "${PROJECT_SOURCE_DIR}/packages/icons")
+    list(TRANSFORM arg_ICONS REPLACE "(.+)" "${icons}/svg/\\1.svg")
     qt_add_resources(${app}_core ${resource}_icons
       PREFIX /icons BASE "${icons}" FILES ${arg_ICONS})
   endif()

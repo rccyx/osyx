@@ -10,7 +10,7 @@ Item {
     Image {
         id: picture
         anchors.fill: parent
-        source: root.name === "" ? "" : "qrc:/icons/" + root.name + ".svg"
+        source: root.name === "" ? "" : "image://icons/" + root.name
         sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
         fillMode: Image.PreserveAspectFit
         visible: false
