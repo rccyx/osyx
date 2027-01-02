@@ -8,6 +8,8 @@ QtObject {
     readonly property real shake: 10
     readonly property real shade: 270
     readonly property real shadeSpread: 0.46
+    readonly property real dusk: 520
+    readonly property real duskSpread: 0.75
     readonly property real markSize: 52
     readonly property real icon: 44
     readonly property int glow: 14

@@ -11,6 +11,7 @@ Item {
     readonly property bool unlocking: backend.checking && backend.icon === "key"
     readonly property bool glowing: backend.waiting || backend.checking && !unlocking
     property real pulse
+    readonly property real breath: Math.round(pulse * Motion.glowSteps) / Motion.glowSteps
 
     width: Sizes.markSize
     height: Sizes.markSize
@@ -71,28 +72,33 @@ Item {
     }
 
     Glow {
-        anchors.fill: icon
+        anchors.fill: face
         source: icon
         radius: Sizes.glow
         samples: 2 * Sizes.glow + 1
         color: Colors.accent
-        opacity: root.glowing ? root.pulse : root.backend.accepted ? 1 : 0
+        opacity: root.glowing ? root.breath * face.opacity : root.backend.accepted ? 1 : 0
         visible: opacity > 0
     }
 
-    Icon {
-        id: icon
-        objectName: "mark"
+    Item {
+        id: face
         anchors.centerIn: parent
         width: Sizes.icon
         height: Sizes.icon
-        name: root.backend.icon
-        color: root.backend.missed ? Colors.danger : root.aside ? Colors.muted : Colors.accent
-        opacity: root.backend.waiting ? 0.4 + 0.6 * root.pulse : root.aside ? 0.55 : 1
+        opacity: root.backend.waiting ? 0.4 + 0.6 * root.breath : root.aside ? 0.55 : 1
 
-        Behavior on color {
-            ColorAnimation {
-                duration: Motion.transition
+        Icon {
+            id: icon
+            objectName: "mark"
+            anchors.fill: parent
+            name: root.backend.icon
+            color: root.backend.missed ? Colors.danger : root.aside ? Colors.muted : Colors.accent
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Motion.transition
+                }
             }
         }
     }

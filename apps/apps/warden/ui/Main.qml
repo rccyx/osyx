@@ -18,10 +18,14 @@ Window {
         title: "warden-veil"
         transientParent: null
         flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
-        color: Colors.alpha(Colors.background, 0.22)
+        color: "transparent"
         visible: false
         width: Screen.width
         height: Screen.height
+
+        Dusk {
+            width: parent.width
+        }
 
         Shade {
             width: parent.width
@@ -76,14 +80,14 @@ Window {
             target: strip
             property: "y"
             to: Sizes.top
-            duration: Motion.long
+            duration: Motion.open
             easing.type: Curve.enter
         }
         NumberAnimation {
             target: strip
             property: "opacity"
             to: 1
-            duration: Motion.transition
+            duration: Motion.open
         }
     }
 
@@ -96,14 +100,14 @@ Window {
             target: strip
             property: "y"
             to: Sizes.top - Sizes.drop
-            duration: Motion.transition
+            duration: Motion.close
             easing.type: Curve.leave
         }
         NumberAnimation {
             target: strip
             property: "opacity"
             to: 0
-            duration: Motion.transition
+            duration: Motion.close
         }
     }
 
