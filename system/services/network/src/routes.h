@@ -1,6 +1,6 @@
 #ifndef NETWORK_ROUTES_H
 #define NETWORK_ROUTES_H
-#include "settings.h"
+#include "options.h"
 
 #include <linux/if.h>
 #include <stddef.h>
@@ -52,11 +52,11 @@ struct routes
   struct paths pending;
 };
 
-const char* destination(const struct settings* settings,
+const char* destination(const struct network_options* options,
                         enum destination target);
 __attribute__((warn_unused_result)) int routes_open(struct routes* routes);
 // returns one for a complete snapshot, zero while pending, negative errno on
 // failure
 __attribute__((warn_unused_result)) int
-routes_read(struct routes* routes, const struct settings* settings);
+routes_read(struct routes* routes, const struct network_options* options);
 #endif

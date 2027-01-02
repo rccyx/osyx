@@ -64,5 +64,5 @@ void probe_step(struct probe* p, struct attempt a)
   p->fd = -1;
   probe_result(p, (struct result){success, a.now});
   if (success && !p->confirming)
-    p->next = a.now + a.config->interval * 1000;
+    p->next = a.now + (instant)a.config->check_every * 1000;
 }

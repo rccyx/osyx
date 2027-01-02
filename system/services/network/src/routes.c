@@ -7,12 +7,12 @@
 #include <string.h>
 #include <unistd.h>
 
-const char* destination(const struct settings* settings,
+const char* destination(const struct network_options* options,
                         enum destination target)
 {
-  const char* const addresses[TARGETS] = {
-      settings->primary, settings->secondary, "1.1.1.1", "2606:4700:4700::1111",
-      settings->private_ip};
+  const char* const addresses[TARGETS] = {options->primary, options->secondary,
+                                          "1.1.1.1", "2606:4700:4700::1111",
+                                          options->vpn_address};
   return addresses[target];
 }
 
@@ -61,7 +61,7 @@ static int lookup_(struct query* q, const char* address)
   return 0;
 }
 
-static int request_(struct routes* r, const struct settings* cfg)
+static int request_(struct routes* r, const struct network_options* cfg)
 {
   struct query q = {
       .header = {.nlmsg_type = r->phase == LINKS ? RTM_GETLINK : RTM_GETROUTE,
@@ -204,7 +204,7 @@ static int consume_(struct routes* r, const struct nlmsghdr* h)
   return 0;
 }
 
-static int advance_(struct routes* r, const struct settings* cfg)
+static int advance_(struct routes* r, const struct network_options* cfg)
 {
   if (r->phase == LINKS)
     r->phase = DEFAULTS;
@@ -222,7 +222,7 @@ static int advance_(struct routes* r, const struct settings* cfg)
   return request_(r, cfg);
 }
 
-static int receive_(struct routes* r, const struct settings* cfg)
+static int receive_(struct routes* r, const struct network_options* cfg)
 {
   _Alignas(struct nlmsghdr) unsigned char buffer[65536];
   struct sockaddr_nl from = {0};
@@ -251,7 +251,7 @@ static int receive_(struct routes* r, const struct settings* cfg)
   return result;
 }
 
-int routes_read(struct routes* r, const struct settings* cfg)
+int routes_read(struct routes* r, const struct network_options* cfg)
 {
   int rc;
   do {

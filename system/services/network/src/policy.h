@@ -23,7 +23,7 @@ struct network
 struct observation
 {
   instant now;
-  const struct settings* config;
+  const struct network_options* config;
   enum verdict public, private_result;
   unsigned verified_index;
 };
@@ -43,5 +43,7 @@ struct decision
   instant next;
 };
 
+// the way to this address goes through a VPN
+bool tunneled(const struct paths* paths, enum destination target);
 struct decision evaluate(struct network* state, struct observation observation);
 #endif

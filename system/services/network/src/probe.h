@@ -27,7 +27,7 @@ void probe_result(struct probe* probe, struct result result);
 void probe_stop(struct probe* probe);
 struct attempt
 {
-  const struct settings* config;
+  const struct network_options* config;
   instant now;
   short events;
 };

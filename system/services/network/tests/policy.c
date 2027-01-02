@@ -1,15 +1,15 @@
 #include "policy.h"
 
 #include "check.h"
+#include "options.h"
 
 #include <string.h>
 
 static struct decision sample_(struct network* n, instant now)
 {
-  const struct settings cfg = defaults();
   return evaluate(
       n, (struct observation){.now = now,
-                              .config = &cfg,
+                              .config = &NETWORK_DEFAULTS,
                               .public = REACHABLE,
                               .verified_index = n->paths.via[PRIMARY]});
 }
@@ -63,7 +63,7 @@ static void switch_and_unhinted_teardown_(void)
   n.paths.count = 1;
   n.paths.via[PRIMARY] = 4;
   check(!sample_(&n, 1000).count);
-  only_(sample_(&n, 3000), "vpn connected");
+  only_(sample_(&n, 3000), "connected");
   n.paths.count = 0;
   check(!sample_(&n, 5000).count);
   n.paths.count = 1;
@@ -73,7 +73,7 @@ static void switch_and_unhinted_teardown_(void)
   check(!sample_(&n, 8000).count);
   n.paths.count = 0;
   check(!sample_(&n, 9000).count);
-  only_(sample_(&n, 12000), "vpn disconnected");
+  only_(sample_(&n, 12000), "disconnected");
   check(!sample_(&n, 20000).count);
 }
 
@@ -120,8 +120,9 @@ static void distinguishes_stalls_from_tunnel_removal_(void)
                                 .count = 1,
                                 .via = {7}}};
   check(!sample_(&n, 1).count);
-  const struct settings cfg = defaults();
-  struct observation o = {.now = 20000, .config = &cfg, .public = UNREACHABLE};
+  struct observation o = {.now = 20000,
+                          .config = &NETWORK_DEFAULTS,
+                          .public = UNREACHABLE};
   only_(evaluate(&n, o), "traffic unreachable while vpn is active");
   o.now = 90000;
   check(!evaluate(&n, o).count);
@@ -139,16 +140,15 @@ static void slow_replacement_has_a_fixed_deadline_(void)
   n.paths.count = 1;
   n.paths.tunnels[0] = (struct tunnel){"new", 8};
   n.paths.via[PRIMARY] = 8;
-  const struct settings cfg = defaults();
-  struct observation o = {.now = 2000, .config = &cfg};
+  struct observation o = {.now = 2000, .config = &NETWORK_DEFAULTS};
   check(!evaluate(&n, o).count);
   o.now = 15999;
   check(!evaluate(&n, o).count);
   o.now = 16000;
-  only_(evaluate(&n, o), "vpn connection failed");
+  only_(evaluate(&n, o), "connection failed");
   o.now = 17000;
   check(!evaluate(&n, o).count);
-  only_(sample_(&n, 20000), "vpn connected");
+  only_(sample_(&n, 20000), "connected");
 }
 
 static void split_tunnel_needs_its_own_probe_(void)
@@ -158,14 +158,13 @@ static void split_tunnel_needs_its_own_probe_(void)
   n.paths.tunnels[0] = (struct tunnel){"split", 9};
   n.paths.count = 1;
   check(!sample_(&n, 2000).count);
-  only_(sample_(&n, 4000), "vpn interface up");
+  only_(sample_(&n, 4000), "interface up");
   n.paths.via[PRIVATE] = 9;
-  const struct settings cfg = defaults();
   struct observation o = {.now = 50000,
-                          .config = &cfg,
+                          .config = &NETWORK_DEFAULTS,
                           .public = REACHABLE,
                           .private_result = UNREACHABLE};
-  only_(evaluate(&n, o), "vpn destination unreachable");
+  only_(evaluate(&n, o), "destination unreachable");
   o.now = 70000;
   check(!evaluate(&n, o).count);
 }

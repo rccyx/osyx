@@ -1,4 +1,5 @@
 #include "bus.h"
+#include "options.h"
 #include "policy.h"
 #include "session.h"
 #include "warning.h"
@@ -9,6 +10,7 @@
 struct watcher
 {
   struct session session;
+  struct network_options options;
   struct backends bus;
   struct routes routes;
   struct network network;
@@ -17,26 +19,18 @@ struct watcher
   bool ready;
 };
 
-static bool private_route_(const struct paths* paths)
-{
-  for (size_t i = 0; i < paths->count; i++)
-    if (paths->via[PRIVATE] == paths->tunnels[i].index)
-      return true;
-  return false;
-}
-
 static void reset_probes_(struct watcher* w)
 {
   probe_stop(&w->public);
   probe_stop(&w->private_probe);
   w->verified = 0;
   const struct paths* paths = &w->network.paths;
-  if (w->session.sleeping || !w->session.settings.probes || !paths->uplink)
+  if (w->session.sleeping || !w->options.probes || !paths->uplink)
     return;
   const instant now = monotonic_ms();
   w->public.next = now;
   // never send the private check when its route no longer selects WireGuard
-  if (private_route_(paths)) {
+  if (tunneled(paths, PRIVATE)) {
     w->private_probe.target = PRIVATE;
     w->private_probe.next = now;
   }
@@ -82,7 +76,7 @@ static bool refresh_(struct watcher* w, int snapshot)
 
 static void check_traffic_(struct watcher* w, const struct pollfd* fds)
 {
-  const struct settings* cfg = &w->session.settings;
+  const struct network_options* cfg = &w->options;
   const instant now = monotonic_ms();
   const enum destination target = w->public.target;
   const bool pending = w->public.fd >= 0;
@@ -98,19 +92,19 @@ static void check_traffic_(struct watcher* w, const struct pollfd* fds)
 static instant update_(struct watcher* w)
 {
   const struct observation o = {.now = monotonic_ms(),
-                                .config = &w->session.settings,
+                                .config = &w->options,
                                 .public = w->public.result,
                                 .private_result = w->private_probe.result,
                                 .verified_index = w->verified};
   const struct decision result = evaluate(&w->network, o);
   warning_update(&w->session.warning,
-                 (struct warning_event){"network",
-                                        "traffic may be bypassing vpn",
+                 (struct warning_event){"vpn", "traffic may be bypassing vpn",
                                         result.bypass ? 1U : 0U});
   for (size_t i = 0; i < result.count; i++) {
     const struct alert a = result.alerts[i];
+    const bool internet = a.activity == &w->network.internet;
     session_notify(&w->session,
-                   (struct notification){.app = "network",
+                   (struct notification){.app = internet ? "network" : "vpn",
                                          .activity = a.activity,
                                          .body = a.body,
                                          .tag = a.tag,
@@ -133,7 +127,7 @@ static int run_(struct watcher* w)
     }
     if (w->session.resumed || w->session.reload)
       w->routes.dirty = true;
-    const int snapshot = routes_read(&w->routes, &w->session.settings);
+    const int snapshot = routes_read(&w->routes, &w->options);
     if (snapshot < 0)
       return snapshot;
     const bool reset = refresh_(w, snapshot);
@@ -157,7 +151,7 @@ static int run_(struct watcher* w)
 int main(void)
 {
   struct watcher w = {.public.fd = -1, .private_probe.fd = -1, .routes.fd = -1};
-  int rc = session_open(&w.session, "network");
+  int rc = session_open(&w.session, network_section(&w.options));
   w.bus.bus = w.session.bus;
   if (rc >= 0)
     rc = subscribe_backends(&w.bus);
