@@ -15,7 +15,9 @@ use tempfile::NamedTempFile;
 use zeroize::Zeroizing;
 
 pub use error::Error;
-pub use recipient::{initialize_recipient, read_recipient};
+pub use recipient::{
+    check_recipient, initialize_recipient, read_recipient,
+};
 
 mod error;
 mod private;

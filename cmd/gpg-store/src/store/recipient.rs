@@ -1,10 +1,10 @@
 use super::{
     error::{
-        DecryptSnafu, EncryptSnafu, Error, FingerprintSnafu,
-        KeysSnafu, NotInitializedSnafu, PublishSnafu, ReadSnafu,
+        EncryptSnafu, Error, FingerprintSnafu, KeysSnafu,
+        NotInitializedSnafu, ProbeSnafu, PublishSnafu, ReadSnafu,
         RecipientChangedSnafu, RecipientRequiredSnafu,
-        RecipientSnafu, TemporarySnafu, UnusableKeySnafu,
-        VerificationSnafu,
+        RecipientSnafu, TemporarySnafu, UnprovenSnafu,
+        UnusableKeySnafu,
     },
     private,
 };
@@ -13,10 +13,8 @@ use snafu::{OptionExt, ResultExt, ensure};
 use std::{
     io::{ErrorKind, Read, Write},
     path::Path,
-    sync::atomic::AtomicBool,
 };
 use tempfile::NamedTempFile;
-use zeroize::Zeroizing;
 
 const MARKER: &str = ".gpg-id";
 
@@ -32,11 +30,17 @@ pub fn initialize_recipient(
         return _confirm(directory, requested);
     }
     let requested = requested.context(RecipientRequiredSnafu)?;
+    let recipient = check_recipient(requested)?;
+    _publish(directory, &recipient)
+}
+
+// the fingerprint, once its secret key proved that it can encrypt and decrypt
+pub fn check_recipient(requested: &str) -> Result<String, Error> {
     let recipient =
         keys::fingerprint(requested).context(FingerprintSnafu)?;
     _usable(&recipient)?;
-    _probe(directory, &recipient)?;
-    _publish(directory, &recipient)
+    _probe(&recipient)?;
+    Ok(recipient)
 }
 
 pub fn read_recipient(directory: &Path) -> Result<String, Error> {
@@ -82,29 +86,14 @@ fn _usable(recipient: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn _probe(directory: &Path, recipient: &str) -> Result<(), Error> {
+fn _probe(recipient: &str) -> Result<(), Error> {
     let encrypted = crypto::encrypt(recipient, PROBE)
         .context(EncryptSnafu { recipient })?;
-    let mut probe = NamedTempFile::new_in(directory)
-        .context(TemporarySnafu { dir: directory })?;
-    probe
-        .write_all(&encrypted)
-        .context(TemporarySnafu { dir: directory })?;
-    let source =
-        probe.reopen().context(ReadSnafu { path: probe.path() })?;
-    let mut decrypted = Zeroizing::new(Vec::new());
-    let cancel = AtomicBool::new(false);
-    crypto::decrypt_into(
-        source,
-        crypto::Plaintext {
-            output: &mut *decrypted,
-            cancel: &cancel,
-        },
-    )
-    .context(DecryptSnafu { path: probe.path() })?;
+    let decrypted = crypto::decrypt_bytes(&encrypted)
+        .context(ProbeSnafu { recipient })?;
     ensure!(
         decrypted.as_slice() == PROBE,
-        VerificationSnafu { path: probe.path() }
+        UnprovenSnafu { recipient }
     );
     Ok(())
 }

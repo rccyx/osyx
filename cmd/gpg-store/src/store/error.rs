@@ -74,6 +74,17 @@ pub enum Error {
         source: CryptoError,
     },
 
+    #[snafu(display("can't decrypt with {recipient}"))]
+    Probe {
+        recipient: String,
+        source: CryptoError,
+    },
+
+    #[snafu(display(
+        "{recipient} didn't return the data it was given"
+    ))]
+    Unproven { recipient: String },
+
     #[snafu(display("can't decrypt {}", path.display()))]
     Decrypt { path: PathBuf, source: CryptoError },
 

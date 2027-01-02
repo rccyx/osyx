@@ -66,25 +66,14 @@ pub fn encrypt(
     recipient: &str,
     input: &[u8],
 ) -> Result<Vec<u8>, Error> {
-    let mut child = _encrypt_command(recipient)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context(SpawnSnafu)?;
-    let mut stdin =
-        child.stdin.take().context(PipeSnafu { stream: "stdin" })?;
-    let (output, written) = thread::scope(|scope| {
-        let writer = scope.spawn(move || stdin.write_all(input));
-        (child.wait_with_output(), writer.join())
-    });
-    let output = output.context(WaitSnafu)?;
-    // a gpg failure closes stdin early, so it explains a failed write
-    _succeeded(output.status, &output.stderr)?;
-    written
-        .map_err(|_| PanickedSnafu { worker: "input" }.build())?
-        .context(FeedSnafu)?;
-    Ok(output.stdout)
+    let mut sealed = _feed(_encrypt_command(recipient), input)?;
+    Ok(std::mem::take(&mut *sealed))
+}
+
+pub fn decrypt_bytes(
+    input: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    _feed(_decrypt_command(), input)
 }
 
 pub fn decrypt(path: &Path) -> Result<Zeroizing<Vec<u8>>, Error> {
@@ -101,6 +90,32 @@ pub fn decrypt_cached(
             .args(["--pinentry-mode", "error"])
             .arg(path),
     )
+}
+
+fn _feed(
+    mut command: Command,
+    input: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let mut child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context(SpawnSnafu)?;
+    let mut stdin =
+        child.stdin.take().context(PipeSnafu { stream: "stdin" })?;
+    let (output, written) = thread::scope(|scope| {
+        let writer = scope.spawn(move || stdin.write_all(input));
+        (child.wait_with_output(), writer.join())
+    });
+    let output = output.context(WaitSnafu)?;
+    let stdout = Zeroizing::new(output.stdout);
+    // a gpg failure closes stdin early, so it explains a failed write
+    _succeeded(output.status, &output.stderr)?;
+    written
+        .map_err(|_| PanickedSnafu { worker: "input" }.build())?
+        .context(FeedSnafu)?;
+    Ok(stdout)
 }
 
 fn _decrypt(
