@@ -32,4 +32,4 @@ if wl-copy --type image/png <"$out"; then
 else
     message='saved, clipboard unavailable'
 fi
-notify-send -a screenshot -c osyx.transient -t 3000 screenshot "$message" || :
+notify-send -a screenshot -e -t 3000 screenshot "$message" || :
