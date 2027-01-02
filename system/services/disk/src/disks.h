@@ -28,6 +28,7 @@ struct disk
   // why the last measurement failed, zero when space is current
   int errnum, reported;
   struct space space;
+  struct limits limits;
   struct disk_state state;
 };
 

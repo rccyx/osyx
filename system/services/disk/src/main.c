@@ -1,4 +1,5 @@
 #include "disks.h"
+#include "options.h"
 #include "session.h"
 
 #include <stdio.h>
@@ -10,6 +11,8 @@ static const char MOUNTS[] = "/proc/self/mounts";
 
 struct monitor
 {
+  struct session session;
+  struct disk_options options;
   struct disks disks;
   enum scan_code reported;
 };
@@ -63,8 +66,11 @@ static void sample_(struct monitor* monitor, instant now)
       dprintf(STDERR_FILENO, "disk: measure %s: %s\n", disk->path,
               strerror(disk->errnum));
     disk->reported = disk->errnum;
-    if (!disk->errnum && disk->space.total)
-      disk_update(&disk->state, (struct disk_reading){disk->space, now});
+    if (disk->errnum || !disk->space.total)
+      continue;
+    disk->limits = disk_limits(&monitor->options, disk->space.total);
+    disk_update(&disk->state,
+                (struct disk_reading){disk->space, disk->limits, now});
   }
 }
 
@@ -84,8 +90,8 @@ static void show_(struct warning* warning, const struct disks* disks)
     return;
   }
   const struct disk* disk = &disks->items[worst];
-  char* body =
-      disk_message((struct disk_warning){disk->path, level, disk->space});
+  char* body = disk_message(
+      (struct disk_warning){disk->path, level, disk->space, disk->limits});
   if (!body) {
     perror("disk: format warning");
     return;
@@ -95,17 +101,30 @@ static void show_(struct warning* warning, const struct disks* disks)
   free(body);
 }
 
-static int monitor_(struct session* s, struct monitor* monitor)
+// new limits start over, and a warning that was clicked away can come back
+static void forget_(struct disks* disks)
 {
+  for (size_t i = 0; i < disks->count; i++)
+    disks->items[i].state = (struct disk_state){0};
+}
+
+static int run_(struct monitor* monitor)
+{
+  struct session* s = &monitor->session;
   instant next = 0;
   for (;;) {
     acknowledge_(&s->warning, &monitor->disks);
     const instant now = monotonic_ms();
+    if (s->reload) {
+      forget_(&monitor->disks);
+      next = now;
+    }
     if (!s->sleeping && (s->resumed || now >= next)) {
       sample_(monitor, now);
       next = now + 5000;
     }
-    show_(&s->warning, &monitor->disks);
+    if (!s->sleeping)
+      show_(&s->warning, &monitor->disks);
     const int rc =
         session_wait(s, (struct wait_set){.deadline = s->sleeping ? 0 : next});
     if (rc < 0)
@@ -115,11 +134,10 @@ static int monitor_(struct session* s, struct monitor* monitor)
 
 int main(void)
 {
-  struct session session;
   struct monitor monitor = {0};
-  int rc = session_open(&session, "disk");
+  int rc = session_open(&monitor.session, disk_section(&monitor.options));
   if (rc >= 0)
-    rc = monitor_(&session, &monitor);
+    rc = run_(&monitor);
   free_disks(&monitor.disks);
-  return session_close(&session, rc);
+  return session_close(&monitor.session, rc);
 }

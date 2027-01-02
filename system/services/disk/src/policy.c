@@ -5,45 +5,51 @@
 
 static const uint64_t GIB = UINT64_C(1) << 30;
 
-static uint64_t smaller_(uint64_t a, uint64_t b)
+static uint64_t bytes_(struct room room, uint64_t total)
 {
-  return a < b ? a : b;
+  const uint64_t share = (uint64_t)((double)total * room.share);
+  return share < room.bytes ? share : room.bytes;
 }
 
-uint64_t disk_limit(enum level level, uint64_t total)
+struct limits disk_limits(const struct disk_options* options, uint64_t total)
 {
-  uint64_t limit = 0;
+  return (struct limits){.low = bytes_(options->low, total),
+                         .very_low = bytes_(options->very_low, total),
+                         .full = bytes_(options->full, total)};
+}
+
+static uint64_t limit_(enum level level, const struct limits* limits)
+{
   switch (level) {
     case CLEAR:
     case LEVELS:
       return 0;
     case LOW:
-      limit = smaller_(total / 100 * 15, 20 * GIB);
-      break;
+      return limits->low;
     case VERY_LOW:
-      limit = smaller_(total / 1000 * 75, 10 * GIB);
-      break;
+      return limits->very_low;
     case FULL:
-      return smaller_(total / 10, 2 * GIB);
+      return limits->full;
   }
-  // anything closer to the last warning would only repeat it
-  return limit < 4 * GIB ? 0 : limit;
+  return 0;
 }
 
-static enum level reached_(struct space space)
+static enum level reached_(const struct disk_reading* reading)
 {
+  const struct space space = reading->space;
+  const struct limits* limits = &reading->limits;
   const bool crowded = space.files && space.files_available <= space.files / 20;
-  if (crowded || space.available <= disk_limit(FULL, space.total))
+  if (crowded || space.available <= limits->full)
     return FULL;
-  if (space.available <= disk_limit(VERY_LOW, space.total))
+  if (space.available <= limits->very_low)
     return VERY_LOW;
-  return space.available <= disk_limit(LOW, space.total) ? LOW : CLEAR;
+  return space.available <= limits->low ? LOW : CLEAR;
 }
 
 // leaving a level takes a quarter more room than entering it
-static bool roomy_(enum level level, struct space space)
+static bool roomy_(uint64_t available, uint64_t limit)
 {
-  return space.available >= disk_limit(level, space.total) / 4 * 5;
+  return available >= limit / 4 * 5;
 }
 
 static bool crowded_(struct space space)
@@ -58,7 +64,7 @@ static enum level milder_(enum level level)
 
 static void recover_(struct disk_state* state, struct disk_reading reading)
 {
-  if (!roomy_(state->level, reading.space) ||
+  if (!roomy_(reading.space.available, limit_(state->level, &reading.limits)) ||
       (state->level == FULL && crowded_(reading.space)))
   {
     state->healthy = 0;
@@ -71,13 +77,13 @@ static void recover_(struct disk_state* state, struct disk_reading reading)
   // writes fail at the last level, so its dismissal ends with the episode
   if (state->dismissed == FULL)
     state->dismissed = VERY_LOW;
-  state->level = reached_(reading.space);
+  state->level = reached_(&reading);
   state->healthy = 0;
 }
 
 void disk_update(struct disk_state* state, struct disk_reading reading)
 {
-  const enum level level = reached_(reading.space);
+  const enum level level = reached_(&reading);
   if (level > state->level) {
     state->level = level;
     state->healthy = 0;
@@ -88,7 +94,7 @@ void disk_update(struct disk_state* state, struct disk_reading reading)
   // builds swing free space around, so a dismissal holds until it doubles
   while (state->dismissed > state->level && state->dismissed != FULL &&
          reading.space.available / 2 >=
-             disk_limit(state->dismissed, reading.space.total))
+             limit_(state->dismissed, &reading.limits))
     state->dismissed = milder_(state->dismissed);
 }
 
@@ -111,10 +117,10 @@ char* disk_message(struct disk_warning warning)
                                                      : "running low";
   char* body = NULL;
   int length;
-  const double limit = (double)disk_limit(warning.level, warning.space.total);
-  const double gib = limit / (double)GIB;
+  const uint64_t limit = limit_(warning.level, &warning.limits);
+  const double gib = (double)limit / (double)GIB;
   if (warning.level == FULL && crowded_(warning.space) &&
-      roomy_(FULL, warning.space))
+      roomy_(warning.space.available, limit))
     length = asprintf(&body, "%s %s, too many files", name, severity);
   else if (gib < 1)
     length = asprintf(&body, "%s %s, under %.0f MB left", name, severity,
