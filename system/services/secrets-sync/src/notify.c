@@ -1,7 +1,6 @@
 #include "notify.h"
 
 #include "../../../common/notify.h"
-#include "settings.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -103,10 +102,9 @@ void notify_rejected(const struct store* store, struct reporting* state)
   state->reported = send_notice(notice) == DELIVERED || state->reported;
 }
 
-void notify_success(const struct settings* settings)
+void notify_success(const struct sync_options* options)
 {
-  const char* enabled = getenv("NOTIFY_SUCCESS");
-  if (settings->success || (enabled && !strcmp(enabled, "1")))
+  if (options->synced)
     send_("secrets synced", 3);
 }
 
@@ -115,7 +113,7 @@ void notify_state(struct reporting* state, enum failure current)
   if (current == PUSH_FAILED && state->previous != PUSH_FAILED)
     return;
   if (current == SUCCESS) {
-    if (state->reported && state->settings.recovery)
+    if (state->reported && state->options.restored)
       notify(SUCCESS);
     state->reported = false;
   }
