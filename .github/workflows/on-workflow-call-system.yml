@@ -8,8 +8,10 @@ permissions:
 
 jobs:
   verify:
-    name: ${{ matrix.component.name }} / install / uninstall / clang-tidy / cppcheck / gcc -fanalyzer / ctest / ASan / UBSan (C17, gcc-14, clang-21)
-    runs-on: ubuntu-24.04
+    name: >-
+      ${{ matrix.component.name }} / install / uninstall / ctest
+      ${{ matrix.arch == 'x86_64' && '/ clang-tidy / cppcheck / gcc -fanalyzer / ASan / UBSan (C17, gcc-14, clang-21)' || '(aarch64, C17, gcc-14)' }}
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -26,6 +28,11 @@ jobs:
           - { path: services/pressure, name: services / pressure }
           - { path: services/secrets-sync, name: services / secrets-sync }
           - { path: services/usb, name: services / usb }
+        arch: [x86_64]
+        # the linters say the same on both, so ARM only builds and tests
+        include:
+          - component: { path: ., name: everything }
+            arch: aarch64
     defaults:
       run:
         shell: bash
@@ -65,15 +72,21 @@ jobs:
       - name: just u
         run: .github/scripts/base-distro.sh "$COMPONENT" env XDG_RUNTIME_DIR=/run/user/1000 just u
 
+      - name: CTest
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just t
+
       - name: clang-format / clang-tidy / GCC analyzer / Cppcheck
+        if: matrix.arch == 'x86_64'
         run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just fc l
 
-      - name: CTest / ASan / UBSan
-        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just t s
+      - name: ASan / UBSan
+        if: matrix.arch == 'x86_64'
+        run: .github/scripts/base-distro.sh "$COMPONENT" env CC=gcc just s
 
       # cmake keeps the compiler a tree was first configured with, so clang
       # gets a clean one
       - name: clang-21 build
+        if: matrix.arch == 'x86_64'
         run: |
           .github/scripts/base-distro.sh "$COMPONENT" env CC=clang-21 just setup
           .github/scripts/base-distro.sh system rm -rf build
