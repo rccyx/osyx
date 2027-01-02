@@ -4,10 +4,11 @@
 #include "menu/deferred.hpp"
 #include "menu/selection.hpp"
 
-#include <QColor>
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
 #include <QtCore/qtmetamacros.h>
 #include <chrono>
 #include <optional>
@@ -18,7 +19,6 @@ Menu::Menu(const MenuConfig& config, QObject* parent)
     : QObject(parent)
     , _deferred(config.store)
     , _can_hibernate(config.can_hibernate)
-    , _confirm(config.confirm)
 {
   _clock.start();
   _timeout.setSingleShot(true);
@@ -32,13 +32,22 @@ Deferred* Menu::deferred()
 {
   return &_deferred;
 }
-bool Menu::can_hibernate() const
+QVariantList Menu::actions() const
 {
-  return _can_hibernate;
+  QVariantList actions;
+  for (const auto& spec : ACTIONS) {
+    if (_can_hibernate || spec.action != Action::hibernate) {
+      actions.push_back(QVariantMap{
+          {"action", QString::fromLatin1(spec.key)  },
+          {"label",  QString::fromLatin1(spec.label)}
+      });
+    }
+  }
+  return actions;
 }
-QColor Menu::confirm_color() const
+int Menu::confirm_time()
 {
-  return _confirm;
+  return static_cast<int>(CONFIRM_TIMEOUT.count());
 }
 QString Menu::pending_action() const
 {
@@ -48,14 +57,6 @@ QString Menu::pending_action() const
 std::optional<Action> Menu::selected() const
 {
   return _chosen;
-}
-
-void Menu::set_confirm_color(const QColor& color)
-{
-  if (color != _confirm) {
-    _confirm = color;
-    Q_EMIT confirmColorChanged();
-  }
 }
 
 void Menu::activate(const QString& name)
@@ -77,23 +78,32 @@ void Menu::activate(const QString& name)
   }
 }
 
-void Menu::cancel()
+void Menu::takeBack()
 {
-  if (!_closing) {
+  if (!_closing && _selection.pending()) {
+    _reset_confirmation();
+  }
+}
+
+void Menu::back()
+{
+  if (_selection.pending()) {
+    takeBack();
+  }
+  else if (!_closing) {
     _close();
   }
 }
 
 void Menu::_finish_with(Action action)
 {
-  if (_deferred.mode() == "now") {
-    _chosen = action;
-    Q_EMIT pendingActionChanged();
-    _close();
+  if (_deferred.mode() != "now") {
+    _deferred.arm(action);
+    return;
   }
-  else if (_deferred.arm(action)) {
-    _close();
-  }
+  _chosen = action;
+  Q_EMIT pendingActionChanged();
+  _close();
 }
 
 void Menu::_expire()

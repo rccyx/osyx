@@ -28,6 +28,7 @@ class Deferred final : public QObject
   Q_PROPERTY(int taskIndex READ task_index NOTIFY changed)
   Q_PROPERTY(QString outcome READ outcome NOTIFY changed)
   Q_PROPERTY(QString message READ message NOTIFY changed)
+  Q_PROPERTY(QString waiting READ waiting NOTIFY changed)
   Q_PROPERTY(bool hasPlan READ has_plan NOTIFY changed)
   Q_PROPERTY(QVariantList tasks READ tasks NOTIFY tasksChanged)
 private:
@@ -58,18 +59,21 @@ public:
   [[nodiscard]] int task_index() const;
   [[nodiscard]] QString outcome() const;
   [[nodiscard]] const QString& message() const;
+  [[nodiscard]] QString waiting() const;
   [[nodiscard]] bool has_plan() const;
   [[nodiscard]] QVariantList tasks() const;
 
   Q_INVOKABLE static QString elapsed(qint64 started, qint64 now);
   Q_INVOKABLE void setMode(const QString& mode);
+  Q_INVOKABLE void stepMode(int steps);
   Q_INVOKABLE void setDuration(int seconds);
   Q_INVOKABLE void setUnit(int unit, int value);
   Q_INVOKABLE void selectTask(const QString& task);
+  Q_INVOKABLE void stepTask(int steps);
   Q_INVOKABLE void setOutcome(const QString& outcome);
   Q_INVOKABLE void cancelPlan();
   [[nodiscard]] bool ready();
-  [[nodiscard]] bool arm(Action action);
+  void arm(Action action);
   void stop();
 
 Q_SIGNALS:

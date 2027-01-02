@@ -15,12 +15,16 @@
 #include <QtCore/qtmetamacros.h>
 #include <QtTypes>
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <iterator>
 #include <utility>
 
 namespace power {
 namespace {
 
 constexpr Duration FIVE_MINUTES{300};
+constexpr std::array MODES{"now", "schedule", "task"};
 
 int _find(const QVariantList& tasks, const QString& id)
 {
@@ -30,6 +34,11 @@ int _find(const QVariantList& tasks, const QString& id)
     }
   }
   return -1;
+}
+
+qsizetype _wrap(qsizetype place, qsizetype count)
+{
+  return ((place % count) + count) % count;
 }
 
 }
@@ -89,6 +98,15 @@ const QString& Deferred::message() const
 {
   return _message;
 }
+QString Deferred::waiting() const
+{
+  if (!_plan || task_index() < 0) {
+    return {};
+  }
+  const auto label = _tasks.at(task_index()).toMap()["label"].toString();
+  return "Waiting for " + label +
+         (_outcome == jobs::Outcome::failure ? " to fail" : " to work");
+}
 bool Deferred::has_plan() const
 {
   return _plan.has_value();
@@ -105,9 +123,7 @@ QString Deferred::elapsed(qint64 started, qint64 now)
 
 void Deferred::setMode(const QString& mode)
 {
-  if (_plan || mode == _mode ||
-      (mode != "now" && mode != "schedule" && mode != "task"))
-  {
+  if (_plan || mode == _mode || !std::ranges::contains(MODES, mode)) {
     return;
   }
   _mode = mode;
@@ -115,6 +131,14 @@ void Deferred::setMode(const QString& mode)
   _message.clear();
   _load();
   _edited();
+}
+
+void Deferred::stepMode(int steps)
+{
+  const auto current =
+      std::distance(MODES.begin(), std::ranges::find(MODES, _mode));
+  const auto next = _wrap(current + steps, std::ssize(MODES));
+  setMode(MODES.at(static_cast<std::size_t>(next)));
 }
 
 void Deferred::setDuration(int seconds)
@@ -147,6 +171,14 @@ void Deferred::selectTask(const QString& task)
     _manual_task = true;
     _message.clear();
     _edited();
+  }
+}
+
+void Deferred::stepTask(int steps)
+{
+  if (!_tasks.isEmpty()) {
+    const auto next = _wrap(task_index() + steps, _tasks.size());
+    selectTask(_tasks.at(next).toMap()["id"].toString());
   }
 }
 
@@ -194,7 +226,7 @@ bool Deferred::ready()
   return false;
 }
 
-bool Deferred::arm(Action action)
+void Deferred::arm(Action action)
 {
   const bool after_task = _mode == "task";
   const auto armed = jobs::arm(
@@ -210,7 +242,6 @@ bool Deferred::arm(Action action)
     _message = armed.error();
   }
   _edited();
-  return armed.has_value();
 }
 
 void Deferred::stop()
