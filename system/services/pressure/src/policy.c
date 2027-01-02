@@ -48,19 +48,28 @@ static bool below_(struct reading r, double limit)
   return r.status == MEASURED && r.percent < limit;
 }
 
+double scarce_memory(const struct pressure_options* options)
+{
+  return 100.0 - options->memory.above;
+}
+
 struct alerts assess(struct pressure* state, struct sample s)
 {
+  const struct pressure_options* limits = &state->limits;
+  const double busy = limits->processor.above;
+  const double scarce = scarce_memory(limits);
   const struct condition cpu = {
       .now = s.now,
-      .duration = 60000,
-      .high = high_(s.busy, 98) || high_(s.waiting, 50),
-      .healthy = below_(s.busy, 90) && below_(s.waiting, 20)};
-  const bool low = s.available.status == MEASURED && s.available.percent <= 5;
-  const struct condition memory = {.now = s.now,
-                                   .duration = 30000,
-                                   .high = low || high_(s.reclaim, 10),
-                                   .healthy = high_(s.available, 10) &&
-                                              below_(s.reclaim, 2)};
+      .duration = (instant)limits->processor.seconds * 1000,
+      .high = high_(s.busy, busy) || high_(s.waiting, 50),
+      .healthy = below_(s.busy, busy - 8) && below_(s.waiting, 20)};
+  const bool low =
+      s.available.status == MEASURED && s.available.percent <= scarce;
+  const struct condition memory = {
+      .now = s.now,
+      .duration = (instant)limits->memory.seconds * 1000,
+      .high = low || high_(s.reclaim, 10),
+      .healthy = high_(s.available, scarce * 2) && below_(s.reclaim, 2)};
   return (struct alerts){.cpu = sustained_(&state->cpu, cpu),
                          .memory = sustained_(&state->memory, memory)};
 }

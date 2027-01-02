@@ -2,13 +2,28 @@
 
 #include "check.h"
 
+static void a_machine_that_runs_hot_can_ask_for_other_limits_(void)
+{
+  struct pressure p = {.limits = {.processor = {60, 40}, .memory = {80, 20}}};
+  struct sample s = {.now = 1,
+                     .busy = {MEASURED, 60},
+                     .available = {MEASURED, 20}};
+  assess(&p, s);
+  s.now = 20001;
+  struct alerts a = assess(&p, s);
+  check(!a.cpu && a.memory);
+  s.now = 40001;
+  a = assess(&p, s);
+  check(a.cpu && !a.memory);
+}
+
 int main(void)
 {
   const struct counters start = {100, 200}, end = {198, 202};
   check(utilization(start, end).percent == 98);
   check(utilization(end, start).status == UNAVAILABLE);
   check(utilization(start, start).status == UNAVAILABLE);
-  struct pressure p = {0};
+  struct pressure p = {.limits = PRESSURE_DEFAULTS};
   struct sample s = {.now = 1,
                      .busy = {MEASURED, 98},
                      .available = {MEASURED, 5}};
@@ -51,7 +66,7 @@ int main(void)
   s.now += 60000;
   a = assess(&p, s);
   check(!a.cpu && !a.memory);
-  p = (struct pressure){0};
+  p = (struct pressure){.limits = PRESSURE_DEFAULTS};
   s = (struct sample){.now = 100, .busy = {MEASURED, 99}};
   assess(&p, s);
   s.now += 59000;
@@ -61,4 +76,5 @@ int main(void)
   s.busy.percent = 99;
   a = assess(&p, s);
   check(!a.cpu && !a.memory);
+  a_machine_that_runs_hot_can_ask_for_other_limits_();
 }
