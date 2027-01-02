@@ -19,6 +19,6 @@ fi
 apt update
 apt install --no-install-recommends "${packages[@]}"
 mise trust --quiet mise.toml
-mise install swww swww-daemon
+mise install awww awww-daemon
 install -Dm644 mise.toml ~/.config/mise/conf.d/osyx-wallpaper.toml
 echo "wallpaper installed"

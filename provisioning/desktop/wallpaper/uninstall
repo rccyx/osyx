@@ -9,7 +9,7 @@ if [[ ! -f ~/.config/mise/conf.d/osyx-wallpaper.toml ]]; then
 fi
 
 mise trust --quiet mise.toml
-mise uninstall "swww@$(mise current swww)"
-mise uninstall "swww-daemon@$(mise current swww-daemon)"
+mise uninstall "awww@$(mise current awww)"
+mise uninstall "awww-daemon@$(mise current awww-daemon)"
 rm ~/.config/mise/conf.d/osyx-wallpaper.toml
 echo "wallpaper uninstalled"
