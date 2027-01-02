@@ -23,31 +23,6 @@ return {
 s/#(438de6|62a0ea)/#{{ gtk_shade }}/g
 s/#(a4caee|afd4ff|c0d5ea)/#{{ gtk_accent }}/g
 
-{# write ~/.config/mako/colors #}
-background-color=#{{ mako_bg }}cc
-text-color=#{{ mako_text }}
-border-color=#{{ mako_border }}aa
-progress-color=#{{ mako_border }}aa
-format=<span foreground="#{{ mako_text }}" weight="bold">%s</span>\n<span foreground="#{{ mako_text }}">%b</span>
-
-[urgency=low]
-background-color=#{{ mako_quiet_bg }}cc
-text-color=#{{ mako_text }}
-border-color=#{{ mako_border }}aa
-progress-color=#{{ mako_border }}aa
-
-[urgency=normal]
-background-color=#{{ mako_bg }}cc
-text-color=#{{ mako_text }}
-border-color=#{{ mako_border }}aa
-progress-color=#{{ mako_border }}aa
-
-[urgency=critical]
-background-color=#{{ mako_bg }}cc
-text-color=#{{ mako_text }}
-border-color=#{{ mako_urgent }}aa
-progress-color=#{{ mako_urgent }}aa
-
 {# write ~/.config/osyx/bootscreen/theme.toml #}
 [theme]
 tint = "#{{ bootscreen_tint }}"
@@ -75,6 +50,21 @@ accent = "#{{ warden_accent }}"
 border = "#{{ warden_border }}"
 danger = "#{{ warden_danger }}"
 
+{# write ~/.config/osyx/notifications/theme.toml #}
+[theme]
+background = "#{{ notifications_background }}"
+surface = "#{{ notifications_surface }}"
+foreground = "#{{ notifications_foreground }}"
+muted = "#{{ notifications_muted }}"
+accent = "#{{ notifications_accent }}"
+border = "#{{ notifications_border }}"
+danger = "#{{ notifications_danger }}"
+
+{# write ~/.config/osyx/notifications/picture.toml #}
+{% if wallpaper is defined %}
+picture = "{{ wallpaper }}"
+{% endif %}
+
 {# write ~/.config/osyx/clock/theme.toml #}
 [theme]
 foreground = "#{{ clock_foreground }}"
@@ -96,7 +86,12 @@ shade = "#{{ plate_shade }}"
 
 {# write ~/.config/osyx/power-menu/theme.toml #}
 [theme]
-confirm = "#{{ power_menu_confirm }}"
+background = "#{{ power_menu_background }}"
+surface = "#{{ power_menu_surface }}"
+foreground = "#{{ power_menu_foreground }}"
+muted = "#{{ power_menu_muted }}"
+accent = "#{{ power_menu_accent }}"
+border = "#{{ power_menu_border }}"
 
 {# write ~/.config/osyx/voice-recorder/theme.toml #}
 [theme]

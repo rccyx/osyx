@@ -30,13 +30,14 @@ time_fg = "dc8a90"
 active_border = "c76d73"
 inactive_border = "413034"
 
-[mako]
-bg = "211517"
-text = "f1e5e6"
-border = "dc8a90"
-progress = "dc8a90"
-quiet_bg = "583036"
-urgent = "ff9a91"
+[notifications]
+background = "141310"
+surface = "583036"
+foreground = "fff0f2"
+muted = "d9c5c8"
+accent = "ffb9bd"
+border = "c76d73"
+danger = "ffa3a3"
 
 [gtk]
 accent = "dc8a90"
@@ -87,7 +88,12 @@ warning = "ffe09a"
 error = "ffa3a3"
 
 [power_menu]
-confirm = "dc8a90"
+background = "141310"
+surface = "583036"
+foreground = "fff0f2"
+muted = "d9c5c8"
+accent = "ffb9bd"
+border = "c76d73"
 
 [clock]
 foreground = "fff0f2"
