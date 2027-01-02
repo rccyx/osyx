@@ -4,6 +4,8 @@
 #include "audio/audio.hpp"
 #include "config.hpp"
 #include "editor/editor.hpp"
+#include "icons/names.hpp"
+#include "icons/pictures.hpp"
 #include "library/library.hpp"
 #include "player/player.hpp"
 #include "recorder/recorder.hpp"
@@ -79,6 +81,7 @@ int open_window(const Settings& settings)
   }
   QQuickWindow::setDefaultAlphaBuffer(true);
   QQmlApplicationEngine engine;
+  osyx::icons::show_icons(engine, osyx::icons::folders());
   engine.setInitialProperties({
       {"look",     QVariant::fromValue(&look)    },
       {"library",  QVariant::fromValue(&library) },
