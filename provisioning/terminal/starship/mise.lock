@@ -3,16 +3,18 @@
 lockfile_version = 5
 
 [[tools.starship]]
-version = "1.23.0"
+version = "1.28.1"
 backend = "aqua:starship/starship"
-specifiers = ["1.23.0"]
+specifiers = ["1.28.1"]
 
 [tools.starship."platforms.linux-arm64"]
-checksum = "sha256:d37040138c68b5f3334bbe16d4615f0a83829deebecc5d014e779c302e8270d8"
-url = "https://github.com/starship/starship/releases/download/v1.23.0/starship-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/starship/starship/releases/assets/249905168"
+checksum = "sha256:d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4"
+checksum_source = "mise-versions"
+url = "https://github.com/starship/starship/releases/download/v1.28.1/starship-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/starship/starship/releases/assets/907013650"
 
 [tools.starship."platforms.linux-x64"]
-checksum = "sha256:cef41df04378c6f692913c5d9c1032d3b9a4369a1d2f3296c8300ed8838c2197"
-url = "https://github.com/starship/starship/releases/download/v1.23.0/starship-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/starship/starship/releases/assets/249905159"
+checksum = "sha256:8bff47a7f67f38cd540eb2de91e7a9664b23653de6721484e248e86aa948a0b0"
+checksum_source = "mise-versions"
+url = "https://github.com/starship/starship/releases/download/v1.28.1/starship-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/starship/starship/releases/assets/907013920"
