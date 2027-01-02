@@ -7,7 +7,7 @@ if(Qt6_FOUND)
   set(CMAKE_AUTOMOC ON)
   add_library(settings STATIC
     include/settings/live_theme.hpp
-    src/live_theme.cpp src/table.cpp src/theme.cpp)
+    src/complaint.cpp src/live_theme.cpp src/table.cpp src/theme.cpp)
   add_library(osyx::settings ALIAS settings)
   target_include_directories(settings PUBLIC include)
   target_link_libraries(settings PUBLIC ryx::ryx toml Qt6::Gui)
