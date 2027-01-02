@@ -52,7 +52,7 @@ hl.on("hyprland.start", function()
     file:close()
 
     show(2)
-    -- the installer has no desktop to set it on, and swww needs a moment
-    hl.exec_cmd("for _ in $(seq 50); do swww query && break; sleep 0.1; done; wallpaper set " .. wallpaper)
+    -- the installer has no desktop to set it on, and awww needs a moment
+    hl.exec_cmd("for _ in $(seq 50); do awww query && break; sleep 0.1; done; wallpaper set " .. wallpaper)
     wait_for_windows()
 end)
