@@ -1,5 +1,5 @@
 [workspace]
-members = ["vpn", "audio", "battery", "tfa", "gpg-store", "command", "bucket", "disk", "tui", "le", "file-tree", "gpgyx", "font", "wallpaper", "fp", "reminders", "net", "bt", "svc", "usb", "record", "flavors", "proc", "vlt"]
+members = ["vpn", "audio", "battery", "tfa", "gpg-store", "command", "bucket", "disk", "tui", "le", "file-tree", "gpgyx", "font", "wallpaper", "fp", "reminders", "secrets", "net", "bt", "svc", "usb", "record", "flavors", "proc", "vlt"]
 resolver = "3"
 
 [workspace.package]
