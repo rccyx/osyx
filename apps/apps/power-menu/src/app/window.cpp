@@ -6,12 +6,11 @@
 #include "diagnostic.hpp"
 #include "jobs/store.hpp"
 #include "menu/menu.hpp"
+#include "settings/live_theme.hpp"
+#include "settings/theme.hpp"
 
-#include <QColor>
 #include <QDir>
-#include <QFileSystemWatcher>
 #include <QGuiApplication>
-#include <QObject>
 #include <QQmlApplicationEngine>
 #include <QQmlEngine>
 #include <QQuickWindow>
@@ -27,6 +26,8 @@ namespace power {
 namespace {
 
 using diagnostic::exits_with;
+using osyx::settings::LiveTheme;
+using osyx::settings::Theme;
 
 QString _theme_path()
 {
@@ -63,29 +64,16 @@ auto _show(QQuickWindow& window)
       .msg<"the Qt event loop exited with status">();
 }
 
-void _follow_theme(QFileSystemWatcher& watcher, Menu& menu)
+int _display(Menu& menu, const Theme& theme)
 {
-  const auto path = _theme_path();
-  watcher.addPaths({path, config::folder()});
-  const auto reload = [&watcher, &menu, path] {
-    watcher.addPath(path);
-    if (const ryx::Result color = config::load_theme(path)) {
-      menu.set_confirm_color(*color);
-    }
-  };
-  QObject::connect(&watcher, &QFileSystemWatcher::fileChanged, &menu, reload);
-  QObject::connect(&watcher, &QFileSystemWatcher::directoryChanged, &menu, reload);
-}
-
-int _display(Menu& menu)
-{
-  QFileSystemWatcher watcher;
-  _follow_theme(watcher, menu);
+  LiveTheme colors(_theme_path(), theme);
   QQuickWindow::setDefaultAlphaBuffer(true);
   QQmlApplicationEngine engine;
   QQmlEngine::setObjectOwnership(&menu, QQmlEngine::CppOwnership);
+  QQmlEngine::setObjectOwnership(&colors, QQmlEngine::CppOwnership);
   engine.setInitialProperties({
-      {"backend", QVariant::fromValue(&menu)}
+      {"backend", QVariant::fromValue(&menu)  },
+      {"theme",   QVariant::fromValue(&colors)}
   });
   return _load_window(engine)
       .next([](QQuickWindow* window) { return _show(*window); })
@@ -98,16 +86,14 @@ int _display(Menu& menu)
 
 int choose(const QDir& runtime, std::optional<Action>& chosen)
 {
-  const auto open = [&](const QColor& confirm) {
-    Menu menu({.confirm = confirm,
-               .can_hibernate = can_hibernate(),
-               .store = jobs::Store(runtime)});
-    const int status = _display(menu);
+  const auto open = [&](const Theme& theme) {
+    Menu menu({.can_hibernate = can_hibernate(), .store = jobs::Store(runtime)});
+    const int status = _display(menu, theme);
     chosen = menu.selected();
     return status;
   };
   const auto open_themed = [&open](const config::Commands&) {
-    return config::load_theme(_theme_path())
+    return osyx::settings::load_theme(_theme_path())
         .match(open, ryx::on<"ThemeUnreadable">(exits_with(EX_CONFIG)),
                ryx::on<"ThemeInvalid">(exits_with(EX_CONFIG)));
   };
