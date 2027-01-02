@@ -19,8 +19,12 @@ struct session
   bool desktop_changed;
   const char* service;
   struct settings settings;
-  bool sleeping, resumed, reload;
-  int signals;
+  // the machine sleeps, or the person turned this service off. both mean don't
+  // look at anything, and start fresh once it's over
+  bool sleeping, resumed;
+  bool suspended;
+  // the settings are different from the last time around
+  bool reload;
   struct
   {
     pid_t pid;
@@ -43,7 +47,7 @@ struct wait_set
 
 instant monotonic_ms(void);
 __attribute__((warn_unused_result)) int session_open(struct session* session,
-                                                     const char* service);
+                                                     struct section section);
 __attribute__((warn_unused_result)) int session_wait(struct session* session,
                                                      struct wait_set set);
 void session_reconcile(const struct session* session,
