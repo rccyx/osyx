@@ -1,7 +1,6 @@
 #include "network/table.hpp"
 
 #include "harness/check.hpp"
-#include "network/network.hpp"
 
 #include <QString>
 

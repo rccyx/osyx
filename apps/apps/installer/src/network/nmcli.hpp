@@ -5,13 +5,15 @@
 
 #include <QString>
 #include <QStringList>
-#include <expected>
 #include <ryx/ryx.hpp>
 
-namespace osyx::network {
+namespace osyx::network::nmcli {
 
-[[nodiscard]] ryx::task<std::expected<QString, process::ExitError>>
-nmcli(QStringList arguments);
+[[nodiscard]] ryx::task<ryx::Result<QString, process::ExitError>>
+query(QStringList arguments);
+
+[[nodiscard]] ryx::task<ryx::Result<void, process::ExitError>>
+change(QStringList arguments);
 
 }
 

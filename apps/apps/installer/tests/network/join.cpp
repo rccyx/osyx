@@ -2,12 +2,12 @@
 #include "harness/fake_nmcli.hpp"
 #include "harness/finish.hpp"
 #include "network/network.hpp"
+#include "process/process.hpp"
 #include "work.hpp"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QEventLoop>
-#include <QString>
 #include <QStringList>
 #include <csignal>
 #include <optional>
@@ -18,6 +18,7 @@
 
 using osyx::network::Login;
 using osyx::network::Security;
+using osyx::process::ExitError;
 
 namespace {
 
@@ -92,9 +93,13 @@ void a_refused_connection_is_reported()
 void a_failed_scan_keeps_what_nmcli_said()
 {
   const FakeNmcli nmcli("echo 'Wi-Fi is disabled' >&2\nexit 1");
-  const auto found = finish(osyx::network::scan(osyx::network::Rescan::automatic));
-  check(!found && found.error().reason == "Wi-Fi is disabled");
-  check(found.error().code == 1);
+  const auto error =
+      finish(osyx::network::scan(osyx::network::Rescan::automatic)
+                 .match([](const auto&) { return std::optional<ExitError>{}; },
+                        ryx::on<"WifiListFailed">([](const auto& failure) {
+                          return std::optional<ExitError>{failure.cause};
+                        })));
+  check(error && error->code == 1 && error->reason == "Wi-Fi is disabled");
 }
 
 template <class Condition> void wait_for(Condition condition)

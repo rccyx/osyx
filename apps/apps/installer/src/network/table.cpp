@@ -1,7 +1,5 @@
 #include "network/table.hpp"
 
-#include "network/network.hpp"
-
 #include <QList>
 #include <QString>
 #include <QStringList>

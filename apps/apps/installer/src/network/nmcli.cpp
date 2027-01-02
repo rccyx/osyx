@@ -7,12 +7,11 @@
 #include <QString>
 #include <QStringList>
 #include <coroutine>
-#include <expected>
 #include <memory>
 #include <ryx/ryx.hpp>
 #include <utility>
 
-namespace osyx::network {
+namespace osyx::network::nmcli {
 
 namespace {
 
@@ -62,25 +61,31 @@ public:
     process->start("nmcli", _arguments);
   }
 
-  [[nodiscard]] std::expected<QString, process::ExitError> await_resume()
+  [[nodiscard]] ryx::Result<QString, process::ExitError> await_resume()
   {
     QString output = QString::fromUtf8(_process->readAll()).trimmed();
-    return process::outcome(*_process)
-        .transform([&output] { return std::move(output); })
-        .transform_error([&output](process::ExitError error) {
-          if (error.fault == process::Fault::refused) {
-            error.reason = std::move(output);
-          }
-          return error;
-        });
+    auto ended = process::outcome(*_process);
+    if (ended) {
+      return ryx::ok(std::move(output));
+    }
+    if (ended.error().code) {
+      ended.error().reason = std::move(output);
+    }
+    return ryx::err(std::move(ended).error());
   }
 };
 
 }
 
-ryx::task<std::expected<QString, process::ExitError>> nmcli(QStringList arguments)
+ryx::task<ryx::Result<QString, process::ExitError>> query(QStringList arguments)
 {
   co_return co_await Running(std::move(arguments));
+}
+
+ryx::task<ryx::Result<void, process::ExitError>> change(QStringList arguments)
+{
+  co_return (co_await Running(std::move(arguments))).transform([](const QString&) {
+  });
 }
 
 }
