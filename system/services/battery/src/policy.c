@@ -2,6 +2,12 @@
 
 #include <stddef.h>
 
+enum
+{
+  // from here the card is red and stays until the charger is in
+  RED = 15
+};
+
 char* battery_update(struct battery_state* state,
                      struct battery_reading reading)
 {
@@ -19,9 +25,10 @@ char* battery_update(struct battery_state* state,
   if (!(reading.percentage >= 0 && reading.percentage <= 100))
     return NULL;
   unsigned crossed = 0;
-  for (size_t i = 0; i < 16 && state->levels[i]; ++i)
-    if (reading.percentage <= state->levels[i])
-      crossed = state->levels[i];
+  const unsigned* levels = state->options->levels;
+  for (size_t i = 0; levels[i]; ++i)
+    if (reading.percentage <= levels[i])
+      crossed = levels[i];
   if (!crossed || (state->last_threshold && crossed >= state->last_threshold))
     return NULL;
   state->last_threshold = crossed;
@@ -38,9 +45,9 @@ unsigned battery_warning(const struct battery_state* state,
                          struct battery_reading reading)
 {
   if (reading.external || reading.mode != BATTERY_DISCHARGING ||
-      !(reading.percentage >= 0 && reading.percentage <= 20))
+      !(reading.percentage >= 0 && reading.percentage <= RED))
     return 0;
-  return state->last_threshold <= 20 ? state->last_threshold : 0;
+  return state->last_threshold <= RED ? state->last_threshold : 0;
 }
 
 enum change power_update(struct battery_state* state, struct transition event)

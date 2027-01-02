@@ -2,6 +2,7 @@
 #define BATTERY_POLICY_H
 
 #include "changes.h"
+#include "options.h"
 
 enum battery_mode
 {
@@ -21,7 +22,7 @@ struct battery_reading
 struct battery_state
 {
   unsigned int last_threshold;
-  const unsigned* levels;
+  const struct battery_options* options;
   struct activity power;
   bool initialized, charged;
   instant since, deadline, retry;

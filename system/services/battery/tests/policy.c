@@ -1,7 +1,7 @@
 #include "policy.h"
 
 #include "check.h"
-#include "settings.h"
+#include "options.h"
 
 #include <math.h>
 #include <string.h>
@@ -15,8 +15,7 @@ static const char* discharge_(struct battery_state* state, double percentage)
 
 static void alerts_once_per_threshold_(void)
 {
-  const struct settings config = defaults();
-  struct battery_state state = {.levels = config.levels};
+  struct battery_state state = {.options = &BATTERY_DEFAULTS};
   const struct
   {
     double percentage;
@@ -32,7 +31,7 @@ static void alerts_once_per_threshold_(void)
     struct battery_reading reading = {.mode = BATTERY_DISCHARGING,
                                       .percentage = percentage};
     check(battery_warning(&state, reading) ==
-          (percentage <= 20 ? state.last_threshold : 0));
+          (percentage <= 15 ? state.last_threshold : 0));
     reading.external = true;
     check(!battery_warning(&state, reading));
     check(!discharge_(&state, percentage));
@@ -42,8 +41,7 @@ static void alerts_once_per_threshold_(void)
 
 static void skips_intermediate_levels_and_ignores_rebounds_(void)
 {
-  const struct settings config = defaults();
-  struct battery_state state = {.levels = config.levels};
+  struct battery_state state = {.options = &BATTERY_DEFAULTS};
   const char* title = discharge_(&state, 14);
   check(title && !strcmp(title, "battery low"));
   check(!discharge_(&state, 14));
@@ -54,8 +52,7 @@ static void skips_intermediate_levels_and_ignores_rebounds_(void)
 
 static void rearms_only_after_charging_or_removal_(void)
 {
-  const struct settings config = defaults();
-  struct battery_state state = {.levels = config.levels};
+  struct battery_state state = {.options = &BATTERY_DEFAULTS};
   check(discharge_(&state, 5));
   check(
       !battery_update(&state, (struct battery_reading){.mode = BATTERY_IDLE}));
@@ -70,8 +67,7 @@ static void rearms_only_after_charging_or_removal_(void)
 
 static void invalid_readings_leave_alerts_armed_(void)
 {
-  const struct settings config = defaults();
-  struct battery_state state = {.levels = config.levels};
+  struct battery_state state = {.options = &BATTERY_DEFAULTS};
   check(!discharge_(&state, NAN));
   check(!discharge_(&state, -1));
   check(!discharge_(&state, 101));

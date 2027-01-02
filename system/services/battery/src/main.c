@@ -55,7 +55,7 @@ static void report_(struct session* session, struct sample sample)
 {
   struct battery_state* state = sample.state;
   const struct battery_reading reading = sample.reading;
-  enum change change = sample.change;
+  const enum change change = sample.change;
   restore_(session, sample);
   char* level = battery_update(state, reading);
   const unsigned threshold = battery_warning(state, reading);
@@ -78,12 +78,10 @@ static void report_(struct session* session, struct sample sample)
   warning_update(&session->warning, (struct warning_event){0});
   if (reading.mode == BATTERY_ABSENT)
     return;
-  const struct settings* cfg = &session->settings;
-  const bool power = cfg->power && change != SILENT;
+  const struct battery_options* options = state->options;
+  const bool power = options->charger && change != SILENT;
   if (!level && !power)
     return;
-  if (change == UNSTABLE && !cfg->unstable)
-    change = LOST;
   char* source = power ? power_text_(change, &reading) : NULL;
   char* body = NULL;
   const char* message = source ? source : level;
@@ -105,9 +103,18 @@ static void report_(struct session* session, struct sample sample)
   free(body);
 }
 
-static int monitor_(struct session* s, bool* changed)
+struct monitor
 {
-  struct battery_state state = {.levels = s->settings.levels};
+  struct session session;
+  struct battery_options options;
+  bool changed;
+};
+
+static int run_(struct monitor* m)
+{
+  struct session* s = &m->session;
+  bool* changed = &m->changed;
+  struct battery_state state = {.options = &m->options};
   int rc = upower_subscribe(s->bus, changed);
   instant wake = 0;
   while (rc >= 0) {
@@ -150,10 +157,9 @@ static int monitor_(struct session* s, bool* changed)
 
 int main(void)
 {
-  struct session session;
-  bool changed = true;
-  int rc = session_open(&session, "battery");
+  struct monitor monitor = {.changed = true};
+  int rc = session_open(&monitor.session, battery_section(&monitor.options));
   if (rc >= 0)
-    rc = monitor_(&session, &changed);
-  return session_close(&session, rc);
+    rc = run_(&monitor);
+  return session_close(&monitor.session, rc);
 }
