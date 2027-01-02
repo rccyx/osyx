@@ -1,12 +1,13 @@
 #include "config/config.hpp"
 #include "config/web.hpp"
-#include "icons/lookup.hpp"
 #include "settings/table.hpp"
 
 #include <QByteArray>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <Qt>
 #include <QtCore/qcontainerfwd.h>
 #include <QtTypes>
 #include <algorithm>
@@ -26,6 +27,15 @@ struct Fields
   std::initializer_list<std::string_view> required;
   std::initializer_list<std::string_view> optional;
 };
+
+bool _valid_icon(const QString& name)
+{
+  static const QRegularExpression pattern(
+      QStringLiteral(R"(\A[A-Za-z0-9_-][A-Za-z0-9_.-]*\z)"));
+  return pattern.match(name).hasMatch() &&
+         !name.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive) &&
+         !name.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive);
+}
 
 bool _has_keys(const toml::table& table, const Fields& fields)
 {
@@ -126,7 +136,7 @@ ryx::Result<App, QString> _application(const toml::table& table)
           .icon = text(table["icon"]),
           .command = {},
           .aliases = {}};
-  if (!filled(app.name) || !valid_icon(app.icon)) {
+  if (!filled(app.name) || !_valid_icon(app.icon)) {
     return ryx::err(QStringLiteral("invalid name or icon basename"));
   }
   const auto type =

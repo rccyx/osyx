@@ -2,10 +2,14 @@
 
 #include "config/config.hpp"
 #include "icons/icons.hpp"
+#include "icons/names.hpp"
+#include "icons/pictures.hpp"
+#include "settings/complaint.hpp"
 #include "settings/failure.hpp"
 #include "settings/theme.hpp"
 #include "workspace/workspace.hpp"
 
+#include <QDebug>
 #include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -15,8 +19,8 @@
 #include <QUrl>
 #include <QVariant>
 #include <QVector>
+#include <QtLogging>
 #include <cstdlib>
-#include <memory>
 #include <ryx/ryx.hpp>
 #include <sysexits.h>
 #include <utility>
@@ -65,13 +69,21 @@ auto _show(QQuickWindow& window, bool offscreen)
       .msg<"the Qt event loop exited with status">();
 }
 
+osyx::icons::Icons _icons()
+{
+  auto folders = osyx::icons::folders();
+  osyx::icons::read_names(folders, [](const osyx::settings::Complaint& problem) {
+    qWarning().noquote() << "launcher:" << problem.file + ":" << problem.reason;
+  });
+  return osyx::icons::Icons(folders);
+}
+
 int _display(WorkspaceConfig config, bool offscreen)
 {
-  auto icons = std::make_unique<Icons>(config.icons);
   Workspace workspace(std::move(config));
   QQuickWindow::setDefaultAlphaBuffer(true);
   QQmlApplicationEngine engine;
-  engine.addImageProvider("launcher-icons", icons.release());
+  osyx::icons::show_icons(engine, osyx::icons::folders());
   QQmlEngine::setObjectOwnership(&workspace, QQmlEngine::CppOwnership);
   engine.setInitialProperties({
       {"backend", QVariant::fromValue(&workspace)}
@@ -102,20 +114,23 @@ int _open_themed(WorkspaceConfig& workspace, bool offscreen)
 int open_window(bool offscreen)
 {
   const QDir settings(QDir::home().filePath(".config/osyx/launcher"));
-  return config::load_apps(settings.filePath("config.toml"))
-      .match(
-          [&settings, offscreen](QVector<App>& apps) {
-            WorkspaceConfig workspace{
-                .apps = std::move(apps),
-                .icons = {QDir::home().filePath(".config/osyx/icons"),
-                          QDir::home().filePath(".local/share/osyx/icons")},
-                .theme_path = settings.filePath("theme.toml"),
-                .theme = {}
-            };
-            return _open_themed(workspace, offscreen);
-          },
-          ryx::on<"AppsUnreadable">(exits_with(EX_IOERR)),
-          ryx::on<"AppsInvalid">(exits_with(EX_CONFIG)));
+  const auto path = settings.filePath("config.toml");
+  const auto invalid = [&path, offscreen](const auto& failure) {
+    if (!offscreen) {
+      osyx::settings::complain({.file = path, .reason = failure.cause});
+    }
+    return exits_with(EX_CONFIG)(failure);
+  };
+  return config::load_apps(path).match(
+      [&settings, offscreen](QVector<App>& apps) {
+        WorkspaceConfig workspace{.apps = std::move(apps),
+                                  .icons = _icons(),
+                                  .theme_path = settings.filePath("theme.toml"),
+                                  .theme = {}};
+        return _open_themed(workspace, offscreen);
+      },
+      ryx::on<"AppsUnreadable">(exits_with(EX_IOERR)),
+      ryx::on<"AppsInvalid">(invalid));
 }
 
 }

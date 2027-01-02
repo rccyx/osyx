@@ -5,6 +5,8 @@
 #include "harness/check.hpp"
 #include "harness/file.hpp"
 #include "icons/icons.hpp"
+#include "icons/names.hpp"
+#include "icons/pictures.hpp"
 #include "workspace/workspace.hpp"
 
 #include <QByteArray>
@@ -49,11 +51,11 @@ private:
   QQuickWindow* _window{};
 
 public:
-  explicit Overlay(QVector<launcher::App> apps, const QStringList& icons =
+  explicit Overlay(QVector<launcher::App> apps, const QString& icons =
                                                     {
   })
       : _workspace({.apps = std::move(apps),
-                    .icons = icons,
+                    .icons = osyx::icons::Icons({{.path = icons, .names = {}}}),
                     .theme_path = theme_path(),
                     .theme = {.background = "#000000",
                               .surface = "#111111",
@@ -70,7 +72,9 @@ public:
                          _warnings.push_back(error.toString());
                        }
                      });
-    _engine.addImageProvider("launcher-icons", new launcher::Icons(icons));
+    osyx::icons::show_icons(_engine, {
+                                         {.path = icons, .names = {}}
+    });
     QQmlEngine::setObjectOwnership(&_workspace, QQmlEngine::CppOwnership);
     _engine.setInitialProperties({
         {"backend", QVariant::fromValue(&_workspace)}

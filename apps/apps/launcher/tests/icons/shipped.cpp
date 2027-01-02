@@ -1,5 +1,5 @@
 #include "harness/check.hpp"
-#include "icons/icons.hpp"
+#include "icons/pictures.hpp"
 
 #include <QDebug>
 #include <QDir>
@@ -26,11 +26,13 @@ bool _has_a_shape(const QImage& image)
 
 void every_shipped_icon_draws_a_shape()
 {
-  const QDir folder(
-      QStringLiteral(LAUNCHER_SOURCE_DIR "/../../../packages/icons"));
-  const auto files = folder.entryList(QStringList{"*.svg"}, QDir::Files);
+  const QDir folder(QStringLiteral(LAUNCHER_SOURCE_DIR "/../../packages/icons"));
+  const auto files =
+      QDir(folder.filePath("svg")).entryList(QStringList{"*.svg"}, QDir::Files);
   check(!files.isEmpty());
-  launcher::Icons icons(QStringList{folder.path()});
+  osyx::icons::Pictures icons({
+      {.path = folder.path(), .names = {}}
+  });
   QStringList broken;
   for (const auto& file : files) {
     const auto image =

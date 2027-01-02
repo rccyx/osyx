@@ -1,9 +1,12 @@
 #include "config/config.hpp"
 #include "harness/check.hpp"
-#include "icons/lookup.hpp"
+#include "icons/icons.hpp"
+#include "icons/names.hpp"
+#include "settings/complaint.hpp"
 
 #include <QByteArray>
 #include <QDir>
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -191,9 +194,14 @@ void shipped_catalog_is_valid_and_every_app_has_an_icon()
   const ryx::Result apps =
       launcher::config::load_apps(source.filePath("config/config.toml"));
   check(apps.has_value() && !apps->empty());
-  const QString icons = source.filePath("../../../packages/icons");
+  QList<osyx::icons::Folder> folders{
+      {.path = source.filePath("../../packages/icons"), .names = {}}
+  };
+  osyx::icons::read_names(folders,
+                          [](const osyx::settings::Complaint&) { check(false); });
+  const osyx::icons::Icons icons(folders);
   for (const auto& app : *apps) {
-    check(!launcher::resolve_icon({icons}, app.icon).isEmpty());
+    check(!icons.of_program(app.icon).isEmpty());
   }
 }
 }

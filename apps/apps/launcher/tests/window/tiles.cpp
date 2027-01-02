@@ -18,13 +18,12 @@
 #include <utility>
 
 namespace {
-const QString ICONS =
-    QStringLiteral(LAUNCHER_SOURCE_DIR "/../../../packages/icons");
+const QString ICONS = QStringLiteral(LAUNCHER_SOURCE_DIR "/../../packages/icons");
 
 QVector<launcher::App> _shipped_apps(int count)
 {
-  const auto files =
-      QDir(ICONS).entryList(QStringList{"*.svg"}, QDir::Files, QDir::Name);
+  const auto files = QDir(ICONS + "/svg")
+                         .entryList(QStringList{"*.svg"}, QDir::Files, QDir::Name);
   QVector<launcher::App> apps;
   for (const auto& file : files.first(count)) {
     const auto name = file.chopped(4);
@@ -62,7 +61,7 @@ QList<QQuickItem*> _loaded_icons(const Overlay& overlay, int count)
 
 void every_page_loads_its_icons()
 {
-  Overlay overlay(_shipped_apps(35), {ICONS});
+  Overlay overlay(_shipped_apps(35), ICONS);
   overlay.window()->resize(1920, 1080);
   for (const auto& [page, tiles] :
        {
@@ -80,7 +79,7 @@ void every_page_loads_its_icons()
 
 void icon_sits_above_its_label_in_the_same_column()
 {
-  Overlay overlay(_shipped_apps(9), {ICONS});
+  Overlay overlay(_shipped_apps(9), ICONS);
   overlay.window()->resize(1920, 1080);
   for (const auto* icon : _loaded_icons(overlay, 9)) {
     auto* tile = icon->parentItem();
@@ -95,7 +94,7 @@ void icon_sits_above_its_label_in_the_same_column()
 
 void clicking_a_page_marker_opens_that_page()
 {
-  Overlay overlay(_shipped_apps(22), {ICONS});
+  Overlay overlay(_shipped_apps(22), ICONS);
   const auto markers = _items(overlay.window()->contentItem(), "pageMarker2");
   check(markers.size() == 1);
   const auto* marker = markers.front();
@@ -107,7 +106,7 @@ void clicking_a_page_marker_opens_that_page()
 
 void light_follows_the_pointer_while_the_tile_stays_still()
 {
-  Overlay overlay(_shipped_apps(9), {ICONS});
+  Overlay overlay(_shipped_apps(9), ICONS);
   auto* tile = _loaded_icons(overlay, 9).front()->parentItem();
   const auto corner = tile->mapToScene({tile->width(), tile->height()});
   const auto pointer =
@@ -123,7 +122,7 @@ void light_follows_the_pointer_while_the_tile_stays_still()
 
 void new_theme_recolors_the_icons()
 {
-  Overlay overlay(_shipped_apps(1), {ICONS});
+  Overlay overlay(_shipped_apps(1), ICONS);
   check(_loaded_icons(overlay, 1).size() == 1);
   write_file(overlay.theme_path(), palette("#eeddbb"));
   check(QTest::qWaitFor(

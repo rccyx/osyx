@@ -3,12 +3,12 @@
 
 #include "catalog/catalog.hpp"
 #include "config/config.hpp"
+#include "icons/icons.hpp"
 #include "settings/live_theme.hpp"
 #include "settings/theme.hpp"
 
 #include <QObject>
 #include <QString>
-#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QVector>
@@ -18,7 +18,7 @@ namespace launcher {
 struct WorkspaceConfig
 {
   QVector<App> apps;
-  QStringList icons;
+  osyx::icons::Icons icons;
   QString theme_path;
   osyx::settings::Theme theme;
 };
@@ -38,7 +38,7 @@ class Workspace final : public QObject
   Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 private:
   Catalog _catalog;
-  QStringList _icon_directories;
+  osyx::icons::Icons _icons;
   osyx::settings::LiveTheme _theme;
   QString _error;
   int _selected{-1};

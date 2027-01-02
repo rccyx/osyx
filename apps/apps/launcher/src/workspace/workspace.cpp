@@ -2,7 +2,6 @@
 
 #include "catalog/catalog.hpp"
 #include "config/config.hpp"
-#include "icons/lookup.hpp"
 #include "settings/failure.hpp"
 #include "settings/live_theme.hpp"
 #include "workspace/launch.hpp"
@@ -22,7 +21,7 @@ namespace launcher {
 Workspace::Workspace(WorkspaceConfig config, QObject* parent)
     : QObject(parent)
     , _catalog(std::move(config.apps))
-    , _icon_directories(std::move(config.icons))
+    , _icons(std::move(config.icons))
     , _theme(std::move(config.theme_path), config.theme)
 {
   connect(&_theme, &osyx::settings::LiveTheme::changed, this,
@@ -37,16 +36,15 @@ QVariantList Workspace::tiles() const
   for (int i = 0; i < visible; ++i) {
     const auto* app = _catalog.at(i);
     const auto tile = _catalog.tile(i);
-    const bool has_icon = !resolve_icon(_icon_directories, app->icon).isEmpty();
     result.push_back(QVariantMap{
-        {"name",      app->name                       },
-        {"icon",      has_icon ? app->icon : QString{}},
-        {"column",    tile.x()                        },
-        {"row",       tile.y()                        },
-        {"columns",   tile.width()                    },
-        {"rows",      tile.height()                   },
-        {"prominent", _catalog.featured() && i < 2    },
-        {"compact",   _catalog.featured() && i >= 5   },
+        {"name",      app->name                    },
+        {"icon",      _icons.of_program(app->icon) },
+        {"column",    tile.x()                     },
+        {"row",       tile.y()                     },
+        {"columns",   tile.width()                 },
+        {"rows",      tile.height()                },
+        {"prominent", _catalog.featured() && i < 2 },
+        {"compact",   _catalog.featured() && i >= 5},
     });
   }
   return result;
