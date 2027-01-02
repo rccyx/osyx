@@ -1,3 +1,4 @@
+#include "options.h"
 #include "policy.h"
 #include "session.h"
 #include "temperature.h"
@@ -6,54 +7,128 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
-static int monitor_(struct session* s, int sensor)
+enum
 {
-  struct heat_state state = {0};
-  struct heat_state extreme = {.threshold = 95, .rearm = 90, .duration = 10};
+  // it cools down this far before the same warning can come back
+  REARM = 5,
+  // a driver can show up later, and a machine without a sensor is fine too
+  SEARCH_AGAIN = 60000
+};
+
+struct monitor
+{
+  struct session session;
+  struct heat_options options;
+  struct heat_state ordinary, extreme;
+  struct sensors sensors;
+  // the last problem in the journal, or zero once it's over
+  int reported;
+};
+
+static struct heat_state watch_(struct limit limit)
+{
+  return (struct heat_state){.threshold = limit.above,
+                             .rearm = limit.above - REARM,
+                             .duration = limit.seconds};
+}
+
+// new limits start over, so something that's too hot for them says so
+static void adopt_(struct monitor* m)
+{
+  m->ordinary = watch_(m->options.warning);
+  m->extreme = watch_(m->options.critical);
+}
+
+// the seconds asleep don't count as hot or cool ones
+static void resume_(struct heat_state* state)
+{
+  state->phase = heat_alerted(state) ? ALERTED : COOL;
+}
+
+static void complain_(struct monitor* m, int rc)
+{
+  if (rc == m->reported)
+    return;
+  m->reported = rc;
+  if (rc == -ENODEV)
+    dprintf(STDERR_FILENO, "heat: found no CPU temperature sensor\n");
+  else
+    dprintf(STDERR_FILENO, "heat: read the CPU sensor: %s\n", strerror(-rc));
+}
+
+static void warn_(struct monitor* m, struct heat_reading reading)
+{
+  struct session* s = &m->session;
+  const bool ordinary = heat_update(&m->ordinary, reading);
+  heat_update(&m->extreme, reading);
+  const bool critical = heat_alerted(&m->extreme);
+  if (!critical)
+    warning_update(&s->warning, (struct warning_event){0});
+  if (!ordinary && !critical)
+    return;
+  char* body = heat_message(reading.millidegrees);
+  if (!body)
+    perror("heat: format notification");
+  else if (critical)
+    warning_update(&s->warning, (struct warning_event){"heat", body, 1});
+  else
+    session_notify(s, (struct notification){.app = "heat",
+                                            .tag = "cpu",
+                                            .body = body,
+                                            .seconds = 5,
+                                            .urgent = true});
+  free(body);
+}
+
+// returns how long to wait for the next one
+static instant sample_(struct monitor* m)
+{
+  const bool searching = !m->sensors.count;
+  int rc = searching ? temperature_open(&m->sensors, "/sys/class") : 0;
+  if (rc < 0) {
+    complain_(m, rc);
+    // nobody can say anymore that it's still hot
+    adopt_(m);
+    warning_update(&m->session.warning, (struct warning_event){0});
+    return SEARCH_AGAIN;
+  }
+  struct heat_reading reading;
+  rc = temperature_read(&m->sensors, &reading.millidegrees);
+  if (rc < 0) {
+    complain_(m, rc);
+    temperature_close(&m->sensors);
+    return searching ? SEARCH_AGAIN : 1000;
+  }
+  m->reported = 0;
+  if (clock_gettime(CLOCK_MONOTONIC, &reading.time) < 0) {
+    perror("heat: read monotonic clock");
+    abort();
+  }
+  warn_(m, reading);
+  return 1000;
+}
+
+static int run_(struct monitor* m)
+{
+  struct session* s = &m->session;
   instant next = 0;
+  adopt_(m);
   for (;;) {
     if (s->resumed) {
-      extreme.phase =
-          extreme.phase == ALERTED || extreme.phase == COOLING ? ALERTED : COOL;
+      resume_(&m->ordinary);
+      resume_(&m->extreme);
       next = 0;
     }
-    if (s->resumed || state.threshold != s->settings.threshold ||
-        state.rearm != s->settings.rearm ||
-        state.duration != s->settings.duration)
-    {
-      const bool alerted = state.phase == ALERTED || state.phase == COOLING;
-      state = (struct heat_state){.phase = alerted ? ALERTED : COOL,
-                                  .threshold = s->settings.threshold,
-                                  .rearm = s->settings.rearm,
-                                  .duration = s->settings.duration};
+    if (s->reload) {
+      adopt_(m);
+      next = 0;
     }
     if (!s->sleeping && monotonic_ms() >= next) {
-      struct heat_reading reading;
-      if (temperature_read(sensor, &reading.millidegrees) < 0 ||
-          clock_gettime(CLOCK_MONOTONIC, &reading.time) < 0)
-        return -errno;
-      const bool ordinary = heat_update(&state, reading);
-      heat_update(&extreme, reading);
-      const bool critical =
-          extreme.phase == ALERTED || extreme.phase == COOLING;
-      if (!critical)
-        warning_update(&s->warning, (struct warning_event){0});
-      if (ordinary || critical) {
-        char* body = heat_message(reading.millidegrees);
-        if (body && critical)
-          warning_update(&s->warning, (struct warning_event){"heat", body, 1});
-        else if (body)
-          session_notify(s, (struct notification){.app = "heat",
-                                                  .tag = "cpu",
-                                                  .body = body,
-                                                  .seconds = 5});
-        else
-          perror("heat: format notification");
-        free(body);
-      }
-      next = monotonic_ms() + 1000;
+      const instant pause = sample_(m);
+      next = monotonic_ms() + pause;
     }
     const int rc =
         session_wait(s, (struct wait_set){.deadline = s->sleeping ? 0 : next});
@@ -64,15 +139,10 @@ static int monitor_(struct session* s, int sensor)
 
 int main(void)
 {
-  const int sensor = temperature_open("/sys/class/hwmon");
-  if (sensor < 0) {
-    perror("heat: open CPU package sensor");
-    return EXIT_FAILURE;
-  }
-  struct session session;
-  int rc = session_open(&session, "heat");
+  struct monitor monitor = {0};
+  int rc = session_open(&monitor.session, heat_section(&monitor.options));
   if (rc >= 0)
-    rc = monitor_(&session, sensor);
-  close(sensor);
-  return session_close(&session, rc);
+    rc = run_(&monitor);
+  temperature_close(&monitor.sensors);
+  return session_close(&monitor.session, rc);
 }

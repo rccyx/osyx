@@ -23,6 +23,9 @@ struct heat_state
   unsigned threshold, rearm, duration;
 };
 
+// it warned, and it hasn't been cool for long enough since
+bool heat_alerted(const struct heat_state* state);
+// true when it has to warn
 bool heat_update(struct heat_state* state, struct heat_reading reading);
 
 // caller frees the message

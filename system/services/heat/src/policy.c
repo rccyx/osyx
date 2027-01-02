@@ -8,9 +8,14 @@ static bool reached_(struct timespec now, struct timespec deadline)
          (now.tv_sec == deadline.tv_sec && now.tv_nsec >= deadline.tv_nsec);
 }
 
+bool heat_alerted(const struct heat_state* state)
+{
+  return state->phase == ALERTED || state->phase == COOLING;
+}
+
 bool heat_update(struct heat_state* state, struct heat_reading reading)
 {
-  const bool alerted = state->phase == ALERTED || state->phase == COOLING;
+  const bool alerted = heat_alerted(state);
   const int threshold = (int)(alerted ? state->rearm : state->threshold) * 1000;
   const bool hot = reading.millidegrees >= threshold;
   if (hot == alerted) {
