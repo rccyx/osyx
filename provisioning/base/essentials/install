@@ -5,8 +5,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 debian=20261220T000000Z
 packages=(sudo git python3 curl ca-certificates)
-# 2026-12-17
-version=2026.12.11
+# 2027-01-01
+version=2026.12.23
 mise=$HOME/.local/bin/mise
 config=$HOME/.config/mise/conf.d/osyx-essentials.toml
 
@@ -43,8 +43,8 @@ fi
 
 if ! has_mise; then
     case $(dpkg --print-architecture) in
-        amd64) machine=x64 sha256=d3e04d6c7681f02447d917a2a008b323c0d4aaee9997d2549e49820bd05d229f ;;
-        arm64) machine=arm64 sha256=18223fcfbae4602e8c3a79c15a35fbe45d289a5fb6a931406b95930b9715f231 ;;
+        amd64) machine=x64 sha256=cf101073270391efedef26d4045b2b5b6a7f03972de11ba0ae62f10a31e4244b ;;
+        arm64) machine=arm64 sha256=c7b320bb0a87cc21fd2972b874a57ae4c629844eb29f307e0240e3150f3d90c2 ;;
         *) echo 'OSyx runs on x86 and ARM, 64-bit' >&2; exit 1 ;;
     esac
     scratch=$(mktemp -d)

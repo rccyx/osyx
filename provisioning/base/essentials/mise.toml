@@ -1,3 +1,3 @@
 [tools]
-uv = "0.13.17" # runs provisioning and installs thyx. 2026-12-16
-just = "1.42.4" # every command in the repo
+uv = "0.14.0" # runs provisioning and installs thyx. 2027-01-01
+just = "1.60.0" # every command in the repo
