@@ -35,7 +35,9 @@ public:
                "[actions]\nlock" + touch + "suspend" + touch + "hibernate" +
                    touch + "reboot" + touch + "shutdown" + touch);
     write_file(home.filePath(".config/osyx/power-menu/theme.toml"),
-               "[theme]\nconfirm='#E7BE5B'\n");
+               "[theme]\nbackground='#101417'\nsurface='#363b40'\n"
+               "foreground='#f2f2f2'\nmuted='#c3c5c8'\naccent='#d7dce0'\n"
+               "border='#9da4ab'\n");
   }
 
   [[nodiscard]] QString marker() const

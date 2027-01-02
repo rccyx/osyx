@@ -17,10 +17,11 @@ namespace {
 void without_a_task_nothing_can_be_armed()
 {
   Overlay overlay;
-  overlay.click(overlay.find("label", "After task"));
+  overlay.open("After a task");
   check(overlay.menu().deferred()->mode() == "task");
-  overlay.click(overlay.button("shutdown"));
-  overlay.click(overlay.button("shutdown"));
+  check(overlay.find("text", "No running tasks") != nullptr);
+  overlay.click(overlay.word("shutdown"));
+  overlay.click(overlay.word("shutdown"));
   check(!overlay.menu().selected() && !overlay.menu().deferred()->has_plan());
   check(overlay.menu().deferred()->message() == "Select a running task");
 }
@@ -38,11 +39,14 @@ void newest_task_is_picked_until_you_choose()
   write_file(directory.filePath(newer + ".json"),
              R"({"label":"rsync","started":200,"order":2})");
 
-  power::Menu menu({.confirm = "#E7BE5B",
-                    .can_hibernate = true,
+  power::Menu menu({.can_hibernate = true,
                     .store = power::jobs::Store(QDir(directory.path()))});
   menu.deferred()->setMode("task");
   check(menu.deferred()->task() == newer && menu.deferred()->task_index() == 0);
+  menu.deferred()->stepTask(1);
+  check(menu.deferred()->task() == older);
+  menu.deferred()->stepTask(1);
+  check(menu.deferred()->task() == newer);
   menu.deferred()->selectTask(older);
   menu.deferred()->setOutcome("failure");
   check(menu.deferred()->task() == older && menu.deferred()->task_index() == 1);
