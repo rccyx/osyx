@@ -22,19 +22,31 @@ struct ActionSpec
 {
   Action action;
   const char* key;
+  const char* label;
   bool confirmation;
 };
 
 inline constexpr std::array ACTIONS{
-    ActionSpec{.action = Action::lock,      .key = "lock",    .confirmation = false},
-    ActionSpec{.action = Action::suspend,   .key = "suspend", .confirmation = false},
+    ActionSpec{.action = Action::lock,
+               .key = "lock",
+               .label = "Lock",
+               .confirmation = false},
+    ActionSpec{.action = Action::suspend,
+               .key = "suspend",
+               .label = "Sleep",
+               .confirmation = false},
     ActionSpec{.action = Action::hibernate,
                .key = "hibernate",
-               .confirmation = false                                               },
-    ActionSpec{.action = Action::reboot,    .key = "reboot",  .confirmation = true },
+               .label = "Hibernate",
+               .confirmation = false},
+    ActionSpec{.action = Action::reboot,
+               .key = "reboot",
+               .label = "Restart",
+               .confirmation = true },
     ActionSpec{.action = Action::shutdown,
                .key = "shutdown",
-               .confirmation = true                                                },
+               .label = "Shut down",
+               .confirmation = true },
 };
 
 [[nodiscard]] constexpr std::size_t index(Action action)

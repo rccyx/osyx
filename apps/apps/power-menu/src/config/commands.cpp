@@ -1,6 +1,6 @@
 #include "action/action.hpp"
 #include "config/config.hpp"
-#include "config/table.hpp"
+#include "settings/table.hpp"
 
 #include <QByteArray>
 #include <QChar>
@@ -23,7 +23,7 @@ ryx::Result<Commands, QString> _commands(const toml::table& document)
   }
   Commands commands;
   for (const auto& spec : ACTIONS) {
-    const auto line = text((*actions)[spec.key]);
+    const auto line = osyx::settings::text((*actions)[spec.key]);
     auto words = QProcess::splitCommand(line);
     if (line.contains(QChar::Null) || words.isEmpty() ||
         words.front().trimmed().isEmpty())
@@ -39,7 +39,7 @@ ryx::Result<Commands, QString> _commands(const toml::table& document)
 
 ryx::Result<Commands, QString> parse_commands(const QByteArray& document)
 {
-  return parse_table(document).and_then(_commands);
+  return osyx::settings::parse_table(document).and_then(_commands);
 }
 
 }
