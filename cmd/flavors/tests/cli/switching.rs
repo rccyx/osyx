@@ -63,7 +63,10 @@ fn rotating_goes_through_all_of_them_and_starts_over() -> Outcome {
 fn broken_flavor_is_skipped_with_a_warning() -> Outcome {
     let fixture = Fixture::new()?;
     flavor(&fixture.shipped().join("amber"))?;
-    write(&fixture.personal().join("lava/desktop.toml"), "[mako\n")?;
+    write(
+        &fixture.personal().join("lava/desktop.toml"),
+        "[notifications\n",
+    )?;
     warning(fixture.flavors(&["rotate"])?, "lava is skipped")?;
     assert_eq!(fixture.switches(), ["amber"]);
     Ok(())

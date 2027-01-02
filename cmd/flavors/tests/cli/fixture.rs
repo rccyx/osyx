@@ -10,7 +10,7 @@ pub type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 pub type Checked<T> = Result<T, Box<dyn std::error::Error>>;
 
-pub const COLORS: &str = "[mako]\nbg = \"080b05\"\n";
+pub const COLORS: &str = "[notifications]\nbg = \"080b05\"\n";
 
 // a hook sees every switch, so the tests count with one
 const HOOK: &str = "echo \"$1\" >> \"$HOME/switches\"";

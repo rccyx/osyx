@@ -30,14 +30,14 @@ fn every_section_goes_to_its_own_file() -> Outcome {
     fixture.templates(
         "{# all my apps #}\n\n\
          {# write ~/.config/btop/colors #}\nfirst\n\nsecond\n\n\
-         {# write ~/.mako #}\n{{ mako_bg }}\n",
+         {# write ~/.notifications #}\n{{ notifications_bg }}\n",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
     assert_eq!(
         fixture.read(".config/btop/colors")?,
         "first\n\nsecond\n"
     );
-    assert_eq!(fixture.read(".mako")?, "080b05\n");
+    assert_eq!(fixture.read(".notifications")?, "080b05\n");
     Ok(())
 }
 
@@ -47,12 +47,12 @@ fn missing_color_names_it_and_leaves_only_that_app() -> Outcome {
     flavor(&fixture.shipped().join("amber"))?;
     fixture.templates(
         "{# write ~/.config/btop/colors #}\n{{ btop_text }}\n\
-         {# write ~/.mako #}\n{{ mako_bg }}\n",
+         {# write ~/.notifications #}\n{{ notifications_bg }}\n",
     )?;
     write(&fixture.path().join(".config/btop/colors"), "before")?;
     warning(fixture.flavors(&["switch", "amber"])?, "btop_text")?;
     assert_eq!(fixture.read(".config/btop/colors")?, "before");
-    assert_eq!(fixture.read(".mako")?, "080b05\n");
+    assert_eq!(fixture.read(".notifications")?, "080b05\n");
     Ok(())
 }
 
@@ -62,7 +62,7 @@ fn backup_color_is_used_when_the_first_is_missing() -> Outcome {
     flavor(&fixture.shipped().join("amber"))?;
     fixture.templates(
         "{# write ~/.config/btop/colors #}\n\
-         {{ btop_text | default(mako_bg) }}\n",
+         {{ btop_text | default(notifications_bg) }}\n",
     )?;
     success(&fixture.flavors(&["switch", "amber"])?)?;
     assert_eq!(fixture.read(".config/btop/colors")?, "080b05\n");
@@ -147,7 +147,7 @@ fn hooks_run_after_every_file_is_written() -> Outcome {
     flavor(&fixture.shipped().join("amber"))?;
     fixture.templates(
         "{# write ~/.config/btop/colors #}\n{{ flavor }}\n\
-         {# write ~/.zsh-colors #}\n{{ mako_bg }}\n",
+         {# write ~/.zsh-colors #}\n{{ notifications_bg }}\n",
     )?;
     script(
         &fixture.hook("btop"),

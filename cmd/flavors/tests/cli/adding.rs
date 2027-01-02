@@ -126,7 +126,7 @@ fn broken_colors_file_is_refused() -> Outcome {
     let fixture = Fixture::new()?;
     fixture.publish(&Repo {
         name: "egypt",
-        files: &[("desktop.toml", "[mako\n")],
+        files: &[("desktop.toml", "[notifications\n")],
     })?;
     failure(
         fixture.flavors(&["add", "someone/egypt"])?,
@@ -170,10 +170,10 @@ fn flavor_that_cannot_be_applied_is_taken_out_again() -> Outcome {
         files: &[("desktop.toml", COLORS)],
     })?;
     fixture
-        .templates("{# write ~/.mako #}\n{# write ~/.mako #}\n")?;
+        .templates("{# write ~/.notifications #}\n{# write ~/.notifications #}\n")?;
     failure(
         fixture.flavors(&["add", "someone/egypt"])?,
-        "templates.j2 writes ~/.mako twice",
+        "templates.j2 writes ~/.notifications twice",
     )?;
     assert!(names(&fixture.personal())?.is_empty());
     Ok(())

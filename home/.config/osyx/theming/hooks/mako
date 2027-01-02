@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-pgrep -u "$UID" -x mako >/dev/null || exit 0
-makoctl reload
