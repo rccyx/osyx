@@ -7,7 +7,7 @@ from pathlib import Path
 
 LIMIT = 350
 SUFFIXES = (".c", ".h", ".cpp", ".hpp", ".qml", ".rs", ".py", "tsx", "ts", "js", ".lua")
-SKIPPED = {"build", "target"}
+SKIPPED = {"build", "target", "vendor"}
 
 
 def main() -> None:
