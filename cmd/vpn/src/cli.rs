@@ -5,11 +5,12 @@ use crate::{
     tunnel::{self, RootAction},
 };
 use clap::{Parser, Subcommand};
-use snafu::{Report, ResultExt, Snafu};
+use snafu::{Report, ResultExt, Snafu, ensure};
 use std::{
-    io::{self, Write},
+    env,
+    io::{self, IsTerminal, Write},
     path::PathBuf,
-    process::{ExitCode, Termination},
+    process::{Command, ExitCode, Termination},
 };
 
 #[derive(Parser)]
@@ -77,9 +78,21 @@ enum Error {
     Name { source: InvalidName },
 
     #[snafu(display(
-        "profile store isn't initialized, run vpn init --recipient FINGERPRINT"
+        "the vault isn't initialized, run secrets init"
     ))]
-    Uninitialized,
+    NeedInit,
+
+    #[snafu(display("the vault wasn't initialized"))]
+    Declined,
+
+    #[snafu(display("can't start secrets init"))]
+    Secrets { source: io::Error },
+
+    #[snafu(display("secrets init failed"))]
+    InitFailed,
+
+    #[snafu(display("can't read the answer"))]
+    Answer { source: io::Error },
 
     #[snafu(display("can't write to stdout"))]
     Output { source: io::Error },
@@ -87,8 +100,11 @@ enum Error {
 
 pub fn run() -> ExitCode {
     match Args::parse().action {
-        None => Report::capture(|| Ok::<_, Error>(screen::run()?))
-            .report(),
+        None => Report::capture(|| {
+            _ready()?;
+            Ok::<_, Error>(screen::run()?)
+        })
+        .report(),
         Some(Action::Profile(command)) => {
             Report::capture(|| _profile(command)).report()
         }
@@ -100,6 +116,9 @@ pub fn run() -> ExitCode {
 }
 
 fn _profile(command: ProfileCommand) -> Result<(), Error> {
+    if !matches!(command, ProfileCommand::Init { .. }) {
+        _ready()?;
+    }
     let outcome = match command {
         ProfileCommand::Init { recipient } => {
             app::initialize(&recipient)?
@@ -127,6 +146,7 @@ fn _profile(command: ProfileCommand) -> Result<(), Error> {
 }
 
 fn _tunnel(command: TunnelCommand) -> Result<(), Error> {
+    _ready()?;
     let outcome = match command {
         TunnelCommand::On { name } => {
             let name = Name::parse(&name)?;
@@ -147,8 +167,43 @@ fn _tunnel(command: TunnelCommand) -> Result<(), Error> {
     _report(&outcome)
 }
 
+fn _ready() -> Result<(), Error> {
+    if app::profiles()?.is_some() {
+        return Ok(());
+    }
+    ensure!(io::stdin().is_terminal(), NeedInitSnafu);
+    ensure!(_agreed()?, DeclinedSnafu);
+    let status = Command::new(_secrets())
+        .arg("init")
+        .status()
+        .context(SecretsSnafu)?;
+    ensure!(status.success(), InitFailedSnafu);
+    Ok(())
+}
+
+fn _agreed() -> Result<bool, Error> {
+    let mut stdout = io::stdout();
+    write!(stdout, "Initialize the vault? [y/N] ")
+        .and_then(|()| stdout.flush())
+        .context(OutputSnafu)?;
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer).context(AnswerSnafu)?;
+    Ok(matches!(
+        answer.trim().to_ascii_lowercase().as_str(),
+        "y" | "yes"
+    ))
+}
+
+fn _secrets() -> PathBuf {
+    env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(|dir| dir.join("secrets")))
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| PathBuf::from("secrets"))
+}
+
 fn _list() -> Result<(), Error> {
-    let names = app::profiles()?.ok_or(Error::Uninitialized)?;
+    let names = app::profiles()?.ok_or(Error::NeedInit)?;
     let mut stdout = io::stdout().lock();
     for name in names {
         writeln!(stdout, "{name}").context(OutputSnafu)?;

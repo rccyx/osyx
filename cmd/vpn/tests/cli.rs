@@ -43,7 +43,7 @@ fn listing_without_a_store_says_how_to_initialize_it() -> Outcome {
         .arg("list")
         .env("XDG_DATA_HOME", data.path())
         .output()?;
-    _fails_with(&output, "run vpn init --recipient")
+    _fails_with(&output, "run secrets init")
 }
 
 #[test]
