@@ -26,7 +26,7 @@ void _open(Desk& desk)
 QString _mark(const Desk& desk)
 {
   auto name = desk.item("mark")->property("name").toString();
-  check(QFile::exists(":/icons/" + name + ".svg"));
+  check(QFile::exists(":/icons/svg/" + name + ".svg"));
   return name;
 }
 
@@ -72,7 +72,7 @@ void lock_glows_while_the_password_is_checked()
   desk.line().add(request());
   desk.polkit().ends(false);
   desk.wait_until_open();
-  const auto* mark = desk.item("mark")->parentItem();
+  const auto* mark = desk.item("mark")->parentItem()->parentItem();
   desk.press(Qt::Key_H);
   check(qFuzzyIsNull(mark->property("pulse").toReal()));
   desk.press(Qt::Key_Return);

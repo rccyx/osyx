@@ -141,7 +141,7 @@ void typed_password_is_the_answer()
   const auto answer = gpg.ask({}, [&gpg] {
     gpg.wait_until_open();
     check(gpg.item("mark")->property("name") == "key");
-    check(QFile::exists(":/icons/key.svg"));
+    check(QFile::exists(":/icons/svg/key.svg"));
     gpg.type("correct horse");
   });
   check(answer.reply == Reply::yes && answer.password == "correct horse");

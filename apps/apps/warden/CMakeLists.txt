@@ -12,7 +12,7 @@ find_package(LayerShellQt 6.3 REQUIRED)
 
 add_app(warden)
 target_link_libraries(warden_core PUBLIC
-  Qt6::Quick Qt6::Network osyx::errors_qt osyx::settings PkgConfig::POLKIT
+  Qt6::Quick Qt6::Network osyx::errors_qt osyx::icons osyx::settings PkgConfig::POLKIT
   PkgConfig::LOGIND PkgConfig::ASSUAN
   LayerShellQt::Interface)
 embed_ui(warden ICONS fingerprint lock key)

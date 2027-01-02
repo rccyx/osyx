@@ -92,7 +92,8 @@ struct Watcher
     }
     auto& entry = session.entry();
     if (entry.is_checking()) {
-      const auto* mark = find(window->contentItem(), "mark")->parentItem();
+      const auto* mark =
+          find(window->contentItem(), "mark")->parentItem()->parentItem();
       turned = std::max(turned, std::abs(mark->rotation()));
     }
     else if (entry.is_wrong()) {

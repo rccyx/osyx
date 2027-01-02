@@ -1,5 +1,7 @@
 #include "window/box.hpp"
 
+#include "icons/names.hpp"
+#include "icons/pictures.hpp"
 #include "settings/failure.hpp"
 #include "settings/live_theme.hpp"
 #include "window/dialog.hpp"
@@ -102,6 +104,7 @@ QQuickWindow* Box::window() const
 void Box::open(Dialog* dialog)
 {
   _engine = std::make_unique<QQmlApplicationEngine>();
+  osyx::icons::show_icons(*_engine, osyx::icons::folders());
   QQmlEngine::setObjectOwnership(dialog, QQmlEngine::CppOwnership);
   QQmlEngine::setObjectOwnership(_theme, QQmlEngine::CppOwnership);
   _engine->setInitialProperties({
