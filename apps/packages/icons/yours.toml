@@ -1,0 +1,11 @@
+# Put your own icons in the svg folder next to this file. svg/xyz.svg shows up for a
+# program called "XYZ", and it wins over the icon OSyx ships with the same name.
+#
+# If a program calls itself something else, add it here. The icon goes on the left
+# without .svg, and every program or website that uses it on the right:
+#
+#   xyz = ["XYZ Solutions", "xyz.com"]
+#
+# Changes show up as soon as you save.
+
+[icons]

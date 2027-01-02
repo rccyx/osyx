@@ -1,0 +1,45 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+export PYTHONPATH := "../.."
+
+alias b := build
+alias l := lint
+alias f := format
+alias fc := format-check
+alias id := install-dev
+alias i := install
+alias u := uninstall
+alias p := preview
+
+default:
+    @just --list
+
+build:
+    @python3 -m orch build
+
+lint:
+    @python3 -m orch lint
+
+format:
+    @find include src -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
+
+format-check:
+    @find include src -name '*.cpp' -o -name '*.hpp' | xargs clang-format --dry-run --Werror
+
+# every icon in alphabetical order, in the browser
+preview:
+    @mkdir -p build
+    @{ echo 'const ids = ['; basename -s .svg -- svg/*.svg | LC_ALL=C sort | sed 's/.*/  "&",/'; echo '];'; } >build/icons.js
+    @xdg-open preview.html
+
+install:
+    @python3 package/install.py
+
+uninstall:
+    @python3 package/uninstall.py
+
+install-dev:
+    @python3 -m orch dev
+
+clean:
+    rm -rf build

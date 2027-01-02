@@ -1,0 +1,17 @@
+# Most programs and websites find their icon by name: "Voice Recorder" finds
+# voice-recorder.svg, and mail.proton.me finds proton-mail.svg.
+# This is for the ones that don't. The icon goes on the left without .svg, and every
+# program or website that uses it on the right.
+#
+# An update replaces this file. Yours is ~/.config/osyx/icons/icons.toml, and it wins.
+
+[icons]
+booking-com = ["booking.com"]
+calcom = ["cal.com"]
+fly-io = ["fly.io"]
+gmail = ["mail.google.com"]
+grok-ai = ["Grok"]
+grok-build = ["Grokbot", "Cursor"]
+openai = ["ChatGPT", "Codex"]
+outlook = ["outlook.live.com", "outlook.office.com"]
+wifi = ["network"]
