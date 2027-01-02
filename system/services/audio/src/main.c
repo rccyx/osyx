@@ -1,3 +1,4 @@
+#include "options.h"
 #include "policy.h"
 #include "session.h"
 
@@ -16,6 +17,7 @@
 struct audio
 {
   struct session session;
+  struct audio_options options;
   struct route input, output;
   pa_context* context;
   unsigned pending;
@@ -188,9 +190,8 @@ static void subscribed_(pa_context* context, int success, void* data)
 
 static void report_(struct audio* a, instant now)
 {
-  const bool input = changed_route(&a->input, now) && a->session.settings.input;
-  const bool output =
-      changed_route(&a->output, now) && a->session.settings.output;
+  const bool input = changed_route(&a->input, now) && a->options.microphone;
+  const bool output = changed_route(&a->output, now) && a->options.speaker;
   if (!input && !output)
     return;
   char* body = NULL;
@@ -267,7 +268,7 @@ static int run_(struct audio* a, pa_mainloop* loop)
 int main(void)
 {
   struct audio a = {0};
-  int rc = session_open(&a.session, "audio");
+  int rc = session_open(&a.session, audio_section(&a.options));
   if (rc >= 0) {
     pa_mainloop* loop = pa_mainloop_new();
     rc = -ENOMEM;
