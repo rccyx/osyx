@@ -1,0 +1,133 @@
+# OSyx system settings.
+#
+# Save this file and the changes apply right away. Every line below is active and
+# shows its default value, so you only change the value. If you delete a line, or the
+# whole file, OSyx uses the same defaults. If something is wrong, you get a card
+# that tells you which line.
+#
+# Values with a unit are in quotes: "10s" is seconds, "5m" minutes, "2h" hours,
+# "30d" days, "80C" Celsius, "176F" Fahrenheit, "20GB" a size and "98%" a share.
+
+
+# Notifications
+
+[notifications]
+# Show cards on the screen. When this is false, nothing pops up, not even urgent
+# cards. They still go to the notification center (Alt + N).
+enabled = true
+# How long a card stays on the screen. Some apps choose their own time.
+show_for = "5s"
+# How long a card stays in the notification center before it's deleted.
+keep_for = "30d"
+
+
+# Do Not Disturb
+#
+# Each section is a mode. Turn one on with "dnd on work" and off with "dnd off".
+# While a mode is on, only the apps in its list can pop up. Urgent cards always pop
+# up, and everything else waits in the notification center.
+#
+# To make your own mode, add a section like [dnd.gaming]. Use the names of the
+# apps, like "Discord". Capital letters don't matter.
+
+[dnd.work]
+allow = ["asryx", "reminders", "clock"]
+
+[dnd.sleep]
+allow = ["reminders", "clock"]
+
+
+# Battery
+
+[battery]
+enabled = true
+# Show a card when the battery drops to each of these percentages. Above 15, the
+# card shows once and leaves. At 15 and below, it's red and stays until you plug in
+# the charger.
+levels = [50, 20, 15, 10, 5, 1]
+# Show a card when you plug in or unplug the charger.
+charger = true
+
+
+# Heat
+
+[heat]
+enabled = true
+# Show a card for a few seconds when the processor stays this hot for this long.
+warning = { above = "80C", for = "10s" }
+# Show a card that stays until the processor cools down.
+critical = { above = "95C", for = "10s" }
+
+
+# Processor and memory
+
+[usage]
+enabled = true
+# Show a card when this much is in use for this long.
+processor = { above = "98%", for = "60s" }
+memory = { above = "95%", for = "30s" }
+
+
+# Disk space
+
+[disk]
+enabled = true
+# Show a card when a disk has less free space than this. There are three warnings.
+# "below" is a share of the disk, and "at_most" keeps a big disk from warning too
+# early: with 4 TB, 15% would still be 600 GB. You can also write only one of them,
+# like "15%" or "20GB".
+low = { below = "15%", at_most = "20GB" }
+very_low = { below = "7.5%", at_most = "10GB" }
+full = { below = "5%", at_most = "2GB" }
+
+
+# Sound
+
+[audio]
+enabled = true
+# Show a card when the sound moves to another speaker or to headphones.
+speaker = true
+# Show a card when another microphone is used.
+microphone = true
+
+
+# Network
+
+[network]
+enabled = true
+# Show a card when the internet connection is lost or comes back.
+internet = true
+# Show a card when a VPN connects or disconnects.
+vpn = true
+# Wi-Fi can be connected without any internet. To find out, OSyx opens a connection
+# to one of these two addresses and closes it again. It sends nothing else. An
+# empty list turns this off.
+check_addresses = ["1.1.1.1", "8.8.8.8"]
+# How often to check.
+check_every = "10s"
+# An address that only works through your VPN, to check that the VPN really works.
+# Leave it empty if you don't have one.
+vpn_address = ""
+
+
+# USB
+
+[usb]
+enabled = true
+# Show a card when you plug in a device.
+plugged_in = true
+# Show a card when you unplug a device.
+unplugged = true
+# Devices that never show a card. Run "lsusb" to find their ID, like "1d6b:0002".
+ignore = []
+
+
+# Secrets
+
+[secrets-sync]
+# Keep your encrypted secrets in sync with Git. When this is false, syncing stops.
+enabled = true
+# Show a card after every sync.
+synced = false
+# Show a card when syncing works again after a problem.
+restored = true

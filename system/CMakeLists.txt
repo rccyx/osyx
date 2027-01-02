@@ -55,8 +55,16 @@ if(NOT COMPONENT STREQUAL "secrets-sync")
 endif()
 
 if(COMPONENT STREQUAL "all" OR EXISTS "${PROJECT_SOURCE_DIR}/services/${COMPONENT}/${COMPONENT}.service")
-  add_library(notifications STATIC common/notify.c common/settings.c common/changes.c)
+  # reads system.toml. https://github.com/cktan/tomlc17, MIT, R261116 from
+  # 2026-11-16, commit bfc5b9c. trixie has no TOML 1.1 library for C
+  add_library(tomlc17 STATIC vendor/tomlc17/tomlc17.c)
+  target_include_directories(tomlc17 SYSTEM PUBLIC vendor/tomlc17)
+  # it isn't our code, so our linters don't look at it
+  set_target_properties(tomlc17 PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
+
+  add_library(notifications STATIC common/notify.c common/settings.c common/option.c common/units.c common/changes.c)
   target_include_directories(notifications PUBLIC common)
+  target_link_libraries(notifications PUBLIC tomlc17)
   configure_target(notifications)
   if(TARGET PkgConfig::SYSTEMD)
     target_sources(notifications PRIVATE common/session.c common/warning.c)
@@ -88,6 +96,8 @@ function(add_program name)
       set(target "${name}-${suite}")
       add_executable(${target} "${source}")
       target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/tests")
+      target_compile_definitions(${target} PRIVATE
+        SHIPPED_CONFIG="${PROJECT_SOURCE_DIR}/../home/.config")
       target_link_libraries(${target} PRIVATE ${name}_core)
       configure_target(${target})
       add_test(NAME ${name}.${suite} COMMAND ${target})
@@ -109,7 +119,8 @@ function(add_command name)
   configure_target(${name})
   if(BUILD_TESTS)
     add_test(NAME ${name}.unavailable
-      COMMAND bash "${PROJECT_SOURCE_DIR}/tests/unavailable" "$<TARGET_FILE:${name}>")
+      COMMAND bash "${PROJECT_SOURCE_DIR}/tests/unavailable"
+        "$<TARGET_FILE:${name}>" status on off)
   endif()
 endfunction()
 
