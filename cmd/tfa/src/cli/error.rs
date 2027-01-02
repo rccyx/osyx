@@ -13,4 +13,21 @@ pub enum Error {
 
     #[snafu(display("can't write to stdout"))]
     Print { source: io::Error },
+
+    #[snafu(display("can't read the answer"))]
+    Answer { source: io::Error },
+
+    #[snafu(display(
+        "the vault isn't initialized, run secrets init"
+    ))]
+    NeedInit,
+
+    #[snafu(display("the vault wasn't initialized"))]
+    Declined,
+
+    #[snafu(display("can't start secrets init"))]
+    Secrets { source: io::Error },
+
+    #[snafu(display("secrets init failed"))]
+    InitFailed,
 }
