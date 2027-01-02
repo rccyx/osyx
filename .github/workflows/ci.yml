@@ -109,7 +109,6 @@ jobs:
       paths: |
         apps
         brand/svg
-        packages/icons
         packages/ryx
         internals/line_limits.py
         provisioning/debian-date

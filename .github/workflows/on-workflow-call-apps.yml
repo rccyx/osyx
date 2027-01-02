@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [errors, settings]
+        package: [errors, icons, settings]
     defaults:
       run:
         shell: bash
@@ -73,7 +73,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: apps brand/svg packages/icons internals/line_limits.py provisioning/debian-date
+          paths: apps brand/svg internals/line_limits.py provisioning/debian-date
           clang-21: true
 
       # the image is a bare machine,  so it only gets what `just install` can't

@@ -14,7 +14,7 @@ permissions:
 jobs:
   built-in:
     name: >-
-      built-ins (launcher, clock, notifications, plate, power-menu, voice-recorder, warden, lookas, asryx, thyx, cmd, aliases)
+      built-ins (launcher, clock, notifications, plate, power-menu, voice-recorder, warden, lookas, asryx, thyx, icons, cmd, aliases)
       + shipped (neovim, kitty, zsh, nautilus, chromium and ${{ inputs.more }} more)
       (${{ matrix.arch }}, install / reinstall / uninstall)
     runs-on: ${{ matrix.runner }}
@@ -43,7 +43,7 @@ jobs:
       - name: boot the base distro
         uses: ./.github/actions/base-distro
         with:
-          paths: provisioning builders/oo7_builder packages/blocks packages/icons apps cmd home brand internals .github/scripts
+          paths: provisioning builders/oo7_builder packages/blocks apps cmd home brand internals .github/scripts
 
       # smoke never logs in here, lingering gives it the user manager a login would
       - name: prepare machine
