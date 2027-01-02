@@ -9,14 +9,11 @@ Page {
     property string ssid
     property bool secure: false
 
-    property bool settled: false
+    property bool waited: false
+    readonly property bool settled: waited || config.passed
 
     function onActivate() {
         patience.start();
-    }
-
-    function onLeave() {
-        settled = true;
     }
 
     eyebrow: settled ? qsTr("Network") : ""
@@ -27,7 +24,7 @@ Page {
     Timer {
         id: patience
         interval: 6000
-        onTriggered: page.settled = true
+        onTriggered: page.waited = true
     }
 
     Column {

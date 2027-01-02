@@ -62,8 +62,10 @@ void WifiStep::_skip()
     return;
   }
   _skipped = true;
-  QTimer::singleShot(0, Calamares::ViewManager::instance(),
-                     &Calamares::ViewManager::next);
+  QTimer::singleShot(0, this, [this] {
+    Calamares::ViewManager::instance()->next();
+    _wifi->pass();
+  });
 }
 
 }

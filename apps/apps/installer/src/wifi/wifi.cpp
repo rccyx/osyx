@@ -1,36 +1,22 @@
 #include "wifi.hpp"
 
 #include "network/network.hpp"
-#include "process/process.hpp"
 #include "utils/Logger.h"
 #include "work.hpp"
 
+#include <QList>
 #include <QString>
 #include <QUtf8StringView>
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
-#include <expected>
 #include <ryx/ryx.hpp>
-#include <string_view>
 #include <utility>
 
 namespace osyx {
 
 using network::Rescan;
 using network::Security;
-
-namespace {
-
-void log_leftover(const std::expected<void, process::ExitError>& forgotten)
-{
-  if (!forgotten) {
-    cWarning() << "wifi: cannot remove the saved network:"
-               << forgotten.error().reason;
-  }
-}
-
-}
 
 Wifi::Wifi(QObject* parent)
     : QObject(parent)
@@ -72,13 +58,26 @@ const QString& Wifi::error() const
   return _error;
 }
 
+bool Wifi::passed() const
+{
+  return _passed;
+}
+
 void Wifi::watch()
 {
-  if (const auto watched = _monitor.watch(); !watched) {
+  const auto report = [](const auto& failure) {
     cWarning() << "wifi: NetworkManager doesn't answer:"
-               << watched.error().message();
-  }
+               << QUtf8StringView(failure.tag()) << failure.cause.message();
+  };
+  _monitor.subscribe().match([] {}, ryx::on<"ChangesUnheard">(report));
+  _monitor.refresh().match([] {}, ryx::on<"ConnectivityUnread">(report));
   _list(Rescan::automatic);
+}
+
+void Wifi::pass()
+{
+  _passed = true;
+  emit passed_changed();
 }
 
 void Wifi::scan()
@@ -136,34 +135,35 @@ void Wifi::_list(Rescan rescan)
   _scan = Work::start(_refresh(rescan));
 }
 
+ryx::task<void> Wifi::_load(Rescan rescan)
+{
+  co_await network::scan(rescan).match(
+      [this](QList<network::Network>& found) {
+        if (found != _networks) {
+          _networks = std::move(found);
+          emit networks_changed();
+        }
+      },
+      ryx::on<"WifiListFailed">([this](const auto& failure) {
+        cWarning() << "wifi: cannot list networks:" << failure.cause.reason;
+        _fail(QString::fromUtf8(failure.msg()));
+      }));
+}
+
 ryx::task<void> Wifi::_refresh(Rescan rescan)
 {
-  _show(co_await network::scan(rescan));
+  co_await _load(rescan);
   while (std::exchange(_stale, false)) {
-    _show(co_await network::scan(Rescan::never));
+    co_await _load(Rescan::never);
   }
   _scanning = false;
   emit scanning_changed();
 }
 
-void Wifi::_show(const network::Networks& found)
-{
-  if (!found) {
-    cWarning() << "wifi: cannot list networks:" << found.error().reason;
-    _fail(tr("Couldn't look for networks. Try again."));
-    return;
-  }
-  if (*found != _networks) {
-    _networks = *found;
-    emit networks_changed();
-  }
-}
-
 ryx::task<void> Wifi::_connect(network::Login login)
 {
   const auto report = [](const auto& failure) {
-    const std::string_view tag = failure.tag();
-    cWarning() << "wifi:" << QUtf8StringView(tag.data(), qsizetype(tag.size()))
+    cWarning() << "wifi:" << QUtf8StringView(failure.tag())
                << failure.cause.reason;
     return false;
   };
@@ -190,8 +190,11 @@ ryx::task<void> Wifi::_abandon()
 
 ryx::task<void> Wifi::_forget()
 {
-  const auto forgotten = co_await network::forget(_ssid);
-  log_leftover(forgotten);
+  co_await network::forget(_ssid).match(
+      [] {}, ryx::on<"OldProfileKept">([](const auto& failure) {
+        cWarning() << "wifi: can't remove the saved network:"
+                   << failure.cause.reason;
+      }));
 }
 
 void Wifi::_set_joining(bool joining)
