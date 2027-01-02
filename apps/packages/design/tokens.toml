@@ -1,6 +1,7 @@
-# every size, speed and opacity our apps share. generate.py turns this into QML,
+# Every size, speed and opacity our apps share.
+# Generate.py turns this into QML,
 # CSS and shader constants on each build, so change a number here and nowhere else.
-# colors aren't in here, they come from the flavor
+# Colors aren't in here, they come from the flavor
 
 [typography]
 display = "Plus Jakarta Sans"
@@ -21,6 +22,7 @@ small = 12
 eyebrow = 11
 eyebrowTracking = 2.8
 icon = 18
+pill = 18
 
 [weight]
 heading = 600
@@ -41,9 +43,16 @@ low = 36
 buttonWidth = 156
 dotSize = 7
 activeDot = 25
+notch = 190 # how far one step of a mouse wheel goes
+reach = 2 # how far a list goes for each pixel of a finger on the touchpad
+swipe = 0.35 # a card pushed aside this much of its width is gone
+throwSpeed = 0.6 # or pushed this fast, in pixels a millisecond
+dropSpeed = 0.05 # a list let go slower than this stays where it is
 
 [opacity]
 quiet = 0.70 # second text
+soft = 0.68 # text right on the blur that can be picked
+faint = 0.42 # what isn't picked right now
 focus = 0.50 # the line of a field in use
 off = 0.40 # anything that can't be used, and dots that aren't active
 selection = 0.35 # marked text
@@ -52,15 +61,45 @@ tint = 0.14 # a chosen button, the square behind a letter, the empty part of a b
 
 # milliseconds
 [motion]
+open = 240 # every window, box and card that opens, the same everywhere
+close = 180 # and closes
 pointer = 70
+color = 120 # something picked with the mouse changes color
 entrance = 160
 transition = 220
-exit = 220
 pop = 286
 long = 420
-backdrop = 600
 breathe = 2400
+alarm = 1500 # one pulse of something urgent
+glide = 650 # a list let go rolls on and slows down over this long, higher rolls further
+pause = 750 # digits typed further apart than this start a new number
+hold = 90 # a finger that rests this long before it lets go throws nothing
+notch = 130 # how fast it catches up with a mouse wheel
+follow = 18 # how tight it stays on a finger, lower is tighter, higher is softer
+orbit = 3400 # the light around a card, once around
+shine = 10000 # then it rests until the mouse comes, a card can stay for hours
+orbitSteps = 204 # 60 a second. more costs a lot of power and nobody sees it
+glowSteps = 60 # how many brightnesses a slow glow goes through
 stagger = 30
+
+# how a spring moves, for things that make room or fold together. It starts from where
+# a thing is and keeps its speed, so it can change its mind halfway
+[physics]
+response = 0.36 # seconds, lower is stiffer and faster. for a spring that wasn't told its size
+# how heavy a thing is comes from its size, big things land a bit later. a size is the side
+# of a square as big as the thing, in pixels, and each one goes up to the next
+tiny = 0.17 # a dot, a line under a tab, there in about 200 ms
+small = 0.195 # a small tile, a column of numbers, 230 ms
+large = 0.23 # a big tile, 270 ms
+page = 0.255 # a whole page, 300 ms
+smallFrom = 64
+largeFrom = 256
+pageFrom = 600
+flick = 8 # a key press pushes, this much of the way a second. without it everything starts from a standstill
+thrown = 0.20 # a little bounce, only for what a hand threw. a press never bounces
+roll = 0.22 # seconds, how far ahead something let go ends up at the speed it had
+hard = 4 # a wheel let go under this many numbers a second doesn't bounce
+pressed = 0.96 # how big a button is while it's held down
 
 [curve]
 out = "OutCubic"
@@ -100,5 +139,25 @@ rimTopSelected = 0.85
 rimMiddleSelected = 0.72
 rimBottomSelected = 0.55
 rimStroke = 1.15
+# marble is the flavor's picture under its background color. the first is how wide
+# the picture is next to the card, the rest how much of the color covers it, from
+# the left to the right edge
+marbleWidth = 1.15
+marbleMiddle = 0.96
+marbleNear = 0.84
+marbleEdge = 0.38
+marbleGlow = 0.30
+marbleGlowMiddle = 0.13
+marbleHalo = 0.16
+marbleShadow = 0.40
+marbleAlarm = 0.55
+marbleAlarmInside = 0.26
+# the blur behind something at an edge of the screen. it's strong at the edge and
+# fades out. the first three are opacities, "near" and "far" where they sit on the way
+veilEdge = 0.80
+veilNearOpacity = 0.62
+veilFarOpacity = 0.24
+veilNear = 0.46
+veilFar = 0.73
 scrollIdle = 0.18
 scrollActive = 0.45

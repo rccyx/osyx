@@ -5,13 +5,22 @@ singleton Effects 1.0 generated/Effects.qml
 singleton Metrics 1.0 generated/Metrics.qml
 singleton Motion 1.0 generated/Motion.qml
 singleton Opacity 1.0 generated/Opacity.qml
+singleton Physics 1.0 generated/Physics.qml
 singleton Typography 1.0 generated/Typography.qml
 singleton Weight 1.0 generated/Weight.qml
 Action 1.0 components/Action.qml
+Display 1.0 components/Display.qml
 Entrance 1.0 components/Entrance.qml
+Fade 1.0 components/Fade.qml
 Field 1.0 components/Field.qml
 Glass 1.0 components/Glass.qml
+Glide 1.0 components/Glide.qml
+Spring 1.0 components/Spring.qml
+Swipe 1.0 components/Swipe.qml
+Veil 1.0 components/Veil.qml
 Icon 1.0 components/Icon.qml
 Label 1.0 components/Label.qml
+Marble 1.0 components/Marble.qml
+Pill 1.0 components/Pill.qml
 PlainGlass 1.0 components/PlainGlass.qml
 Tile 1.0 components/Tile.qml
