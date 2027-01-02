@@ -8,6 +8,14 @@ Column {
     id: root
 
     property bool reading: false
+    property real opened: reading ? 1 : 0
+
+    Behavior on opened {
+        NumberAnimation {
+            duration: Motion.long
+            easing.type: Curve.out
+        }
+    }
 
     Connections {
         target: Install
@@ -34,8 +42,8 @@ Column {
 
             Behavior on width {
                 NumberAnimation {
-                    duration: 400
-                    easing.type: Easing.OutCubic
+                    duration: Motion.long
+                    easing.type: Curve.out
                 }
             }
         }
@@ -74,23 +82,6 @@ Column {
         font.pixelSize: Sizes.log
     }
 
-    Pane {
-        id: pane
-        width: parent.width
-        height: 260
-        visible: root.reading
-        delegate: Text {
-            required property string modelData
-            width: ListView.view.width
-            text: modelData
-            textFormat: Text.PlainText
-            wrapMode: Text.WrapAnywhere
-            color: Colors.alpha(Colors.foreground, 0.8)
-            font.family: Typography.mono
-            font.pixelSize: Sizes.log
-        }
-    }
-
     Timer {
         interval: 500
         repeat: true
@@ -104,21 +95,49 @@ Column {
         }
     }
 
-    Text {
-        activeFocusOnTab: true
-        text: root.reading ? qsTr("Hide log") : qsTr("Show log")
-        color: Colors.alpha(Colors.foreground, link.hovered || activeFocus ? 1 : 0.6)
-        font.family: Typography.text
-        font.pixelSize: Typography.note
-        Keys.onReturnPressed: root.reading = !root.reading
-        Keys.onEnterPressed: root.reading = !root.reading
+    Column {
+        width: parent.width
 
-        HoverHandler {
-            id: link
-            cursorShape: Qt.PointingHandCursor
+        Item {
+            width: parent.width
+            height: root.opened * (pane.height + Spacing.gap)
+            visible: root.opened > 0
+            clip: true
+
+            Pane {
+                id: pane
+                width: parent.width
+                height: 260
+                opacity: root.opened
+                delegate: Text {
+                    required property string modelData
+                    width: ListView.view.width
+                    text: modelData
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WrapAnywhere
+                    color: Colors.alpha(Colors.foreground, 0.8)
+                    font.family: Typography.mono
+                    font.pixelSize: Sizes.log
+                }
+            }
         }
-        TapHandler {
-            onTapped: root.reading = !root.reading
+
+        Text {
+            activeFocusOnTab: true
+            text: root.reading ? qsTr("Hide log") : qsTr("Show log")
+            color: Colors.alpha(Colors.foreground, link.hovered || activeFocus ? 1 : 0.6)
+            font.family: Typography.text
+            font.pixelSize: Typography.note
+            Keys.onReturnPressed: root.reading = !root.reading
+            Keys.onEnterPressed: root.reading = !root.reading
+
+            HoverHandler {
+                id: link
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                onTapped: root.reading = !root.reading
+            }
         }
     }
 
