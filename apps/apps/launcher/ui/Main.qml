@@ -80,7 +80,7 @@ Window {
             property: "opacity"
             from: 0
             to: 1
-            duration: Motion.backdrop
+            duration: Motion.open
             easing.type: Curve.enter
         }
         NumberAnimation {
@@ -88,7 +88,7 @@ Window {
             property: "opacity"
             from: 0
             to: 1
-            duration: Motion.entrance
+            duration: Motion.open
             easing.type: Curve.out
         }
         NumberAnimation {
@@ -96,7 +96,7 @@ Window {
             property: "scale"
             from: 0.94
             to: 1
-            duration: Motion.transition * 1.5
+            duration: Motion.open
             easing.type: Curve.back
         }
     }
@@ -108,21 +108,21 @@ Window {
             target: backdrop
             property: "opacity"
             to: 0
-            duration: Motion.exit
+            duration: Motion.close
             easing.type: Curve.leave
         }
         NumberAnimation {
             target: content
             property: "opacity"
             to: 0
-            duration: Motion.exit
+            duration: Motion.close
             easing.type: Curve.leave
         }
         NumberAnimation {
             target: grid
             property: "scale"
             to: 0.94
-            duration: Motion.exit
+            duration: Motion.close
             easing.type: Curve.leave
         }
         onFinished: root.close()

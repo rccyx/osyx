@@ -24,7 +24,7 @@ Tile {
         y: root.inset
         width: root.iconSize
         height: width
-        source: root.app.icon.length ? "image://launcher-icons/" + root.colors.foreground.toString().slice(1) + "/" + root.app.icon : ""
+        source: root.app.icon.length ? "image://icons/" + root.colors.foreground.toString().slice(1) + "/" + root.app.icon : ""
         sourceSize: Qt.size(Math.ceil(root.iconSize * Screen.devicePixelRatio), Math.ceil(root.iconSize * Screen.devicePixelRatio))
         fillMode: Image.PreserveAspectFit
         asynchronous: true

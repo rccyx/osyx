@@ -7,14 +7,13 @@ Canvas {
 
     readonly property var theme: Colors.palette
 
+    contextType: "2d"
     onThemeChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
 
     onPaint: {
-        if (width < 2 || height < 2)
+        if (!context || width < 2 || height < 2)
             return;
-        const ctx = getContext("2d");
+        const ctx = context;
         ctx.clearRect(0, 0, width, height);
         const vignette = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.hypot(width, height) * Backdrop.vignetteRadius);
         vignette.addColorStop(0, Colors.alpha(Colors.background, 0));
