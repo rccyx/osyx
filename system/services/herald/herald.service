@@ -1,0 +1,29 @@
+[Unit]
+Description=OSYX notifications
+# without the window there's nothing to draw a card, so it stays off
+ConditionPathExists=%h/.local/bin/notifications
+# Hyprland's startup.lua starts it at login, there's no screen before that
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+# not Type=dbus, systemd refuses two services with one bus name, and other notification
+# programs have this one
+Type=notify
+ExecStart=%h/.local/libexec/osyx/herald
+Environment=HERALD_WINDOW=%h/.local/bin/notifications
+# the history, messages and codes can be in there
+StateDirectory=osyx/herald
+StateDirectoryMode=0700
+# pictures of the cards that are still around, gone when it stops
+RuntimeDirectory=osyx-herald
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=1s
+NoNewPrivileges=yes
+LimitCORE=0
+
+[Install]
+WantedBy=default.target
