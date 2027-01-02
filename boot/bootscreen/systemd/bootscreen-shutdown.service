@@ -1,0 +1,15 @@
+[Unit]
+Description=Show the bootscreen on shutdown
+Before=display-manager.service
+After=plymouth-start.service
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionKernelCommandLine=!nosplash
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+# the boot splash already quit at login, so shutdown has to start it again
+ExecStop=-/usr/sbin/plymouthd --mode=shutdown --attach-to-session
+ExecStop=-/usr/bin/plymouth show-splash

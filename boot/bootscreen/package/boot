@@ -14,6 +14,12 @@ grub=/etc/default/grub.d/99-bootscreen.cfg
 plymouth=/etc/plymouth/plymouthd.conf
 socket=/etc/systemd/system/bootscreen-sync.socket
 service=/etc/systemd/system/bootscreen-sync@.service
+shutdown_splash=/etc/systemd/system/bootscreen-shutdown.service
+plymouth_quit=/etc/systemd/system/plymouth-quit.service
+plymouth_poweroff=/etc/systemd/system/plymouth-poweroff.service
+plymouth_reboot=/etc/systemd/system/plymouth-reboot.service
+plymouth_halt=/etc/systemd/system/plymouth-halt.service
+plymouth_kexec=/etc/systemd/system/plymouth-kexec.service
 nvram=grub2/update_nvram
 initramfs_hook=/etc/initramfs/post-update.d/bootscreen
 kernel_hook=/etc/kernel/postrm.d/zz-bootscreen
@@ -113,7 +119,9 @@ _disable_socket() {
 }
 
 _cleanup() {
-    rm -f -- "$socket" "$service" "$binary" "$initramfs_hook" "$kernel_hook"
+    rm -f -- "$socket" "$service" "$shutdown_splash" "$plymouth_quit" \
+        "$plymouth_poweroff" "$plymouth_reboot" "$plymouth_halt" \
+        "$plymouth_kexec" "$binary" "$initramfs_hook" "$kernel_hook"
     systemctl daemon-reload
     rm -rf -- "$menu" "$splash" "$share" "$state"
     sync
@@ -159,7 +167,10 @@ _preflight() {
     _efi_fallback || _fail "active Debian fallback required"
     [[ -e /vmlinuz && -e /initrd.img ]] || _fail "missing /vmlinuz or /initrd.img"
     [[ -z "$(_efi_field BootNext)" && -z "$(_efi_ids)" ]] || _fail "existing EFI entry or pending one-time boot"
-    for path in "$state" "$menu" "$splash" "$share" "$binary" "$grub" "$socket" "$service" "$initramfs_hook" "$kernel_hook"; do
+    for path in "$state" "$menu" "$splash" "$share" "$binary" "$grub" "$socket" \
+        "$service" "$shutdown_splash" "$plymouth_quit" "$plymouth_poweroff" \
+        "$plymouth_reboot" "$plymouth_halt" "$plymouth_kexec" \
+        "$initramfs_hook" "$kernel_hook"; do
         [[ ! -e "$path" && ! -L "$path" ]] || _fail "existing path: $path"
     done
     [[ -d "${grub%/*}" && -d "${plymouth%/*}" && ! -L "$plymouth" ]] || _fail "unsupported boot configuration layout"
@@ -207,6 +218,12 @@ _install() {
     install -m 0644 "$root/systemd/bootscreen-sync.socket" "$socket"
     sed -i "/^SocketMode=/a SocketUser=$SUDO_UID" "$socket"
     install -m 0644 "$root/systemd/bootscreen-sync@.service" "$service"
+    install -m 0644 "$root/systemd/bootscreen-shutdown.service" "$shutdown_splash"
+    install -m 0644 "$root/systemd/plymouth-quit.service" "$plymouth_quit"
+    install -m 0644 "$root/systemd/plymouth-poweroff.service" "$plymouth_poweroff"
+    install -m 0644 "$root/systemd/plymouth-reboot.service" "$plymouth_reboot"
+    install -m 0644 "$root/systemd/plymouth-halt.service" "$plymouth_halt"
+    install -m 0644 "$root/systemd/plymouth-kexec.service" "$plymouth_kexec"
     # the os installer runs this in a chroot, where nothing can start yet
     if [[ -d /run/systemd/system ]]; then
         systemctl daemon-reload

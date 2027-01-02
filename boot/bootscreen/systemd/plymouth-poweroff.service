@@ -1,0 +1,16 @@
+[Unit]
+Description=Show Plymouth Power Off Screen
+After=getty@tty1.service display-manager.service plymouth-start.service
+Before=systemd-poweroff.service
+DefaultDependencies=no
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionKernelCommandLine=!nosplash
+ConditionVirtualization=!container
+
+[Service]
+ExecStart=-/usr/sbin/plymouthd --mode=shutdown --attach-to-session
+ExecStartPost=-/usr/bin/plymouth show-splash
+# keep the last splash frame until the machine is off
+ExecStop=-/usr/bin/plymouth quit --retain-splash
+Type=forking
+RemainAfterExit=yes

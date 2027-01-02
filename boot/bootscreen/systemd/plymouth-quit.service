@@ -1,0 +1,10 @@
+[Unit]
+Description=Terminate Plymouth Boot Screen
+After=rc-local.service plymouth-start.service systemd-user-sessions.service
+Wants=bootscreen-shutdown.service
+
+[Service]
+ExecStart=-/usr/bin/plymouth quit
+Type=oneshot
+RemainAfterExit=yes
+TimeoutSec=20
